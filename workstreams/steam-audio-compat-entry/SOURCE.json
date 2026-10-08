@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "implementation_version": "steam-coreaudio-compat-entry-v1",
+  "base_candidate": "0.4.0-mac-standalone-candidate.42-uninstall-restore",
+  "supported_CrossOver_version": "26.3",
+  "supported_CrossOver_build": "26.3.0.39832",
+  "official_Wine_script_sha256": "04da13c940c57919334520f2fee4adb2186edb41904faf8f86647a0a03114953",
+  "source_reviewed_by_root": true,
+  "packaged_or_installed_helper_runtime_accepted": false,
+  "files": {
+    "baseline/installer/__init__.py": {
+      "sha256": "afffe6f28318f8c0f68b969d2f80cf52cffbf0eea96ccc774a03687684507bc4",
+      "bytes": 72
+    },
+    "baseline/installer/core.py": {
+      "sha256": "4870893870d36f8e65a769ffba79d68159b49180da33958366d2eaccd1ebf51d",
+      "bytes": 71586
+    },
+    "baseline/installer/paths.py": {
+      "sha256": "36f2236346983a514bb26233914bedafa73f282462809d1156b27aba094c9cdf",
+      "bytes": 2845
+    },
+    "baseline/installer/performance.py": {
+      "sha256": "6a880cfb49caffb58aa9fd2d67320ab95c933713b632f96461ce196e6cbf047c",
+      "bytes": 17037
+    },
+    "baseline/launcher/__init__.py": {
+      "sha256": "f350a019999c2b5e070e71989481d726dbf86f8a22646a37c4d2d9676025aa6f",
+      "bytes": 77
+    },
+    "baseline/launcher/runtime.py": {
+      "sha256": "d29ab74bcd0d43d994fe70b9f8b17612ffe344c4d82bdbeeb7b9c31d1aca12e5",
+      "bytes": 73053
+    },
+    "new-steam-compat-entry-final.patch": {
+      "sha256": "3a39d5c5cf9b3fdb32c94f45a84514fbc0fddf3f19ac55dc0efdef02222ab1c2",
+      "bytes": 12668
+    },
+    "source/launcher/Steam-Compatibility.zh-CN.txt": {
+      "sha256": "a554fe760f608cc8b04d1b26acd10ef3c49b269d41ad56409c05d25187e742c3",
+      "bytes": 3736
+    },
+    "source/launcher/steam_compat.py": {
+      "sha256": "fcca59febae26c37cd50073fb569d1f8660186d3bc205664913ae04cce9c489d",
+      "bytes": 8590
+    },
+    "validate-entry.py": {
+      "sha256": "b705dfa23925bd02ce15c4ed23506a7b1bc173ff350cdcdb6fa1c331794b9e3b",
+      "bytes": 6323
+    },
+    "verification-summary.json": {
+      "sha256": "fada9bd3d897e66e0a2fe73c776cdbc9a2c6332e100499e06facf5bc615009ee",
+      "bytes": 1299
+    }
+  },
+  "private_runtime_saves_account_credentials_and_raw_telemetry_published": false,
+  "installed_candidate": "0.4.0-mac-standalone-candidate.43-steam-compat",
+  "original_update_exit_code": 0,
+  "installed_real_CLI_read_only_plan_exit_code": 0,
+  "full_helper_Steam_or_GUI_runtime_accepted": false,
+  "actual_MainWorld_or_full42_accepted": false
+}

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "isolated_validation_scope": "Configuration guards plus real harmless Python child failure; no real Wine/Steam/Game/CLI runtime.",
+  "source_sha256": "fcca59febae26c37cd50073fb569d1f8660186d3bc205664913ae04cce9c489d",
+  "original_checks": {
+    "wrong_bottle_rejected_before_Popen": true,
+    "unsupported_runtime_rejected_before_Popen": true,
+    "rejections_wrote_no_run_directory": true,
+    "exact_returned_real_child_handle_waited": true,
+    "actual_nonzero_wait_code_preserved": true,
+    "nonzero_wait_result_not_success": true,
+    "private_files_0600": true,
+    "parent_environment_unchanged": true,
+    "fixture_profile_saves_and_bottle_unchanged": true,
+    "login_license_game_readiness_not_claimed": true
+  },
+  "real_harmless_child_wait_code": 23,
+  "real_helper_Steam_or_Game_started_for_validation": false,
+  "separate_prior_official_Steam_trial": "Process-scoped audio override removed the observed CoreAudio block and original timeout assertions; ordinary42 Game then loaded Lua mods. Login/offline/license and current MainWorld still unproven.",
+  "real_installed_root_read_only_plan_ok": true,
+  "real_stable_config_unchanged": true,
+  "real_parent_environment_unchanged": true,
+  "actual_GUI_locked_Login_phase_observed": true,
+  "full42_complete": false
+}

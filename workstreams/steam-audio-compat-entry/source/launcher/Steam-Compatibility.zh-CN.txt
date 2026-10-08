@@ -1,0 +1,42 @@
+PalCraft 的可选 Steam 兼容启动辅助
+
+此辅助用于处理已观察到的 CrossOver Windows Steam 音频初始化卡住问题。本次 Steam 的声音和语音会禁用；用 PalCraft 正常入口独立启动的游戏声音保持正常，仍按你原来的声音设置工作。Steam 的正版许可检查、正常登录和官方离线功能照常进行。
+
+准备与调用
+
+使用已安装的玩家目录，其 profile 应已选择既有的 CrossOver win64 bottle（crossover、bottle_mode=existing-selected）。所选 bottle 内需已有正版 Steam；当前支持标准布局 C:\Program Files (x86)\Steam\steam.exe。辅助只使用该 profile 的 CrossOver 和 bottle 路径，不猜测其他安装。
+
+先在所选 bottle 中通过 Steam 正常退出 Steam。若它已经打开，这次新进程设置不会改变既有 Steam；辅助不会杀掉或自动重启它。
+
+安装后的脚本位于：
+  <root>/PalCraft-Dev/player-tools/launcher/steam_compat.py
+
+把 <root> 换成自己玩家目录的绝对路径，把 <bottle> 换成该目录 profile 已选择的 bottle_name。下面使用完整脚本路径，因此可从任意终端目录执行；保留引号以支持中文和空格。
+
+先检查配置、版本与路径，不写文件、不启动进程：
+  python3 "<root>/PalCraft-Dev/player-tools/launcher/steam_compat.py" --root "<root>" --bottle "<bottle>" --compat disable-coreaudio --dry-run
+
+选择此兼容方式启动 Steam：
+  python3 "<root>/PalCraft-Dev/player-tools/launcher/steam_compat.py" --root "<root>" --bottle "<bottle>" --compat disable-coreaudio
+
+保持这个辅助终端运行，直到 Steam 正常退出。等待期间可从另一个终端用 PalCraft 原正常入口启动游戏；这个独立游戏进程不会继承 Steam 的声音禁用设置。Ctrl-C 会提示先正常退出 Steam，辅助会继续等待。
+
+当前已验证版本
+
+已读取应用 Info.plist 核实：CrossOver 26.3，应用 build 26.3.0.39832。此兼容入口仅接受该次已验证的官方 Wine 入口脚本 SHA256：
+  04da13c940c57919334520f2fee4adb2186edb41904faf8f86647a0a03114953
+
+这标识当前已验证的脚本版本范围，不代表所有 CrossOver 版本均适用。入口不匹配时会拒绝启动；使用正常 Steam 启动方式，取得新版本官方 CLI 验证后再更新支持范围。辅助不会安装、升级或降级 CrossOver。
+
+诊断与边界
+
+音频兼容设置仅传给本次 Steam 及其子进程（winecoreaudio.drv 禁用），不改全局环境、bottle 配置、注册表或音频硬件。它不自动启动游戏或修改 PalCraft 的正常启动设置。官方 --no-update 仅阻止 CrossOver bottle 升级，不能关闭 Steam 自己的更新检查；既有网络路由及独立传输要求保持不变。
+
+日志和真实 wait 回执位于 <root>/.palcraft/steam-compat/<本次ID>/，文件权限0600。可能含本机路径或私密 Steam 诊断输出，请保持本地，分享前自行检查。辅助不读取账号文件、凭据、缓存或存档。
+
+phase=waiting 仅表示辅助持有已启动进程的句柄。wait_completed=true 和 exit_code=0 仅表示同一句柄已经正常返回，不能证明 Steam 登录、离线许可、GUI 可见或游戏就绪。辅助不自动解锁 Mac；真实 Steam 状态和 PalCraft 完整42项仍需正常验收。
+
+STEAM_COMPAT_BOTTLE：命令选择与 profile 不同，未启动进程。
+STEAM_COMPAT_RUNTIME：官方 Wine 入口不属于当前已验证范围，未启动进程。
+STEAM_COMPAT_CONFIG / STEAM_COMPAT_MISSING：先正常配置所选合法环境，不会接管其他 bottle。
+STEAM_COMPAT_SPAWN / 非零 exit_code：保留本次日志和真实回执，检查该环境；辅助不会结束其他 Steam 或 Game。

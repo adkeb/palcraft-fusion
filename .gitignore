@@ -28,3 +28,5 @@ runtime-data/
 *.mp4
 workstreams/uninstall-original-files/fixtures/
 workstreams/uninstall-original-files/*-receipt.json
+workstreams/steam-audio-compat-entry/fixture/
+workstreams/steam-audio-compat-entry/VALIDATION.json
