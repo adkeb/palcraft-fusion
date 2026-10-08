@@ -26,3 +26,5 @@ runtime-data/
 *.png
 *.jpg
 *.mp4
+workstreams/uninstall-original-files/fixtures/
+workstreams/uninstall-original-files/*-receipt.json

@@ -1,0 +1,30 @@
+--- a/installer/core.py
++++ b/installer/core.py
+@@ -893,13 +893,15 @@
+         if expected and old_sha not in (None, expected) and adopted_generated.get(target) != old_sha:
+             fail('UPDATE_CONFLICT', '已安装文件被修改，不能覆盖：' + target, '备份自己的修改，或保留存档后重新安装。')
+         new_sha = desired[target][1] if target in desired else None
+-        if old_sha == new_sha and target not in adopted_generated:
++        original_file = (old_sha is not None and target not in before.get('files', {})
++                         and target not in before.get('base_files', {}) and target not in originals)
++        if old_sha == new_sha and target not in adopted_generated and not original_file:
+             continue
+         if old_sha:
+             backup = directory / 'before' / target
+             backup.parent.mkdir(parents=True, exist_ok=True)
+             shutil.copy2(path, backup)
+-            if target not in before.get('files', {}) and target not in originals:
++            if original_file:
+                 originals[target] = {'sha256': old_sha, 'backup': backup.relative_to(root).as_posix()}
+         changes.append({'target': target, 'old_sha256': old_sha, 'new_sha256': new_sha})
+     journal = {'schema': SCHEMA, 'id': directory.name, 'phase': 'applying', 'before_state': before, 'changes': changes}
+@@ -1132,7 +1134,8 @@
+                 continue
+             for change in journal.get('changes', []):
+                 target, sha = change.get('target'), change.get('old_sha256')
+-                if target not in legacy or target in before.get('files', {}):
++                if (target not in legacy or target in before.get('files', {})
++                        or target in before.get('base_files', {})):
+                     continue
+                 if target in seen and seen[target] != sha:
+                     fail('UNINSTALL_ORIGINAL_CONFLICT', '安装前文件备份存在冲突，尚未卸载：' + target,

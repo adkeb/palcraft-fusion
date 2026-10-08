@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "type": "synthetic isolated original implementation fixture evidence",
+  "cases": {
+    "same-sha-v2": {
+      "private_receipt_sha256": "1223350d1886b885ed43a5fd3921b1614d04778b638f2b0ae9ef6393a0dd4398",
+      "source_sha256": "4870893870d36f8e65a769ffba79d68159b49180da33958366d2eaccd1ebf51d",
+      "scope": "Only 3 synthetic component files, 2 save sentinels and external bottle sentinel; no fake legal-game install or runtime proof.",
+      "checks": {
+        "unmanaged_original_equal_to_payload_before_apply": true,
+        "unmanaged_original_same_SHA_preserved": true,
+        "same_SHA_owned_base_removed": true,
+        "changed_SHA_owned_base_removed": true,
+        "original_metadata_contains_only_unmanaged_file": true,
+        "user_save_unchanged": true,
+        "client_save_unchanged": true,
+        "external_bottle_unchanged": true
+      },
+      "full_D03_accepted": false
+    },
+    "final-legacy41": {
+      "private_receipt_sha256": "7c553d60da9bac0154da6cab30c152479ce199b6ce4c3820c70c6eeead3a4beb",
+      "source_sha256": "a03bf1d75eaf757569bbae7830bbf42d1a2877e0dda64b44ae857391fab1aff8",
+      "scope": "Synthetic owned-root file behavior only; no CLI install/legal game data/startup/real Saved, profile or Steam access.",
+      "checks": {
+        "owned_component_removed": true,
+        "owned_base_removed": true,
+        "original_settings_restored": true,
+        "personal_save_unchanged": true,
+        "client_save_unchanged": true,
+        "unowned_file_unchanged": true,
+        "user_modified_component_unchanged": true,
+        "external_fixture_bottle_unchanged": true,
+        "backup_error_caused_no_payload_deletion": false
+      },
+      "full_D03_accepted": false
+    },
+    "final-forward-retired": {
+      "private_receipt_sha256": "25f0a2b4cae68ebb49a3a6508325a67f5df99ac9a5a8b5d0d9adba88eb7ef152",
+      "source_sha256": "a03bf1d75eaf757569bbae7830bbf42d1a2877e0dda64b44ae857391fab1aff8",
+      "scope": "Synthetic owned-root file behavior only; no CLI install/legal game data/startup/real Saved, profile or Steam access.",
+      "checks": {
+        "owned_component_removed": true,
+        "owned_base_removed": true,
+        "original_settings_restored": true,
+        "personal_save_unchanged": true,
+        "client_save_unchanged": true,
+        "unowned_file_unchanged": true,
+        "user_modified_component_unchanged": true,
+        "external_fixture_bottle_unchanged": true,
+        "backup_error_caused_no_payload_deletion": false
+      },
+      "full_D03_accepted": false
+    },
+    "final-damaged-backup": {
+      "private_receipt_sha256": "12799582ab058feed0985ed37f3124b0e7f249ec32ea395aef0c71bceda235ac",
+      "source_sha256": "a03bf1d75eaf757569bbae7830bbf42d1a2877e0dda64b44ae857391fab1aff8",
+      "scope": "Synthetic owned-root file behavior only; no CLI install/legal game data/startup/real Saved, profile or Steam access.",
+      "checks": {
+        "owned_component_removed": false,
+        "owned_base_removed": false,
+        "original_settings_restored": false,
+        "personal_save_unchanged": true,
+        "client_save_unchanged": true,
+        "unowned_file_unchanged": true,
+        "user_modified_component_unchanged": true,
+        "external_fixture_bottle_unchanged": true,
+        "backup_error_caused_no_payload_deletion": true
+      },
+      "full_D03_accepted": false
+    }
+  },
+  "real_game_installation_or_uninstall_run": false,
+  "full42_complete": false
+}

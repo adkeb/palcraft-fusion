@@ -1,0 +1,137 @@
+--- a/installer/core.py
++++ b/installer/core.py
+@@ -867,6 +867,7 @@
+ 
+ def _apply(root, release, state_after, extra_files=None, fault=None, configuration_only=False):
+     before = get_state(root)
++    originals = _uninstall_originals(root, before)
+     extra_files = dict(extra_files or {})
+     adopted_generated, adoption_receipt = _normal_generated_adoption(root, before, state_after, extra_files)
+     if not configuration_only:
+@@ -892,12 +893,16 @@
+         if expected and old_sha not in (None, expected) and adopted_generated.get(target) != old_sha:
+             fail('UPDATE_CONFLICT', '已安装文件被修改，不能覆盖：' + target, '备份自己的修改，或保留存档后重新安装。')
+         new_sha = desired[target][1] if target in desired else None
+-        if old_sha == new_sha and target not in adopted_generated:
++        original_file = (old_sha is not None and target not in before.get('files', {})
++                         and target not in before.get('base_files', {}) and target not in originals)
++        if old_sha == new_sha and target not in adopted_generated and not original_file:
+             continue
+         if old_sha:
+             backup = directory / 'before' / target
+             backup.parent.mkdir(parents=True, exist_ok=True)
+             shutil.copy2(path, backup)
++            if original_file:
++                originals[target] = {'sha256': old_sha, 'backup': backup.relative_to(root).as_posix()}
+         changes.append({'target': target, 'old_sha256': old_sha, 'new_sha256': new_sha})
+     journal = {'schema': SCHEMA, 'id': directory.name, 'phase': 'applying', 'before_state': before, 'changes': changes}
+     if adoption_receipt is not None:
+@@ -918,6 +923,7 @@
+                 fault(number, change)
+         state_after['files'] = ({**before.get('files', {}), **{target: value[1] for target, value in desired.items()}}
+                                 if configuration_only else {target: value[1] for target, value in desired.items()})
++        state_after['original_files'] = originals
+         atomic_json(root / '.palcraft/state.json', state_after)
+         journal['phase'] = 'committed'
+         atomic_json(directory / 'journal.json', journal)
+@@ -1110,26 +1116,92 @@
+     return {'ok': True, 'configuration_targets': sorted(extra_files), 'payload_or_Saved_or_backend_files_reapplied': False}
+ 
+ 
+-def uninstall(root, dry_run=False, purge_saves=False):
+-    root = Path(root).absolute()
+-    state = get_state(root)
+-    removable, kept = [], []
+-    for rel, sha in state.get('files', {}).items():
++def _uninstall_originals(root, state):
++    if 'original_files' in state:
++        return dict(state['original_files'])
++    originals = {}
++    # Older installations already have the first takeover's verified before backup.
++    legacy = set(state.get('files', {})) - set(originals)
++    recovered, seen = {}, {}
++    if legacy:
++        for receipt in sorted(owned_path(root, '.palcraft/transactions').glob('*/journal.json')):
++            receipt = owned_path(root, receipt.relative_to(root).as_posix())
++            journal = read_json(receipt)
++            before = journal.get('before_state', {})
++            if (journal.get('phase') != 'committed' or journal.get('id') != receipt.parent.name
++                    or not re.fullmatch(r'[a-f0-9]{32}', receipt.parent.name)
++                    or before.get('profile', {}).get('root') not in (None, str(root))):
++                continue
++            for change in journal.get('changes', []):
++                target, sha = change.get('target'), change.get('old_sha256')
++                if (target not in legacy or target in before.get('files', {})
++                        or target in before.get('base_files', {})):
++                    continue
++                if target in seen and seen[target] != sha:
++                    fail('UNINSTALL_ORIGINAL_CONFLICT', '安装前文件备份存在冲突，尚未卸载：' + target,
++                         '保留 .palcraft/transactions 与当前文件，先生成诊断包。')
++                seen[target] = sha
++                if not sha:
++                    continue
++                recovered[target] = {'sha256': sha,
++                    'backup': (receipt.parent / 'before' / target).relative_to(root).as_posix()}
++    return {**recovered, **originals}
++
++
++def _uninstall_plan(root, state, dry_run, purge_saves):
++    originals = _uninstall_originals(root, state)
++    removable, kept, restored = [], [], {}
++    for rel in sorted(set(state.get('files', {})) | set(originals)):
++        sha = state.get('files', {}).get(rel)
+         path = owned_path(root, rel)
+-        if path.is_file():
+-            (removable if digest(path) == sha else kept).append(rel)
++        if path.exists() and not path.is_file():
++            kept.append(rel)
++            continue
++        actual = digest(path) if path.is_file() else None
++        if actual is not None and actual != sha:
++            kept.append(rel)
++        elif rel not in originals:
++            if actual is not None:
++                removable.append(rel)
++        else:
++            original = originals[rel]
++            backup_rel = original.get('backup', '')
++            match = re.fullmatch(r'\.palcraft/transactions/[a-f0-9]{32}/before/(.+)', backup_rel)
++            if not match or match[1] != rel:
++                fail('UNINSTALL_ORIGINAL_BACKUP', '安装前文件备份路径无效，尚未卸载：' + rel)
++            backup = owned_path(root, backup_rel)
++            if not backup.is_file() or digest(backup) != original.get('sha256'):
++                fail('UNINSTALL_ORIGINAL_BACKUP', '安装前文件备份缺失或损坏，尚未卸载：' + rel,
++                     '保留当前文件与 .palcraft/transactions，恢复原备份后再卸载。')
++            restored[rel] = backup
+     for rel, expected in state.get('base_files', {}).items():
++        if rel in state.get('files', {}) or rel in originals:
++            continue
+         path = owned_path(root, rel)
+         if path.is_file():
+             st = path.stat()
+             (removable if st.st_size == expected['bytes'] and st.st_mtime_ns == expected['mtime_ns'] else kept).append(rel)
+     result = {'ok': True, 'dry_run': dry_run, 'remove_files': len(removable), 'modified_files_preserved': kept,
++              'restored_original_files': sorted(restored),
+               'saves_preserved': not purge_saves, 'save_directory': str(root / USER), 'bottle_preserved': True, 'servers_started_or_stopped': []}
++    return result, removable, kept, restored
++
++
++def uninstall(root, dry_run=False, purge_saves=False):
++    root = Path(root).absolute()
+     if dry_run:
+-        return result
++        return _uninstall_plan(root, get_state(root), True, purge_saves)[0]
+     with operation_lock(root):
+         ensure_no_session(root)
+         recover_transactions(root)
++        state = get_state(root)
++        result, removable, kept, restored = _uninstall_plan(root, state, False, purge_saves)
++        for rel, backup in restored.items():
++            path = owned_path(root, rel)
++            path.parent.mkdir(parents=True, exist_ok=True)
++            pending = path.with_name(path.name + '.palcraft-pending')
++            shutil.copy2(backup, pending)
++            os.replace(pending, path)
+         for rel in removable:
+             owned_path(root, rel).unlink(missing_ok=True)
+         if purge_saves:

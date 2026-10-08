@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "base_candidate": "0.4.0-mac-standalone-candidate.41-paid-setup",
+  "next_candidate": "0.4.0-mac-standalone-candidate.42-uninstall-restore",
+  "root_source_review_approved": true,
+  "runtime_applied": true,
+  "files": {
+    "installer-core-v1-to-v2.patch": {
+      "sha256": "3329a5120759c710a98dba2f934ffba6945bd6dd0e25f23947a14c2a702b9d14",
+      "bytes": 1988
+    },
+    "installer-core-v2.patch": {
+      "sha256": "4356b3f2a92e2c697d22f36afda20d70709b92c001315970833b4329cccdb026",
+      "bytes": 7448
+    },
+    "run-fixture.py": {
+      "sha256": "42d3adfaf219ffe905b523127c8f1d3b64ee0b55900a3bbc286559e3695b9a60",
+      "bytes": 7438
+    },
+    "run-same-sha-fixture.py": {
+      "sha256": "37f1f77a6baf8ff4d4934ab156a7abb61a42090d70ab5865edb1a8ec3026414b",
+      "bytes": 4881
+    },
+    "source-baseline/installer/__init__.py": {
+      "sha256": "afffe6f28318f8c0f68b969d2f80cf52cffbf0eea96ccc774a03687684507bc4",
+      "bytes": 72
+    },
+    "source-baseline/installer/core.py": {
+      "sha256": "4ced94420166cd253d24b8f84709834fd1bbf666d5aca742e04f593514de652c",
+      "bytes": 67594
+    },
+    "source-baseline/installer/paths.py": {
+      "sha256": "36f2236346983a514bb26233914bedafa73f282462809d1156b27aba094c9cdf",
+      "bytes": 2845
+    },
+    "source-patch/installer/__init__.py": {
+      "sha256": "afffe6f28318f8c0f68b969d2f80cf52cffbf0eea96ccc774a03687684507bc4",
+      "bytes": 72
+    },
+    "source-patch/installer/core.py": {
+      "sha256": "a03bf1d75eaf757569bbae7830bbf42d1a2877e0dda64b44ae857391fab1aff8",
+      "bytes": 71360
+    },
+    "source-patch/installer/paths.py": {
+      "sha256": "36f2236346983a514bb26233914bedafa73f282462809d1156b27aba094c9cdf",
+      "bytes": 2845
+    },
+    "source-v2/installer/__init__.py": {
+      "sha256": "afffe6f28318f8c0f68b969d2f80cf52cffbf0eea96ccc774a03687684507bc4",
+      "bytes": 72
+    },
+    "source-v2/installer/core.py": {
+      "sha256": "4870893870d36f8e65a769ffba79d68159b49180da33958366d2eaccd1ebf51d",
+      "bytes": 71586
+    },
+    "source-v2/installer/paths.py": {
+      "sha256": "36f2236346983a514bb26233914bedafa73f282462809d1156b27aba094c9cdf",
+      "bytes": 2845
+    },
+    "verification-summary.json": {
+      "sha256": "e7024167132cc30d9b9846fe6455a0557102e3b4749f52125fbb32e7b1914537",
+      "bytes": 3473
+    }
+  },
+  "validation_scope": "3 original v1 fixtures plus one additional same-SHA v2 fixture. Full D03 real player workflow still pending.",
+  "private_saves_credentials_bottle_files_published": false,
+  "ordinary_update_installed_version": "0.4.0-mac-standalone-candidate.42-uninstall-restore",
+  "ordinary_update_exit_code": 0,
+  "installed_core_pin_verified": true,
+  "real_uninstall_read_only_dry_run_exit_code": 0,
+  "actual_game_start_or_file_uninstall_performed": false,
+  "full_D03_accepted": false
+}
