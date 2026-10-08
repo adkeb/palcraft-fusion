@@ -32,3 +32,9 @@ workstreams/configurable-mc-window/** -text
 workstreams/host-initial-coalesced-motion/** -text
 
 workstreams/authoritative-target-snapshot-load/** -text
+
+workstreams/standalone-paid-escrow-entry/** -text
+
+# Preserve original byte-pinned whitespace in the paid setup source delta.
+workstreams/standalone-paid-escrow-entry/**/main.lua whitespace=-blank-at-eol
+workstreams/standalone-paid-escrow-entry/patch.diff whitespace=-blank-at-eol,-blank-at-eof

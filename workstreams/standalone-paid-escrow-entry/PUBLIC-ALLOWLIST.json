@@ -1,0 +1,17 @@
+{
+  "source_only": true,
+  "files": [
+    "README.md",
+    "base/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/main.lua",
+    "base/PalCraft-Dev/mcp/ai_client.py",
+    "base/PalCraft-Dev/mcp/ai_tools.py",
+    "patch.diff",
+    "source-pins.json",
+    "source/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/main.lua",
+    "source/PalCraft-Dev/mcp/ai_client.py",
+    "source/PalCraft-Dev/mcp/ai_tools.py",
+    "verification.json"
+  ],
+  "private_inputs_included": false,
+  "binary_included": false
+}

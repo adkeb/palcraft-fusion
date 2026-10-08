@@ -1,0 +1,43 @@
+--- a/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/main.lua
++++ b/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/main.lua
+@@ -113,6 +113,14 @@
+   return {server_session_id=str(a.ServerSessionId),world_directory=str(a:GetWorldSaveDirectoryName())}
+  elseif method=='palcraft_boot_probe'then
+   return dofile(ROOT..'runtime-boot-probe.lua')
++ elseif method=='escrow_setup_preview'or method=='escrow_setup_submit'or method=='escrow_setup_observe'or method=='escrow_setup_start_work'then
++  local setup=assert(SP and rawget(_G,'PalCraftStandaloneEscrowSetup'),'Actual standalone paid escrow setup is unavailable')
++  if method=='escrow_setup_preview'then return setup.preview(assert(p.player_uid,'Actual saved local host UID required'))end
++  local id=assert(p.setup_id,'Original paid setup ID required')
++  assert(type(id)=='string'and#id==36 and id:match('^[%x%-]+$'),'Original paid setup UUID required')
++  if method=='escrow_setup_submit'then return setup.submit(id)
++  elseif method=='escrow_setup_observe'then return setup.observe(id)
++  else return setup.start_work(id)end
+  elseif method=='bases'then return R.bases()
+  elseif method=='storage'then return storage_read(p.base_id,p.container_ids)
+  elseif method=='storage_plan'then return storage_api().plan(p)
+--- a/PalCraft-Dev/mcp/ai_client.py
++++ b/PalCraft-Dev/mcp/ai_client.py
+@@ -13,7 +13,9 @@
+ 
+ METHODS = ('status', 'operation', 'models', 'build', 'geometry', 'materials', 'catalog',
+            'dismantle', 'terrain', 'transform', 'finish', 'bases', 'storage',
+-           'storage_plan', 'storage_apply', 'storage_operation')
++           'storage_plan', 'storage_apply', 'storage_operation',
++           'escrow_setup_preview', 'escrow_setup_submit', 'escrow_setup_observe',
++           'escrow_setup_start_work')
+ 
+ 
+ def _uuid(value):
+--- a/PalCraft-Dev/mcp/ai_tools.py
++++ b/PalCraft-Dev/mcp/ai_tools.py
+@@ -22,6 +22,10 @@
+  'palworld_ai_geometry':('geometry','Capture actual live mesh-component transforms and original mesh asset references for external modeling.',obj({'ids':{'type':'array','items':UUID}},['ids']),True),
+  'palworld_ai_finish':('finish','Complete existing owned construction in creative mode without consuming materials.',obj({'request_id':UUID,'mode':{'type':'string','enum':['creative']},'ids':{'type':'array','items':UUID},'player_uid':UUID,'guild_id':UUID},['mode','ids','player_uid','guild_id']),False),
+  'palworld_ai_transform':('transform','Move and scale an existing owned building in creative mode. Edits its live actor and saved transform; survival construction uses standard transforms.',obj({'request_id':UUID,'mode':{'type':'string','enum':['creative']},'id':UUID,'player_uid':UUID,'guild_id':UUID,'position':VECTOR,'scale':VECTOR,'quaternion':QUATERNION},['mode','id','player_uid','guild_id','position','scale']),False),
++ 'palworld_ai_escrow_setup_preview':('escrow_setup_preview','Preview one original standalone escrow box for the actual local host. Checks unlocked ItemChest technology, carried 15 Wood/5 Stone and clear outside-base ground; no build or free materials.',obj({'player_uid':UUID},['player_uid']),True),
++ 'palworld_ai_escrow_setup_submit':('escrow_setup_submit','Submit the same paid ItemChest preview through the original player build RPC. Consumes normal materials once; retain the setup_id and request_id after any uncertain outcome.',obj({'request_id':UUID,'setup_id':UUID},['setup_id']),False),
++ 'palworld_ai_escrow_setup_observe':('escrow_setup_observe','Observe the existing paid setup and append its actual cost/model/work evidence. Never repeats the original build request or fabricates completion.',obj({'request_id':UUID,'setup_id':UUID},['setup_id']),False),
++ 'palworld_ai_escrow_setup_start_work':('escrow_setup_start_work','Request original normal player construction work for the existing paid escrow box. Normal engine work determines completion; no progress or finish setter.',obj({'request_id':UUID,'setup_id':UUID},['setup_id']),False),
+  'palworld_ai_terrain':('terrain','Read terrain height beneath selected world coordinates.',obj({'points':{'type':'array','items':obj({'X':{'type':'number'},'Y':{'type':'number'},'local_x':{'type':'number'},'local_y':{'type':'number'}},['X','Y'])}},['points']),True)
+ }
+ def answer(req):

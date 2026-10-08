@@ -1,0 +1,26 @@
+[
+  {
+    "key": "server_main",
+    "target": "BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/main.lua",
+    "source": "source/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/main.lua",
+    "base_sha256": "751cf61ecf1d300ab75bfe200ad9aaffa052ff0c9119827814a3bd92fd0b3422",
+    "source_sha256": "ae1ab3506c414c229f9d8d6d629e7e6a7e2e20bc8b22a32f995c68c2ff5b0dfc",
+    "bytes": 16429
+  },
+  {
+    "key": "ai_client",
+    "target": "PalCraft-Dev/mcp/ai_client.py",
+    "source": "source/PalCraft-Dev/mcp/ai_client.py",
+    "base_sha256": "593b3fbe9a2a92448ad3148dc7447c40d815d028f55b27e2b884669ede18e619",
+    "source_sha256": "844749c1f66426c77461c84430e35f39dc939e9386aab34816c70129f1d9f60f",
+    "bytes": 13874
+  },
+  {
+    "key": "ai_tools",
+    "target": "PalCraft-Dev/mcp/ai_tools.py",
+    "source": "source/PalCraft-Dev/mcp/ai_tools.py",
+    "base_sha256": "2dfc8784f08d17255d8a129e6f29da3fcd86332fb0f92854eebb0795c40ac1ff",
+    "source_sha256": "377ef430a180f2cfb48b591bd866314067971eeb219288dbeb484d4caf6e63ce",
+    "bytes": 6826
+  }
+]

@@ -55,3 +55,9 @@
 [实验发布包](https://github.com/adkeb/palcraft-fusion/releases) 当前提供部分组件，最新公开 MC 组件包为 [10.10](https://github.com/adkeb/palcraft-fusion/releases/tag/v0.2.0-integration.10.10-live-performance)，含当前组件、完整生产源和独立构建入口。这些组件包不等同于完整玩家安装包。
 
 详细历史问题、修复与退出事实保留于 [开发记录](history/2026-10-07-development-record.md)。正常退出和异常退出的结果分别记录，没有把异常恢复视作正常退出成功。
+
+## 2026-10-09 本地开发更新
+
+候选 41 已经原普通更新入口安装，原存档保留，客户端仍关闭。补齐 [单机付费兑换箱准备入口](../workstreams/standalone-paid-escrow-entry) 的 preview、submit、observe、start_work 四个 MCP 工具，复用原科技、材料、工作与保存接口。客户端的 exchange=false 是职责标记，真实服务端已启用但等待正常付费登记；没有将 credit_verified 改写为 true。语法和原请求函数检查通过，实际付费箱、登记、双向兑换及 I07 完整要求仍未验收。本地准备了下一次启动的 Pal15/MC10/HUD10 夜间目标，未据此宣称运行帧率。
+
+这些源码与结果只在本地保存，未上传。独立文件传输直连不得改动 GPT/Codex 的原正常模型、API、会话、上下文或 WebSocket 路由。

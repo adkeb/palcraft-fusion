@@ -1,0 +1,27 @@
+{
+  "kind": "bounded-source-function-and-syntax-check",
+  "result": "PASS",
+  "original_queue_request_function": {
+    "methods": [
+      "escrow_setup_preview",
+      "escrow_setup_submit",
+      "escrow_setup_observe",
+      "escrow_setup_start_work"
+    ],
+    "same_request_id_and_params": true,
+    "RPC_send_called": false
+  },
+  "python_ast_parse": [
+    "ai_client.py",
+    "ai_tools.py"
+  ],
+  "lua_loadfile": {
+    "exit_code": 0,
+    "stdout": "Lua syntax PASS; chunk not executed",
+    "chunk_executed": false
+  },
+  "game_or_rpc_calls": 0,
+  "installed_or_Save_or_credentials_read_by_check": false,
+  "production_build_run": false,
+  "new_fixture_framework": false
+}
