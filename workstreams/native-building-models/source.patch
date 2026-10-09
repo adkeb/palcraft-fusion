@@ -1,0 +1,30 @@
+--- a/server/escrow_setup.lua
++++ b/server/escrow_setup.lua
+@@ -94,17 +94,24 @@
+   for _,model in ipairs(FindAllOf('PalMapObjectModel')or{})do if live(model)and model.BuildObjectId:ToString()=='ItemChest'and guid(model.GroupIdBelongTo)==group then
+    local id=guid(model.InstanceId);local registered=manager:FindModel(R.guid_from_string(id))
+    if live(registered)and registered:GetFullName()==model:GetFullName()then
+-    local cm=model:GetConcreteModel(false)
++    local cm=model:GetConcreteModel(false);local row
+     if live(cm)then
+      assert(guid(cm:GetModelInstanceId())==id);local module=cm:GetItemContainerModule()
+      local cid=live(module)and guid(module:GetContainerId().ID)or nil;local box=cid and item:GetContainer({ID=R.guid_from_string(cid)})
+      if live(box)then assert(module:GetContainer():GetFullName()==box:GetFullName(),'Canonical real container mismatch')end
+-     local row={model_id=id,concrete_id=guid(cm:GetInstanceId()),container_id=cid,type='ItemChest',guild_id=group,
++     row={model_id=id,concrete_id=guid(cm:GetInstanceId()),container_id=cid,type='ItemChest',guild_id=group,
+       base_id=guid(cm:GetBaseCampIdBelongTo()),build_player_uid=guid(model.BuildPlayerUId),position=vec(cm:GetTransform().Translation),
+       capacity=live(box)and box:Num()or nil,hp=model:GetHP().CurrentValue,completed=live(model.BuildProcess)and model.BuildProcess:IsCompleted()or false,empty=live(box)==true,container_pending=not live(box)}
+      if live(box)then for i=0,box:Num()-1 do if box:Get(i):GetStackCount()>0 then row.empty=false end end end
+-     rows[#rows+1]=row
++    else
++     -- GetConcreteModel(false) hides native Building models until completion.
++     -- Retain their registered identity for normal work; empty=false is unconfirmed.
++     row={model_id=id,type='ItemChest',guild_id=group,base_id=guid(model.BaseCampIdBelongTo),
++      build_player_uid=guid(model.BuildPlayerUId),position=vec(model.InitialTransformCache.Translation),
++      hp=model:GetHP().CurrentValue,completed=live(model.BuildProcess)and model.BuildProcess:IsCompleted()or false,
++      empty=false,container_pending=true,concrete_pending=true,position_source='model_initial_cache'}
+     end
++    rows[#rows+1]=row
+    end
+   end end
+   return rows

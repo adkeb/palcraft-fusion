@@ -1,0 +1,17 @@
+diff --git a/launcher/journal_lifecycle.py b/launcher/journal_lifecycle.py
+--- a/launcher/journal_lifecycle.py
++++ b/launcher/journal_lifecycle.py
+@@ -983,9 +983,10 @@
+     host = read_json(host_path)
+     client_code = clients[0]['exit_code'] if len(clients) == 1 else None
+     host_code = host.get('exit_code')
+-    # CrossOver preserves the Windows status in the host record, but POSIX wait exposes its low byte.
+-    wrapped_host_failure = (type(host_code) is int and host_code == 0xC0000409
+-        and type(client_code) is int and client_code == (host_code & 255))
++    # CrossOver preserves the Windows NT error status; POSIX wait exposes its low byte.
++    wrapped_host_failure = (type(host_code) is int and 0 <= host_code <= 0xFFFFFFFF
++        and (host_code & 0xC0000000) == 0xC0000000
++        and type(client_code) is int and client_code != 0 and client_code == (host_code & 255))
+     if (len(clients) != 1 or client_code == 0 or (host_code != client_code and not wrapped_host_failure)
+             or host.get('phase') != 'failed' or host.get('primary_pid') != native.get('pid')
+             or host.get('primary_alive') is not False or host.get('job_active_processes') != 0):
