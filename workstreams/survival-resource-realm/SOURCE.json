@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "baseline": "candidate46",
+  "source_version": "0.2.0-integration.10.11-survival-realm",
+  "scope": "Real vanilla-generated survival_overworld entered through an ordinary crafted workbench; same avatar, inventory and original travel authority. Native home unchanged. Cross-dimension portal/return, mobs/drops and deeper mining coverage wired to committed views.",
+  "production_java_sources": 106,
+  "test_sources_compiled": 0,
+  "fresh_successful_class_count": 178,
+  "old_project_classes_reused": 0,
+  "source_archive": {
+    "name": "mc10.11-survival-realm-complete-source.zip",
+    "sha256": "1a9ad0e562e6ca6a707b44a4f9b631d85bcce69ad5efc5def5405bd9ca2e2d92",
+    "bytes": 215709
+  },
+  "non_MC_sources": [
+    {
+      "path": "client/entities.lua",
+      "sha256": "467068678a9cdcefcf1c6154119b491fae583b029371b4a325a2f04799549b74"
+    },
+    {
+      "path": "client/features.lua",
+      "sha256": "a769a3e6d52566bcdf814d1ac6ba71709446b276dfdecb24f345647216472e90"
+    },
+    {
+      "path": "client/main.lua",
+      "sha256": "6e991fb44b5af04235640f2b544c479783a1ff5f512dcaf4885b4636f9551715"
+    },
+    {
+      "path": "client/palcraft-collisions.lua",
+      "sha256": "2a7dbe55492f989722183036866fd212e0814ee2928084150245c941a00b632e"
+    },
+    {
+      "path": "client/runtime/client_options.lua",
+      "sha256": "f378298c42be6cba7f79c1e8de6805e826014efe130f73b6921313a7ede3ab94"
+    },
+    {
+      "path": "client/travel/config.lua",
+      "sha256": "5e68e8cb861c978dc5061301ed27c08dff4facc0d6ca1e8c0e58d030f054b1ef"
+    },
+    {
+      "path": "client/travel/protocol.lua",
+      "sha256": "79b9e07bf910925f39c264745be6ee9a239a347a0d5d1c399793aab605fd5cbe"
+    },
+    {
+      "path": "client/travel.lua",
+      "sha256": "cae743a124f94c429d9f79f5a0db8c3ade873a2e39bfef318f4946b01fb01253"
+    },
+    {
+      "path": "player/installer/standalone.py",
+      "sha256": "20830257bc57bdde62114b130486889a45dc0790e13a90e8c9490a157016b084"
+    },
+    {
+      "path": "server/entities.lua",
+      "sha256": "b29f7c3f5bad6bbbeeb0b0965a5879f3b2857606f20eb6082ac9def5eb015db1"
+    },
+    {
+      "path": "server/features.lua",
+      "sha256": "48b71003750a55bbba0fb27f526e1b421aca320c4b4652ee40f0eb60b203b60c"
+    },
+    {
+      "path": "server/palcraft-server.lua",
+      "sha256": "161760e57cc7d60c8aac95951c8cf6009404f206debc5ece565b31ace55da30f"
+    },
+    {
+      "path": "server/runtime/server_options.lua",
+      "sha256": "59396f5c3603172fab6c05bac0ac5b0b5baf227f4b13a95e33ce9c8940eb60f5"
+    },
+    {
+      "path": "server/travel/config.lua",
+      "sha256": "5e68e8cb861c978dc5061301ed27c08dff4facc0d6ca1e8c0e58d030f054b1ef"
+    },
+    {
+      "path": "server/travel/protocol.lua",
+      "sha256": "79b9e07bf910925f39c264745be6ee9a239a347a0d5d1c399793aab605fd5cbe"
+    },
+    {
+      "path": "server/travel.lua",
+      "sha256": "358a901e2c3f4e56ec85d4ac317e3fb9034a772843d77cd9aa64a40dc696c494"
+    }
+  ],
+  "API_correction": {
+    "before_sha256": "c0c9d54ea9dbbff796d71a906a10d369be176bd8521712d84c05d082d8fb0172",
+    "after_sha256": "3c3ff3494ba5c94d28abf1baa79e48087a08c266147ac19f06e268f432d45d32",
+    "reason": "MC26.3 error chat API moved to Gui.hud.getChat().addClientSystemMessage; only same guarded error message line changed."
+  },
+  "metadata_version": "0.2.0-integration.10.11-survival-realm",
+  "native_terrain_or_shadow_inventory_or_admin_item_grants_added": false,
+  "normal_rules_migration": "One-time ordinary entry migration from existing air-only static bootstrap; future user rules not repeatedly overridden.",
+  "build_attempts": {
+    "necessary_failed_production_javac": 2,
+    "successful_full106_production_javac": 1,
+    "dual_profile_comparison": false,
+    "old_asset_matrix_repeated": false
+  },
+  "runtime_gameplay_accepted": false,
+  "original42_cases_sha256": "55417bf22135cb5857d5e792350f4cd7decc0f656d8fc4b67cf7813112bf59f4",
+  "full_goal_complete": false,
+  "raw_world_identity_inventory_or_account_files_included": false,
+  "publication": "Local only; no push.",
+  "unpacked_source_root": "source/mc",
+  "unpacked_source_files": 118,
+  "source_archive_local_only_ignored_by_repository": true
+}

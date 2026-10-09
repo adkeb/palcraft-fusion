@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "source_only": true,
+  "syntax_check": "pass",
+  "isolated_template_case_count": 1,
+  "original_production_generator_used": true,
+  "patched_production_generator_used": true,
+  "template_input": "isolated synthetic template; server flag absent, guest flag stale false",
+  "explicit_config_value": "true",
+  "server_flags": [
+    "-Dpalcraft.survivalRealm.enabled=true"
+  ],
+  "guest_flags": [
+    "-Dpalcraft.survivalRealm.enabled=true"
+  ],
+  "both_flags_precede_java_entrypoint": true,
+  "all_other_argument_order_and_values_unchanged": true,
+  "original_role_executable_main_cwd_uuid_frame_unchanged": true,
+  "HUD_metadata_and_arguments_unchanged": true,
+  "original_template_bytes_unchanged": true,
+  "args_files_match_role_metadata": true,
+  "runtime_files_or_real_config_read": false,
+  "runtime_root_mutated": false,
+  "service_or_network_started": false,
+  "actual_runtime_accepted": false
+}

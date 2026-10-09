@@ -1,0 +1,12 @@
+--- a/mac/scripts/prepare_launch.py
++++ b/mac/scripts/prepare_launch.py
+@@ -109,6 +109,9 @@
+             values = overrides[role]
+         if role == 'guest' and window is not None:
+             values = with_mc_window(values, *window)
++        if role in ('server', 'guest') and 'palcraft.survivalRealm.enabled' in cfg['feature_jvm_public']:
++            flag = '-Dpalcraft.survivalRealm.enabled='
++            values = [flag + cfg['feature_jvm_public']['palcraft.survivalRealm.enabled']] + [value for value in values if not value.startswith(flag)]
+         if any('fabric.dli' in value or 'devlaunchinjector' in value or '.gradle' in value for value in values):
+             raise ValueError('Development route refused')
+         if role != 'hud':

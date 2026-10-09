@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "change": "Normalize numerically equal Lua integer/float values when comparing original durable WAL rows.",
+  "source_sha256": "ed6830e393965e9b6c29039502f5a0176a151c0c78a5eb1317fba4bbbfd126ee",
+  "baseline_sha256": "2311a36ae88f2f99883c326b84dd80624103b642e4197842f0fd3dd534eac5a3",
+  "target": "BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/exchange_store.lua",
+  "changed_lines": 2,
+  "original_full_durable_row_and_CAS_order_preserved": true,
+  "evidence": "Original production store+JSON codec roundtrip of an actual prepared row; lost native float subtype reconstructed from SDK float declaration and direct-copy source, an inference rather than captured memory.",
+  "original_reproduction_pending": true,
+  "patched_reproduction_passed": true,
+  "actual_native_paid_build_accepted": false,
+  "raw_actual_WAL_or_ids_included": false,
+  "integration": "Approved for same candidate47 as survival resource realm; actual game recovery pending.",
+  "publication": "Local only; no push."
+}

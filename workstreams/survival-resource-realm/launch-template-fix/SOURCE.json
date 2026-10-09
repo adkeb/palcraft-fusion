@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "source_sha256": "0f7248da7406151a0b5a87bd75cd50eb0ef70189e5d33d3951e3eb016fc7e0c0",
+  "baseline_sha256": "6d4283b3f43978dd6bb33dea2c204c09364ed87da6123c327dc5477310347f34",
+  "change": "Carry explicit survival realm JVM setting through existing preserved role templates; other arguments and HUD unchanged.",
+  "actual47_cause": {
+    "config_value": "true",
+    "server_flag": [],
+    "guest_flag": []
+  },
+  "necessary_isolated_generator_check_passed": true,
+  "actual48_launch_flag_readback_pending": true,
+  "gameplay_accepted": false
+}

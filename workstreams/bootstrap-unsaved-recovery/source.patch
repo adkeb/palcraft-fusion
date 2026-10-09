@@ -1,0 +1,91 @@
+--- a/launcher/journal_lifecycle.py
++++ b/launcher/journal_lifecycle.py
+@@ -52,6 +52,37 @@
+     for name, actor in scope.get('actors', {}).items():
+         if process_matches(actor):
+             fail('JOURNAL_ACTOR_ALIVE', '上一事件卷仍有本 boot 的实际进程：' + name)
++
++
++def _unsaved_boot_scope(root, scope, profile):
++    """Derive an unpromoted bootstrap binding for read-back only; never save scope."""
++    if 'native_scope' in scope:
++        return scope
++    session = read_json(owned_path(root, '.palcraft/session.json'))
++    permission = read_json(owned_path(root, '.palcraft/standalone/owned-loaded-save-permission.json'))
++    binding = read_json(owned_path(root, DEV + '/bridge/exchange/escrow-client-process-binding.json'))
++    identity = read_json(owned_path(root, DEV + '/bridge/lab-identity.json'))
++    persistent = profile['connection']['identity']
++    sid = identity.get('server_session_id')
++    epoch = str(binding.get('pid')) + ':' + str(binding.get('process_created_filetime'))
++    if (session.get('launch_mode') != 'singleplayer-bootstrap' or session.get('game_ready') is not False
++            or session.get('phase') != 'failed' or session.get('code') != 'CLIENT_EXIT'
++            or session.get('token') != scope.get('token')
++            or not isinstance(sid, str) or not sid.startswith('standalone:')
++            or identity.get('process_epoch') != epoch
++            or identity.get('world_directory') != persistent['world_id'] or identity.get('host_uid') != persistent['pal_uid']
++            or binding.get('world_directory') != persistent['world_id'] or binding.get('pal_uid') != persistent['pal_uid']
++            or permission.get('source') != 'runtime_owned_normal_load_observation'
++            or permission.get('process_epoch') != epoch or permission.get('published_unix', 0) < scope['started_unix']
++            or permission.get('owned_supervisor_and_client_process_alive_checked') is not True
++            or permission.get('actual_native_commandline_UserDir_physically_mapped') is not True
++            or permission.get('native_context', {}).get('world_id') != persistent['world_id']
++            or permission.get('native_context', {}).get('host_uid') != persistent['pal_uid']
++            or digest(Path(permission['observation_file'])) != permission.get('observation_record_sha256')):
++        fail('JOURNAL_CRASH_SCOPE', '未登记 bootstrap 需要本 boot 原 publisher、PID/FILETIME、原世界和 UID。')
++    native = {'server_session_id': sid, 'process_epoch': epoch, 'pid': binding['pid'],
++              'world_id': persistent['world_id'], 'pal_uid': persistent['pal_uid'], 'save_boot_id': binding['boot_id']}
++    return {**scope, 'native_scope': native}
+ 
+ 
+ def _saved_crash_receipt_matches(root, scope, session, receipt):
+@@ -158,6 +189,8 @@
+     receipt = read_json(path)
+     if automatic:
+         previous = read_json(owned_path(root, '.palcraft/session.json'), {})
++        if unsaved_crash:
++            scope = _unsaved_boot_scope(root, scope, get_state(root)['profile'])
+         if (receipt.get('kind') != (UNSAVED_CRASH_KIND if unsaved_crash else SAVED_CRASH_KIND if saved_crash else 'palcraft-owned-normal-stop-v1')
+                 or receipt.get('token') != scope.get('token') or previous.get('token') != scope.get('token')
+                 or receipt.get('root_id') != marker(root)['id'] or receipt.get('root') != str(root)
+@@ -894,7 +927,7 @@
+     token = session.get('token', '')
+     scope = read_json(_scope_path(root, token, 'scope.json'))
+     pointer = read_json(owned_path(root, LIFECYCLE + '/current.json'))
+-    profile = get_state(root)['profile']; native = scope.get('native_scope', {})
++    profile = get_state(root)['profile']; scope = _unsaved_boot_scope(root, scope, profile); native = scope.get('native_scope', {})
+     owner = marker(root)
+     if (not enabled(profile) or session.get('phase') != 'failed' or session.get('code') != 'CLIENT_EXIT'
+             or pointer.get('token') != token or scope.get('token') != token
+--- a/installer/core.py
++++ b/installer/core.py
+@@ -739,7 +739,7 @@
+     """Read the original complete off witness; never save, stop, rotate, or mint one."""
+     from launcher.journal_lifecycle import (EVENTS, LIFECYCLE, _check_previous_actors,
+         _persistent_inventory, file_identity, UNSAVED_CRASH_KIND, UNSAVED_CRASH_RECEIPT,
+-        _crash_persistent_inventory, _unsaved_crash_receipt_matches)
++        _crash_persistent_inventory, _unsaved_crash_receipt_matches, _unsaved_boot_scope)
+     owner = marker(root)
+     session = read_json(owned_path(root, '.palcraft/session.json'))
+     pointer = read_json(owned_path(root, LIFECYCLE + '/current.json'))
+@@ -758,6 +758,9 @@
+     if not receipt_path.is_file():
+         fail('GENERATED_OWNER_STOP', '尚无当前同 boot 的完整正常停机回执，未采纳生成数据。', '用原 finalize-stop 签收已有真实正常关闭记录后，再运行普通 update。')
+     receipt = read_json(receipt_path)
++    bootstrap_unsaved = unsaved_crash and 'native_scope' not in scope
++    if bootstrap_unsaved:
++        scope = _unsaved_boot_scope(root, scope, before['profile'])
+     native = scope.get('native_scope', {})
+     title = scope.get('normal_title_observed', {})
+     if unsaved_crash:
+@@ -783,8 +786,9 @@
+             or any(not isinstance(native.get(key), str) or not native[key] for key in required)
+             or type(native.get('pid')) is not int or native['pid'] < 1
+             or native['world_id'] != identity.get('world_id') or native['pal_uid'] != identity.get('pal_uid')
+-            or native['server_session_id'] != before['profile']['connection'].get('server_session_id')
+-            or next_connection.get('identity') != identity or next_connection.get('server_session_id') != native['server_session_id']
++            or (not bootstrap_unsaved and native['server_session_id'] != before['profile']['connection'].get('server_session_id'))
++            or next_connection.get('identity') != identity
++            or next_connection.get('server_session_id') != (before['profile']['connection'].get('server_session_id') if bootstrap_unsaved else native['server_session_id'])
+             or receipt.get('active_events_path') != str(stream) or scope.get('active_events_path') != str(stream)
+             or receipt.get('stream_identity') != stream_identity
+             or not actors or set(exits) != set(actors)

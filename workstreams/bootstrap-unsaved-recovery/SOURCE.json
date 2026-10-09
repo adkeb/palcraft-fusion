@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "target": "PalCraft-Dev/player-tools/launcher/journal_lifecycle.py",
+      "baseline_sha256": "1e180a18e7ecc7dc11ceb14e981d2a53e147c8ddd1b16e4990a0fa667c5431cc",
+      "source_sha256": "b759ba06d08e635214c4b3c33682428e15499c98ce04b9fc7a8430442d32a996",
+      "path": "source/launcher/journal_lifecycle.py"
+    },
+    {
+      "target": "PalCraft-Dev/player-tools/installer/core.py",
+      "baseline_sha256": "4870893870d36f8e65a769ffba79d68159b49180da33958366d2eaccd1ebf51d",
+      "source_sha256": "69ea40c514074455c9f70d7297f4b2c980a8c1537e159c3442feed7d42ebf8c9",
+      "path": "source/installer/core.py"
+    }
+  ],
+  "change": "Original unsaved OFF recovery can derive an unpromoted bootstrap scope in memory from that same boot original publisher/context/binding; does not rewrite historical scope or profile.",
+  "existing_complete_native_scope_path_unchanged": true,
+  "original_crash_actor_and_persistence_checks_retained": true,
+  "bounded_evidence": "One isolated original-production-path dry-run using actual bootstrap input; OS/port boundary stubs, live recovery pending.",
+  "original_client_exit_code": 3,
+  "normal_save_witness": false,
+  "normal_title_witness": false,
+  "fake_save_or_exit0_or_UID_or_phase_written": false,
+  "gameplay_accepted": false,
+  "raw_personal_identity_or_crash_data_included": false,
+  "integration": "candidate49 inherits full resource realm, launch flag and WAL fixes",
+  "publication": "Local only; no push."
+}

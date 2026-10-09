@@ -1,0 +1,11 @@
+--- a/server/exchange_store.lua
++++ b/server/exchange_store.lua
+@@ -1,6 +1,8 @@
+ -- Durable delegate for the existing immutable Pal WAL. One game-thread authority.
+ local M={protocol=3}
+ local function canon(v)
++ -- JSON can decode an integral float as an integer; keep exact large integers.
++ if type(v)=='number'then local i=math.tointeger(v);return 'number:'..(i and tostring(i)or string.format('%.17g',v))end
+  if type(v)~='table'then return type(v)..':'..tostring(v)end
+  local keys,out={},{};for k in pairs(v)do keys[#keys+1]=k end;table.sort(keys,function(a,b)return tostring(a)<tostring(b)end)
+  for _,k in ipairs(keys)do out[#out+1]=canon(k)..'='..canon(v[k])end;return '{'..table.concat(out,';')..'}'
