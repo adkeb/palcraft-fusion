@@ -1,0 +1,135 @@
+--- a/launcher/journal_lifecycle.py
++++ b/launcher/journal_lifecycle.py
+@@ -60,11 +60,76 @@
+         return scope
+     session = read_json(owned_path(root, '.palcraft/session.json'))
+     permission = read_json(owned_path(root, '.palcraft/standalone/owned-loaded-save-permission.json'))
+-    binding = read_json(owned_path(root, DEV + '/bridge/exchange/escrow-client-process-binding.json'))
+-    identity = read_json(owned_path(root, DEV + '/bridge/lab-identity.json'))
++    binding = read_json(owned_path(root, DEV + '/bridge/exchange/escrow-client-process-binding.json'), {})
++    identity = read_json(owned_path(root, DEV + '/bridge/lab-identity.json'), {})
+     persistent = profile['connection']['identity']
+     sid = identity.get('server_session_id')
+     epoch = str(binding.get('pid')) + ':' + str(binding.get('process_created_filetime'))
++    if permission.get('process_epoch') != epoch:
++        # Native launch/load can finish before Lua emits its enrollment binding.
++        # Read that launch's facts; never reuse an older issuer, SID or save boot.
++        observation_path = Path(permission.get('observation_file', ''))
++        if (not observation_path.is_absolute() or not observation_path.is_file()
++                or digest(observation_path) != permission.get('observation_record_sha256')):
++            fail('JOURNAL_CRASH_SCOPE', '未登记 bootstrap 缺少原 publisher 对应的真实 loaded observation。')
++        record = read_json(observation_path); observed = record.get('result', {})
++        process = observed.get('native_process', {})
++        filetime = process.get('process_created_filetime', '')
++        if (type(process.get('pid')) is not int or process['pid'] < 1
++                or not isinstance(filetime, str) or not re.fullmatch(r'[0-9]{1,20}', filetime)):
++            fail('JOURNAL_CRASH_SCOPE', '原 loaded observation 缺少真实 native PID/FILETIME。')
++        epoch = str(process['pid']) + ':' + filetime
++        selected = read_json(owned_path(root, '.palcraft/standalone/scope.json'))
++        host = read_json(owned_path(root, '.palcraft/control/' + scope['token'] + '.host.json'))
++        presence = read_json(owned_path(root, 'BridgeLab/rpc/session-auth/pal-presence.json'), {})
++        players = observed.get('players', []); instances = observed.get('game_instances', [])
++        player = players[0] if len(players) == 1 else {}
++        context = permission.get('native_context', {})
++        actors = list(scope.get('actors', {}).values())
++        normalize = lambda value: str(value).replace('\\', '/').rstrip('/').lower()
++        born = int(filetime) / 10000000 - 11644473600
++        observed_unix = observed.get('observed_unix', 0)
++        if (session.get('launch_mode') != 'singleplayer-bootstrap' or session.get('game_ready') is not False
++                or session.get('phase') != 'failed' or session.get('code') != 'CLIENT_EXIT'
++                or session.get('token') != scope.get('token') or session.get('started_unix') != scope.get('started_unix')
++                or set(session.get('components', {})) != {'client'} or len(actors) != 1
++                or actors[0] != {**session['components']['client'], 'role': 'client'}
++                or identity.get('process_epoch') == epoch or presence.get('process_epoch') == epoch
++                or record.get('ok') is not True or observed.get('read_only') is not True
++                or process.get('kind') != 'palworld_client_process_identity' or process.get('read_only') is not True
++                or process.get('native_code_matched') is not True
++                or process.get('executable_sha256') != selected.get('executable_sha256')
++                or process.get('observed_unix') != observed_unix
++                or not scope['started_unix'] <= born <= observed_unix + 1
++                or not scope['started_unix'] <= observed_unix <= permission.get('published_unix', 0) <= session.get('stopped_unix', 0)
++                or host.get('primary_pid') != process['pid']
++                or permission.get('source') != 'runtime_owned_normal_load_observation'
++                or permission.get('process_epoch') != epoch
++                or permission.get('owned_supervisor_and_client_process_alive_checked') is not True
++                or permission.get('actual_native_commandline_UserDir_physically_mapped') is not True
++                or permission.get('game_ready_claimed') is not False
++                or not re.fullmatch(r'[a-f0-9]{64}', permission.get('normal_load_request_sha256', ''))
++                or normalize(observed.get('native_user_dir')) != normalize(selected.get('private_user_dir_windows'))
++                or selected.get('world_directory') != persistent['world_id'] or selected.get('pal_uid') != persistent['pal_uid']
++                or len(players) != 1 or player.get('authority') is not True or player.get('initialized') is not True
++                or player.get('loaded') is not True or player.get('failed_dir') != ''
++                or player.get('world_id') != persistent['world_id'] or player.get('uid') != persistent['pal_uid']
++                or len(instances) != 1 or instances[0].get('selected_world') != persistent['world_id']
++                or context.get('world_id') != player['world_id'] or context.get('host_uid') != player['uid']
++                or any(type(context.get(field + '_address')) is not int or context[field + '_address'] < 1
++                       or context[field + '_address'] != player.get(field, {}).get('address')
++                       for field in ('world', 'save_manager', 'controller', 'game_state'))
++                or player.get('transmitter_owner', {}).get('address') != context.get('controller_address')
++                or any(player.get('components', {}).get(component, {}).get('owner', {}).get('address')
++                       != player.get('transmitter', {}).get('address')
++                       for component in ('GetPlayer', 'GetItem', 'GetWorkProgress'))):
++            fail('JOURNAL_CRASH_SCOPE', 'Lua enrollment 前收尾需要同 boot 原 launcher PID、FILETIME 和原 publisher 的真实世界/UID。')
++        native = {'server_session_id': None, 'save_boot_id': None, 'lua_enrollment_absent': True,
++                  'process_epoch': epoch, 'pid': process['pid'], 'process_created_filetime': filetime,
++                  'world_id': player['world_id'], 'pal_uid': player['uid'],
++                  'loaded_observation_sha256': permission['observation_record_sha256'],
++                  'loaded_permission_sha256': digest(owned_path(root, '.palcraft/standalone/owned-loaded-save-permission.json'))}
++        return {**scope, 'native_scope': native}
+     if (session.get('launch_mode') != 'singleplayer-bootstrap' or session.get('game_ready') is not False
+             or session.get('phase') != 'failed' or session.get('code') != 'CLIENT_EXIT'
+             or session.get('token') != scope.get('token')
+@@ -926,6 +991,7 @@
+     session = read_json(owned_path(root, '.palcraft/session.json'))
+     token = session.get('token', '')
+     scope = read_json(_scope_path(root, token, 'scope.json'))
++    bootstrap_unsaved = 'native_scope' not in scope
+     pointer = read_json(owned_path(root, LIFECYCLE + '/current.json'))
+     profile = get_state(root)['profile']; scope = _unsaved_boot_scope(root, scope, profile); native = scope.get('native_scope', {})
+     owner = marker(root)
+@@ -941,16 +1007,17 @@
+             ('save-request.json', 'normal-save-file-witness.json', 'normal-stop-receipt.json', SAVED_CRASH_RECEIPT))
+             or scope.get('normal_save_completed') is True):
+         fail('JOURNAL_CRASH_SAVE', '已有原保存请求或见证，必须使用原 saved/normal 收尾入口。')
+-    binding = read_json(owned_path(root, DEV + '/bridge/exchange/escrow-client-process-binding.json'))
+     permission = read_json(owned_path(root, '.palcraft/standalone/owned-loaded-save-permission.json'))
+-    filetime = binding.get('process_created_filetime', '')
+-    if (type(native.get('pid')) is not int or native['pid'] < 1
+-            or not isinstance(filetime, str) or not filetime.isdecimal()
+-            or binding.get('pid') != native['pid'] or binding.get('boot_id') != native.get('save_boot_id')
+-            or native.get('process_epoch') != str(native['pid']) + ':' + filetime
+-            or permission.get('process_epoch') != native.get('process_epoch')
+-            or binding.get('world_directory') != native.get('world_id') or binding.get('pal_uid') != native.get('pal_uid')):
+-        fail('JOURNAL_CRASH_SCOPE', '原 PID/FILETIME/boot binding 与 loaded-save observation 不一致。')
++    if not (bootstrap_unsaved and native.get('lua_enrollment_absent') is True):
++        binding = read_json(owned_path(root, DEV + '/bridge/exchange/escrow-client-process-binding.json'))
++        filetime = binding.get('process_created_filetime', '')
++        if (type(native.get('pid')) is not int or native['pid'] < 1
++                or not isinstance(filetime, str) or not filetime.isdecimal()
++                or binding.get('pid') != native['pid'] or binding.get('boot_id') != native.get('save_boot_id')
++                or native.get('process_epoch') != str(native['pid']) + ':' + filetime
++                or permission.get('process_epoch') != native.get('process_epoch')
++                or binding.get('world_directory') != native.get('world_id') or binding.get('pal_uid') != native.get('pal_uid')):
++            fail('JOURNAL_CRASH_SCOPE', '原 PID/FILETIME/boot binding 与 loaded-save observation 不一致。')
+     pending = read_json(_scope_path(root, token, 'incomplete-stop.json'))
+     exits = session.get('journal_lifecycle', {}).get('actor_exits', {})
+     actors = scope.get('actors', {})
+--- a/installer/core.py
++++ b/installer/core.py
+@@ -778,12 +778,15 @@
+     stream_identity = file_identity(stream) if stream.exists() else None
+     identity = before['profile']['connection'].get('identity', {})
+     next_connection = after['profile']['connection']
+-    required = ('server_session_id', 'process_epoch', 'world_id', 'pal_uid', 'save_boot_id')
++    pre_enrollment = bootstrap_unsaved and native.get('lua_enrollment_absent') is True
++    required = (('process_epoch', 'world_id', 'pal_uid') if pre_enrollment
++                else ('server_session_id', 'process_epoch', 'world_id', 'pal_uid', 'save_boot_id'))
+     if (scope.get('root') != str(root) or scope.get('root_id') != owner['id'] or scope.get('token') != token
+             or receipt.get('schema') != 1 or receipt.get('kind') != (UNSAVED_CRASH_KIND if unsaved_crash else 'palcraft-owned-saved-crash-off-v1' if saved_crash else 'palcraft-owned-normal-stop-v1')
+             or receipt.get('root') != str(root) or receipt.get('root_id') != owner['id'] or receipt.get('token') != token
+             or receipt.get('native_scope') != native or not stop_truth
+             or any(not isinstance(native.get(key), str) or not native[key] for key in required)
++            or (pre_enrollment and (native.get('server_session_id') is not None or native.get('save_boot_id') is not None))
+             or type(native.get('pid')) is not int or native['pid'] < 1
+             or native['world_id'] != identity.get('world_id') or native['pal_uid'] != identity.get('pal_uid')
+             or (not bootstrap_unsaved and native['server_session_id'] != before['profile']['connection'].get('server_session_id'))
