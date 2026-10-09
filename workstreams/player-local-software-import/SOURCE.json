@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "source_only": true,
+  "source_files": [
+    {
+      "target": "PalCraft-Dev/player-tools/installer/mac_dependencies.py",
+      "outer_mirror": "PalCraft-Player/installer/mac_dependencies.py",
+      "before_sha256": null,
+      "after_sha256": "ddfd335612aacf80071dc82a167b678941b211f28930da12bbdd615ab96ecb56",
+      "bytes": 27728,
+      "role": "standalone_component",
+      "new": true,
+      "placement": "payload_with_outer_mirror",
+      "payload_target": "PalCraft-Dev/player-tools/installer/mac_dependencies.py",
+      "source": "source/installer/mac_dependencies.py"
+    },
+    {
+      "target": "PalCraft-Dev/player-tools/installer/standalone.py",
+      "outer_mirror": "PalCraft-Player/installer/standalone.py",
+      "before_sha256": "ef4e4acd2bb7086c456eb7d0aa39667b08b83835268bdf77de99706e429e0959",
+      "after_sha256": "cf34ca2b5eac3283fc9d5ccd49edd5422fd1c82d7cacc41ca533b207341ff88c",
+      "bytes": 21647,
+      "role": "standalone_component",
+      "new": false,
+      "placement": "payload_with_outer_mirror",
+      "payload_target": "PalCraft-Dev/player-tools/installer/standalone.py",
+      "source": "source/installer/standalone.py"
+    },
+    {
+      "target": "PalCraft-Dev/player-tools/launcher/install_standalone.py",
+      "outer_mirror": "PalCraft-Player/launcher/install_standalone.py",
+      "before_sha256": "c34494811440c32bce0d5e8c8182307474308e35955496707a51a1a0e67ab23b",
+      "after_sha256": "077e46e5da6b7167c5dd726f28fd1e232461f0fcf40399345e3812447001e85a",
+      "bytes": 3758,
+      "role": "standalone_component",
+      "new": false,
+      "placement": "payload_with_outer_mirror",
+      "payload_target": "PalCraft-Dev/player-tools/launcher/install_standalone.py",
+      "source": "source/launcher/install_standalone.py"
+    },
+    {
+      "target": "PalCraft-Dev/player-tools/resume-parameters.example.json",
+      "outer_mirror": "PalCraft-Player/resume-parameters.example.json",
+      "before_sha256": null,
+      "after_sha256": "7ca796618f7b00fcc3136a44612f0329e187fdf827d70bc1e6e4f8ddf3f36235",
+      "bytes": 222,
+      "role": "standalone_component",
+      "new": true,
+      "placement": "payload_with_outer_mirror",
+      "payload_target": "PalCraft-Dev/player-tools/resume-parameters.example.json",
+      "source": "source/resume-parameters.example.json"
+    },
+    {
+      "target": "PalCraft-Player/PLAYER-INSTALL.zh-CN.md",
+      "outer_mirror": null,
+      "before_sha256": "b699adeac47a6cb0b3e316ae2b46681a7f42176e01c72ebf4093967df2ba1fa8",
+      "after_sha256": "205a511435ee172bad930ebfacc77caea20940065a106e4ed119d027ab7ee2ae",
+      "bytes": 12694,
+      "role": "player_documentation",
+      "new": false,
+      "placement": "outer_only",
+      "payload_target": null,
+      "source": "source/PLAYER-INSTALL.zh-CN.md"
+    }
+  ],
+  "original_generator_sha256": "6d4283b3f43978dd6bb33dea2c204c09364ed87da6123c327dc5477310347f34",
+  "changed_Python_slots": 3,
+  "payload_targets": 4,
+  "outer_only_doc_targets": 1,
+  "source_checks": {
+    "initial_scope_cases": 10,
+    "explicit_assets_variant_cases": 4,
+    "tiny_nonexecuted_specimens_with_documented_pin_overrides": true,
+    "not_actual_runtime": true
+  },
+  "actual_software_import": {
+    "original_cli_once": true,
+    "official_pins_overridden": false,
+    "specimens": false,
+    "software_files": 5251,
+    "bytes": 695167435,
+    "original_prepare_cli_exit": 0,
+    "actual_classpath_files": 88,
+    "runtime_started": false
+  },
+  "full_D01_D02_D04_accepted": false,
+  "whole42_scope_preserved": true,
+  "local_only": true
+}

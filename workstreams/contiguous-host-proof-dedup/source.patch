@@ -1,0 +1,11 @@
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/main.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/main.lua
+@@ -497,7 +497,7 @@
+  if standalone then
+   local proof,why=standalone.realm:current()
+   if not proof then return false,why or'Actual Standalone local realm unavailable'end
+-  return proof and identity and standalone.realm:validate(proof,pc)==true
++  return proof and identity and discovered(pc)and proof.pc:GetAddress()==pc:GetAddress()
+    and proof.server_session_id==identity.server_session_id and proof.world_id==runtime_config.identity.world_id
+    and proof.host_uid==runtime_config.identity.pal_uid or false
+  end

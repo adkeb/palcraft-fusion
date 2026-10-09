@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "ok": true,
+  "argv": [
+    "luac",
+    "-p",
+    "source/client/model_geometry_v3.lua",
+    "source/client/chunk_geometry.lua",
+    "source/client/companion_chunk_bridge.lua",
+    "source/client/models.lua",
+    "source/client/material_live_wiring.lua",
+    "source/client/palcraft-collisions.lua"
+  ],
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": "",
+  "nice_inherited": 19,
+  "only_parser_no_production_build": true,
+  "original_private_receipt_sha256": "211b0b7347905885ff1c941b092f2fb7beb1de91df9b8464dcead7294cdaa8a1",
+  "author_paths_sanitized_for_local_public_source": true
+}

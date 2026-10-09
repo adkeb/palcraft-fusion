@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "ok": true,
+  "source_only": true,
+  "original42_cases_sha256": "55417bf22135cb5857d5e792350f4cd7decc0f656d8fc4b67cf7813112bf59f4",
+  "production_changed_files": 6,
+  "exact_candidate44_patch_roundtrip": true,
+  "Lua_syntax": true,
+  "production_geometry_and_chunk_boundary": {
+    "chunk": {
+      "collision_pages_byte_data_equal": true,
+      "dynamic": 1,
+      "fallbacks": 0,
+      "requirements": {
+        "alpha_modes": {},
+        "animation": false,
+        "atomic_commit": true,
+        "collision_compound": true,
+        "dynamic": true,
+        "fallbacks": false,
+        "fluids": false,
+        "lighting": false,
+        "tint": false
+      }
+    },
+    "geometry_partial_samples": 120,
+    "glass": {
+      "groups": 1,
+      "original_alpha_mode": "translucent"
+    },
+    "leaves": {
+      "groups": 1,
+      "original_alpha_mode": "cutout",
+      "original_tint_index": 0
+    },
+    "non_moving_states_unchanged": 34,
+    "piston_cases": 24
+  },
+  "production_Models_tick_and_material_factory": {
+    "ok": true,
+    "elapsed_seconds": [
+      0.01,
+      0.04,
+      0.2
+    ],
+    "native_update_capture_only": true,
+    "transport_capture_only": true,
+    "synthetic_RGB_contract_only": true
+  },
+  "source_boundary_only_not_X02_or_X03_acceptance": true,
+  "MC_compile_or_native_build_or_Game_GUI_RPC_install_Saved_operations": false,
+  "current_candidate44_wrapper_release_and_source_bundle_mutated": false,
+  "checks": [
+    {
+      "path": "checks/geometry_boundary.lua",
+      "sha256": "e4523eb7cfd7ca08b3db75401d4a0485c88cde9e36144ea0a07f0503e0d63f1f",
+      "bytes": 8929
+    },
+    {
+      "path": "checks/runtime_boundary.lua",
+      "sha256": "ebdb3010e28bb991a64984e0b48e241b9f4f07eba5fdf5e920e2d23cc4a22a2d",
+      "bytes": 5727
+    },
+    {
+      "path": "checks/geometry-result.json",
+      "sha256": "24aa4752635bb1b5b0fbdfa6ee31879b3000df1784a141fe6940513ce8a5c03b",
+      "bytes": 8870
+    },
+    {
+      "path": "checks/runtime-result.json",
+      "sha256": "c56c4cdb71f96a7fbe020c58841169f669bf24de1b79bac6bdb5ba6b9f2f1606",
+      "bytes": 1168
+    },
+    {
+      "path": "checks/patch-apply-result.json",
+      "sha256": "3c6c494ab7b0cf541a20405e1950ba1b80c2b898a9ed2e6c7cc99bcf0fe2cd20",
+      "bytes": 1918,
+      "original_private_receipt_sha256": "b9ba5a4e7961973fa14b3339fcdc13270b5abaa8f85d58fa4007911a399e9332",
+      "public_copy_sanitized_author_paths": true
+    },
+    {
+      "path": "checks/syntax-result.json",
+      "sha256": "c6603c524540c33c85900755e92a1119bcb226d2594a150529f1d36ba141f56b",
+      "bytes": 604,
+      "original_private_receipt_sha256": "211b0b7347905885ff1c941b092f2fb7beb1de91df9b8464dcead7294cdaa8a1",
+      "public_copy_sanitized_author_paths": true
+    }
+  ],
+  "root_source_and_package45_reviewed": true,
+  "actual_X02_or_X03_not_accepted": true
+}

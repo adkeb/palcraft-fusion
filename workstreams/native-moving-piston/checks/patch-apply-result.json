@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "ok": true,
+  "files": [
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/model_geometry_v3.lua",
+      "sha256": "77a5847eaaad09f8b851de69c58b593bf648b6a6738a48c1f4d5e18f31962352",
+      "equals_source": true
+    },
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/chunk_geometry.lua",
+      "sha256": "62d9b348f73f1e7dbdeb5a8e59833412e089547bc37f85683e9a0e1a440e39b4",
+      "equals_source": true
+    },
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/companion_chunk_bridge.lua",
+      "sha256": "528f29496d80ab29c5f7f878384e0f6c28252d18c66bd87a82e2236499704987",
+      "equals_source": true
+    },
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/models.lua",
+      "sha256": "c3805bcde2118ae4e460e60c86b2e14758beffb8863f1b2b1af32510507095e5",
+      "equals_source": true
+    },
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/material_live_wiring.lua",
+      "sha256": "201ee2fa20cc25d99287384df9358cbca21060692f7682a73c198a60b485643a",
+      "equals_source": true
+    },
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/palcraft-collisions.lua",
+      "sha256": "1e070ef0f3507afe484d2f8e62572505046fc00c0c2c0fdabfbe0cf255318f76",
+      "equals_source": true
+    }
+  ],
+  "all_six_apply_to_exact_candidate44_and_match": true,
+  "first_attempt": {
+    "cwd_error": true,
+    "target_files_patched": 0,
+    "temporary_repo_Oops_rej": "verified_same_hunk_then_removed",
+    "production_or_user_file_changed": false
+  },
+  "successful_workdir": "isolated checks/roundtrip",
+  "original_private_receipt_sha256": "b9ba5a4e7961973fa14b3339fcdc13270b5abaa8f85d58fa4007911a399e9332",
+  "author_paths_sanitized_for_local_public_source": true
+}

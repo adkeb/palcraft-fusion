@@ -6,8 +6,20 @@
   "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/standalone_bootstrap.lua",
   "scope": "One helper factory option uses the dispatcher-supplied JSON instance. Both codec instances are actual production code. Native UObject boundaries are isolated; live paid exchange is not accepted.",
   "production_changed_lines": 1,
-  "actual_runtime_applied": false,
+  "actual_runtime_applied": true,
   "original42_cases_sha256": "55417bf22135cb5857d5e792350f4cd7decc0f656d8fc4b67cf7813112bf59f4",
   "new_health_patch": false,
-  "local_only": true
+  "local_only": true,
+  "actual_original_pending_preview_after_normal_update": {
+    "dispatcher_ok": true,
+    "result": "real_carried_material_shortage",
+    "technology_unlocked": true,
+    "needed": {
+      "Wood": 15,
+      "Stone": 5
+    },
+    "actual_chests_array_encoded": 6,
+    "same_original_request_preserved": true,
+    "new_paid_build_or_I07_accepted": false
+  }
 }

@@ -1,0 +1,142 @@
+{
+  "source_only": true,
+  "exact_candidate44_main_baseline_sha256": "459778c062e9ad86bd5225c702f04b8eaef17aa65f0b6b8cdef8e449b1e3bd38",
+  "source_main_sha256": "5b3622ff00f363337e637238c65f98974a19b144a40601d0d2e4cc92d0256ab4",
+  "production_changed_files": 1,
+  "production_changed_lines": 1,
+  "actual_game_or_saved_or_probe": false,
+  "syntax": {
+    "exit_code": 0,
+    "elapsed_seconds": 0.0048920000000000005,
+    "stderr": "",
+    "compiled_only_not_executed": true,
+    "source_sha256": "5b3622ff00f363337e637238c65f98974a19b144a40601d0d2e4cc92d0256ab4",
+    "nice": 19,
+    "concurrency": 1
+  },
+  "bounded_check": {
+    "path": "checks/receipt.json",
+    "sha256": "7a6d25aa029cec98998f945c32e6b1c1f71824b41bd88b53b87f1b5ad766304e",
+    "result": {
+      "FPS60_or_night15_or_P01_performance_accepted": false,
+      "actual_game_or_saved_or_probe": false,
+      "cases": [
+        "exact_original_matched_same_controller_and_other_controller_boundary",
+        "next_callback_original_permission_failure_and_changed_process_lifecycle_reject_old_identity",
+        "same_callback_possession_change_runs_original_current_and_full_sampler_before_matching"
+      ],
+      "counts": {
+        "baseline": {
+          "getter_calls": 47,
+          "getters": {
+            "GetController": 2,
+            "GetDefaultPlayerCharacter": 1,
+            "GetGameInstance": 1,
+            "GetGameState": 2,
+            "GetIndividualID": 1,
+            "GetLoadedWorldSaveData": 1,
+            "GetLocalPlayerController": 1,
+            "GetNetMode": 1,
+            "GetNumLocalPlayerControllers": 1,
+            "GetNumPlayerControllers": 1,
+            "GetOptionSubsystem": 1,
+            "GetOwner": 4,
+            "GetPlayer": 2,
+            "GetPlayerController": 1,
+            "GetPlayerUId": 1,
+            "GetSaveGameManager": 1,
+            "GetSelectedWorldSaveDirectoryName": 1,
+            "GetWorld": 7,
+            "GetWorldSaveDirectoryName": 1,
+            "HasAuthority": 5,
+            "IsAllLevelLoaded": 1,
+            "IsDedicatedServer": 1,
+            "IsInitialized": 2,
+            "IsLoadedWorldData": 1,
+            "IsLocalController": 3,
+            "IsMultiplayer": 1,
+            "IsStandalone": 1,
+            "TryGetIndividualActor": 1
+          },
+          "helper_calls": 209,
+          "helpers": {
+            "GetAddress": 66,
+            "GetFullName": 62,
+            "IsValid": 81
+          },
+          "permission": 1,
+          "realm_current": 2,
+          "scans": 0
+        },
+        "candidate": {
+          "getter_calls": 36,
+          "getters": {
+            "GetController": 1,
+            "GetDefaultPlayerCharacter": 1,
+            "GetGameInstance": 1,
+            "GetGameState": 1,
+            "GetIndividualID": 1,
+            "GetLoadedWorldSaveData": 1,
+            "GetLocalPlayerController": 1,
+            "GetNetMode": 1,
+            "GetNumLocalPlayerControllers": 1,
+            "GetNumPlayerControllers": 1,
+            "GetOptionSubsystem": 1,
+            "GetOwner": 2,
+            "GetPlayer": 1,
+            "GetPlayerController": 1,
+            "GetPlayerUId": 1,
+            "GetSaveGameManager": 1,
+            "GetSelectedWorldSaveDirectoryName": 1,
+            "GetWorld": 5,
+            "GetWorldSaveDirectoryName": 1,
+            "HasAuthority": 3,
+            "IsAllLevelLoaded": 1,
+            "IsDedicatedServer": 1,
+            "IsInitialized": 1,
+            "IsLoadedWorldData": 1,
+            "IsLocalController": 2,
+            "IsMultiplayer": 1,
+            "IsStandalone": 1,
+            "TryGetIndividualActor": 1
+          },
+          "helper_calls": 167,
+          "helpers": {
+            "GetAddress": 48,
+            "GetFullName": 61,
+            "IsValid": 58
+          },
+          "permission": 1,
+          "realm_current": 1,
+          "scans": 0
+        }
+      },
+      "exact_original_realm_unchanged": true,
+      "ok": true,
+      "original_matched_function_executed": true,
+      "original_permission_runtime_invoked": false,
+      "removed_getters": {
+        "GetController": 1,
+        "GetGameState": 1,
+        "GetOwner": 2,
+        "GetPlayer": 1,
+        "GetWorld": 2,
+        "HasAuthority": 2,
+        "IsInitialized": 1,
+        "IsLocalController": 1
+      },
+      "synthetic_only": true,
+      "targeted_cases": 3
+    }
+  },
+  "same_game_thread_contiguous_segment_only": true,
+  "cross_callback_cache_added": false,
+  "original_realm_and_permissions_sources_unchanged": true,
+  "private_fixture_counter_alias_error": {
+    "path": "checks/initial-fixture-counter-alias-failure.json",
+    "cause": "Counts snapshot originally shared mutable getter maps with the later wrong-controller refusal call; the fixture now copies the maps before that call. Production source was unchanged.",
+    "production_failure": false
+  },
+  "measured_frame_ms_saved": null,
+  "actual_P01_or_FPS60_or_night15_accepted": false
+}

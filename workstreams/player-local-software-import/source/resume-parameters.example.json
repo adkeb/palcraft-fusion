@@ -1,0 +1,14 @@
+{
+  "persistent_identity": {
+    "world_id": null,
+    "pal_uid": null,
+    "mc_name": null,
+    "mc_uuid": null
+  },
+  "save_account_directory": null,
+  "world_origin": {
+    "X": null,
+    "Y": null,
+    "Z": null
+  }
+}

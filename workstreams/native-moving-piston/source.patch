@@ -1,0 +1,184 @@
+--- a/client/model_geometry_v3.lua
++++ b/client/model_geometry_v3.lua
+@@ -20,8 +20,51 @@
+  if settings.root and settings.root:sub(-1)~='/'then settings.root=settings.root..'/'end
+  G.configure(settings)
+ end
++local piston_directions={down={0,-1,0},up={0,1,0},north={0,0,-1},south={0,0,1},west={-1,0,0},east={1,0,0}}
++-- PistonHeadRenderer uses the moved model at its original seed position. Only
++-- its vertices move; the retracting source's extended base stays at the block.
++function M.piston_geometry(block,partial_tick)
++ local motion=block.block_entity and block.block_entity.motion
++ if not motion or not motion.moved then return nil,'piston_motion_required'end
++ local direction=assert(piston_directions[motion.direction],'Piston direction required')
++ local previous,current=assert(motion.previous_progress),assert(motion.progress)
++ local progress=previous+(current-previous)*math.min(1,math.max(0,partial_tick or 1))
++ local amount=motion.extending and progress-1 or 1-progress
++ local at=assert(block.at);local sign=motion.extending and 1 or-1
++ local seed={at[1]-direction[1]*sign,at[2]-direction[2]*sign,at[3]-direction[3]*sign}
++ local moved=motion.moved;local properties=G.properties(moved.properties or moved.state)
++ local result={}
++ local function append(id,state,position,offset)
++  local groups,why,detail=M.geometry(id,state,table.unpack(position))
++  if not groups then return nil,why,detail end
++  for _,group in ipairs(groups)do
++   local copy={};for k,v in pairs(group)do copy[k]=v end
++   copy.block_entity='piston';copy.vertices={}
++   for i,v in ipairs(group.vertices)do
++    local vertex={table.unpack(v)}
++    vertex[1]=vertex[1]+offset[1]*100;vertex[2]=vertex[2]-offset[3]*100;vertex[3]=vertex[3]+offset[2]*100
++    copy.vertices[i]=vertex
++   end
++   result[#result+1]=copy
++  end
++  return true
++ end
++ local offset={direction[1]*amount,direction[2]*amount,direction[3]*amount}
++ local ok,why,detail
++ if moved.id=='minecraft:piston_head'and progress<=4 then
++  properties.short=progress<=.5
++  ok,why,detail=append(moved.id,properties,seed,offset)
++ elseif motion.source and not motion.extending then
++  local head={facing=assert(properties.facing),type=moved.id=='minecraft:sticky_piston'and'sticky'or'normal',short=progress>=.5}
++  ok,why,detail=append('minecraft:piston_head',head,seed,offset)
++  if ok then properties.extended=true;ok,why,detail=append(moved.id,properties,at,{0,0,0})end
++ else ok,why,detail=append(moved.id,properties,seed,offset)end
++ if not ok then return nil,why,detail end
++ return result
++end
+ function M.geometry(id,state,x,y,z,options)
+  local opts=options or{}
++ if id=='minecraft:moving_piston'then return M.piston_geometry(opts.block or{at={x,y,z}},opts.partial_tick)end
+  local g,why,unsupported=G.geometry(id,state,x,y,z,opts.occluded and{occluded=opts.occluded}or nil)
+  if not g then return nil,why,unsupported end
+  local block=asset('states',id)
+--- a/client/chunk_geometry.lua
++++ b/client/chunk_geometry.lua
+@@ -158,7 +158,7 @@
+     result.fluids[#result.fluids+1]={at=block.at,fluid=block.fluid,block=block}
+    end
+    local groups,why,detail
+-   if options.visuals==false then groups={}else groups,why,detail=options.geometry.geometry(block.id,block.state,x,y,z)end
++   if options.visuals==false then groups={}else groups,why,detail=options.geometry.geometry(block.id,block.state,x,y,z,{block=block,partial_tick=0})end
+    if not groups then
+     result.fallbacks[#result.fallbacks+1]={at=block.at,id=block.id,state=block.state,reason=why or'missing_geometry',detail=detail,block=block}
+    else
+--- a/client/companion_chunk_bridge.lua
++++ b/client/companion_chunk_bridge.lua
+@@ -172,7 +172,7 @@
+  self.stats.legacy_suppressed=self.stats.legacy_suppressed+1;return false
+ end
+ function Bridge:_classify(g)
+- if g.dynamic then return'dynamic'end
++ if g.dynamic or g.render_kind=='moving_block'then return'dynamic'end
+  local signature=G.stable({id=g.id,state=g.state,properties=g.properties})
+  if self.class_cache[signature]then return self.class_cache[signature]end
+  local groups=self.geometry.geometry(g.id,g.state,g.at[1],g.at[2],g.at[3])
+--- a/client/models.lua
++++ b/client/models.lua
+@@ -99,10 +99,14 @@
+  return actor,component,result.native_id
+ end
+ function M.spawn(ctx,origin,geometry,x,y,z,options)
+- local groups,why=M.geometry(geometry.id,geometry.state,x,y,z,options)
++ local opts={};for k,v in pairs(options or{})do opts[k]=v end
++ opts.block=geometry;if geometry.render_kind=='moving_block'then opts.partial_tick=0 end
++ local groups,why=M.geometry(geometry.id,geometry.state,x,y,z,opts)
+  if not groups then return nil,why end
+  local actor,component,token=M.spawn_groups(ctx,origin,groups,{x,y,z},options)
+- if actor and Geometry.clip then
++ if actor and geometry.render_kind=='moving_block'then
++  block_animations[actor]={actor=actor,piston=geometry,progress=0,accumulator=0}
++ elseif actor and Geometry.clip then
+   local clip,spec=Geometry.clip(geometry.id,geometry.state,x,y,z)
+   if clip then
+    local dim=geometry.dim or'minecraft:overworld';local key=dim..':'..x..':'..y..':'..z
+@@ -186,7 +190,13 @@
+ function M.tick_animations(delta_seconds)
+  assert(type(delta_seconds)=='number'and delta_seconds>=0,'Animation delta required')
+  for actor,a in pairs(block_animations)do
+-  if a.progress~=a.target then
++  if a.piston then
++   if a.progress<1 then
++    a.accumulator=a.accumulator+delta_seconds
++    a.progress=math.min(1,a.accumulator/.05)
++    M.update_groups(actor,assert(Geometry.piston_geometry(a.piston,a.progress)))
++   end
++  elseif a.progress~=a.target then
+    a.accumulator=a.accumulator+math.min(delta_seconds,.25)
+    local ticks=math.floor(a.accumulator/.05);a.accumulator=a.accumulator-ticks*.05
+    if ticks>0 then
+@@ -252,6 +262,11 @@
+  local clip,spec=Geometry.clip(entry.id,entry.state,entry.at[1],entry.at[2],entry.at[3])
+  local h=M.prepare(ctx,origin,{groups=entry.groups,at=entry.at,revision=packet.revision,generation=packet.generation,
+   fence=packet.fence,block_clip=clip})
++ if entry.block and entry.block.render_kind=='moving_block'then
++  assert(Geometry.piston_geometry,'Geometry provider does not expose piston motion')
++  block_animations[h.actor]={actor=h.actor,piston=entry.block,progress=0,accumulator=0}
++  return h
++ end
+  -- Block-entity/part metadata can require an owned per-block model without a clip.
+  -- Keep those exact groups; only original geometry clips register animation state.
+  if not clip then return h end
+--- a/client/material_live_wiring.lua
++++ b/client/material_live_wiring.lua
+@@ -2,14 +2,23 @@
+ -- It decorates the selected Models.geometry and the sole visual pipeline tick.
+ local dir=assert(debug.getinfo(1,'S').source:match('^@(.*[/\\])'))
+ local Driver=dofile(dir..'material_scene_driver.lua')
++local Directions=dofile(dir..'chunk_geometry.lua').directions
+ local M={version=1}
+ function M.attach(options)
+  local c,p,models=assert(options.companion),assert(options.pipeline),assert(options.models)
+  assert(p.add_material_handler and p.tick and p.stop and models.geometry,'Actual native pipeline/geometry required')
+  local settings={};for k,v in pairs(options.material_options)do settings[k]=v end
+- settings.retry_scene=function(_,block)
++ settings.retry_scene=function(scene_key,block)
+   assert(c.retry_material_block,'Companion material retry hook required')
+-  return c.retry_material_block(block)
++  -- A moving model samples tint at its original MC seed, while the existing
++  -- scene key still identifies the destination block that must be rebuilt.
++  local dim,x,y,z=scene_key:match('^(.*):(-?%d+):(-?%d+):(-?%d+)$')
++  x,y,z=tonumber(x),tonumber(y),tonumber(z)
++  local original=dim and c.world:get(dim,x,y,z)
++  if not original then return true end
++  local retry={};for k,v in pairs(block)do retry[k]=v end
++  retry.dim=dim;retry.x=x;retry.y=y;retry.z=z;retry.id=original.id;retry.state=original.state
++  return c.retry_material_block(retry)
+  end
+  local driver=Driver.new(settings);local raw_geometry=models.geometry;local old_tick,old_stop=p.tick,p.stop
+  local old_bind,old_accept=p.bind_material_scope,p.accept_material_tint
+@@ -23,12 +32,20 @@
+   local material,why=driver:resolve(ctx,candidate,root);assert(material,'Material scene pending: '..tostring(why));return material
+  end)
+  local function geometry(id,state,x,y,z,opts)
+-  local groups,why,detail=raw_geometry(id,state,x,y,z,opts);if not groups then return nil,why,detail end
+   local scope=driver.scope;local dim=scope and scope.dim or c.world.dimension
+   local original=c.world:get(dim,x,y,z)
+   if not original or original.id~=id or original.state~=state then return nil,'authoritative_material_block_pending'end
++  local options={};for k,v in pairs(opts or{})do options[k]=v end;options.block=original
++  local groups,why,detail=raw_geometry(id,state,x,y,z,options);if not groups then return nil,why,detail end
+   local block={id=id,state=state,properties=original.properties,dim=dim,x=x,y=y,z=z}
+   local scene_key=('%s:%d:%d:%d'):format(dim,x,y,z)
++  if original.render_kind=='moving_block'then
++   local motion=assert(original.block_entity.motion);local moved=assert(motion.moved)
++   local direction=assert(Directions[motion.direction])
++   local sign=motion.extending and 1 or-1
++   block.id=moved.id;block.state=moved.state;block.properties=moved.properties
++   block.x=x-direction[1]*sign;block.y=y-direction[2]*sign;block.z=z-direction[3]*sign
++  end
+   local colored,pending=driver:prepare(scene_key,block,groups)
+   return colored,pending,detail
+  end
+--- a/client/palcraft-collisions.lua
++++ b/client/palcraft-collisions.lua
+@@ -283,7 +283,8 @@
+ end
+ function M.render_signature(g)
+  return J.encode({id=g.id,state=g.state,properties=g.properties,boxes=g.boxes,
+-  visible=g.visible,render_kind=g.render_kind,fluid=g.fluid,tint_colors=g.tint_colors})
++  visible=g.visible,render_kind=g.render_kind,fluid=g.fluid,tint_colors=g.tint_colors,
++  motion=g.block_entity and g.block_entity.motion})
+ end
+ -- Material replies resume the existing logical block or dirty its existing
+ -- section. They never ingest a synthetic world row or replace a collider.

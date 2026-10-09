@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "candidate": 44,
+  "source_only": true,
+  "production_changed_files": 6,
+  "files": [
+    {
+      "key": "client_model_geometry_v3",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/model_geometry_v3.lua",
+      "role": "lua_module",
+      "base": "base/client/model_geometry_v3.lua",
+      "source": "source/client/model_geometry_v3.lua",
+      "base_sha256": "6104ca155c8200b696a3eecf9d570a83aed3bcfd41d50775fe41495c09a7c32f",
+      "source_sha256": "77a5847eaaad09f8b851de69c58b593bf648b6a6738a48c1f4d5e18f31962352",
+      "base_bytes": 2863,
+      "bytes": 5280
+    },
+    {
+      "key": "client_chunk_geometry",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/chunk_geometry.lua",
+      "role": "dependency",
+      "base": "base/client/chunk_geometry.lua",
+      "source": "source/client/chunk_geometry.lua",
+      "base_sha256": "695e8f0fa16e968e6972e48226fab1c92cca4db9250de32eeeb09a33f903fa31",
+      "source_sha256": "62d9b348f73f1e7dbdeb5a8e59833412e089547bc37f85683e9a0e1a440e39b4",
+      "base_bytes": 16985,
+      "bytes": 17014
+    },
+    {
+      "key": "client_companion_chunk_bridge",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/companion_chunk_bridge.lua",
+      "role": "dependency",
+      "base": "base/client/companion_chunk_bridge.lua",
+      "source": "source/client/companion_chunk_bridge.lua",
+      "base_sha256": "4b59b65b68e870bf32e8b91f9f472f0e3d105ac15de3ece2bbd4390504b4cc7d",
+      "source_sha256": "528f29496d80ab29c5f7f878384e0f6c28252d18c66bd87a82e2236499704987",
+      "base_bytes": 29245,
+      "bytes": 29277
+    },
+    {
+      "key": "client_models",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/models.lua",
+      "role": "models_lua",
+      "base": "base/client/models.lua",
+      "source": "source/client/models.lua",
+      "base_sha256": "338ba1fb445038bd9844fdd7b9ec09f1c9404c4aea41080b98e22d2fcdff4f19",
+      "source_sha256": "c3805bcde2118ae4e460e60c86b2e14758beffb8863f1b2b1af32510507095e5",
+      "base_bytes": 22263,
+      "bytes": 23030
+    },
+    {
+      "key": "client_material_live_wiring",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/material_live_wiring.lua",
+      "role": "dependency",
+      "base": "base/client/material_live_wiring.lua",
+      "source": "source/client/material_live_wiring.lua",
+      "base_sha256": "7c256d256bb4c20975919370ab042a2573609a94b8fcfc7b084583c3e2a2decf",
+      "source_sha256": "201ee2fa20cc25d99287384df9358cbca21060692f7682a73c198a60b485643a",
+      "base_bytes": 3197,
+      "bytes": 4265
+    },
+    {
+      "key": "client_palcraft_collisions",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/palcraft-collisions.lua",
+      "role": "collisions_lua",
+      "base": "base/client/palcraft-collisions.lua",
+      "source": "source/client/palcraft-collisions.lua",
+      "base_sha256": "ef14457b1284482fbf21271fbab49b428f2a4b8d0c70ddbaaa96703835cbe627",
+      "source_sha256": "1e070ef0f3507afe484d2f8e62572505046fc00c0c2c0fdabfbe0cf255318f76",
+      "base_bytes": 28596,
+      "bytes": 28647
+    }
+  ],
+  "source_patch_sha256": "981e24b3461bd6d6dd9de07e60f9efea1ffcac024296f7b9f09018fa081f1d5a",
+  "frozen_release_manifest_sha256": "73f6a72a94de3266d6baf47a70e31b0a8d86bb4b0a8f405e50e3354df981ee86",
+  "server_or_Minecraft_or_native_source_changed": false,
+  "new_native_ABI_or_module_or_manager": false
+}
