@@ -1,0 +1,17 @@
+--- a/src/client/java/dev/rehan/passthrough/client/ClientInput.java
++++ b/src/client/java/dev/rehan/passthrough/client/ClientInput.java
+@@ -100,7 +100,13 @@
+                 if(minecraft.gui.screen()!=null) minecraft.gui.screen().mouseScrolled(pointerX,pointerY,0,m.get("d").getAsDouble());
+             }
+             case "gui_key" -> {
+-                if(minecraft.gui.screen()!=null) minecraft.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(m.get("scan").getAsInt(),m.get("key").getAsInt(),m.has("mods")?m.get("mods").getAsInt():0));
++                var event=new net.minecraft.client.input.KeyEvent(m.get("scan").getAsInt(),m.get("key").getAsInt(),m.has("mods")?m.get("mods").getAsInt():0);
++                if(minecraft.gui.screen()!=null) minecraft.gui.screen().keyPressed(event);
++                else if(player!=null&&(minecraft.options.keyChat.matches(event)||minecraft.options.keyCommand.matches(event))){
++                    releaseAllHostKeys();
++                    minecraft.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen(minecraft.options.keyCommand.matches(event)?"/":"",false));
++                    inputScreen=minecraft.gui.screen();
++                }
+             }
+             case "text" -> {
+                 if(minecraft.gui.screen()!=null) for(int c:m.get("text").getAsString().codePoints().toArray()) minecraft.gui.screen().charTyped(new net.minecraft.client.input.CharacterEvent(c));

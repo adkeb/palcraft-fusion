@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "change": "Existing GUI key path opens vanilla ChatScreen when no screen is open, using configured normal chat/command key.",
+  "baseline_source_sha256": "ed697fec7254090c3275e6ff1f06a60bc378645313482a5cb21e0541f24b57a1",
+  "source_sha256": "361f3012bcd5f35053cd7dbc3f73edc26628a928cc2f99b5b20a6948a86fdf06",
+  "full106_fresh_compile_success": true,
+  "fresh_classes": 178,
+  "old_project_class_reuse": 0,
+  "original_scopes_and_vanilla_operator_rules_unchanged": true,
+  "new_console_or_MCP_layer_added": false,
+  "runtime_chat_accepted": false,
+  "public_product_automatic_grants_added": false
+}

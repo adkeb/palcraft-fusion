@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "baseline": "candidate46",
-  "source_version": "0.2.0-integration.10.11-survival-realm",
+  "source_version": "0.2.0-integration.10.12-main-chat",
   "scope": "Real vanilla-generated survival_overworld entered through an ordinary crafted workbench; same avatar, inventory and original travel authority. Native home unchanged. Cross-dimension portal/return, mobs/drops and deeper mining coverage wired to committed views.",
   "production_java_sources": 106,
   "test_sources_compiled": 0,
@@ -99,5 +99,8 @@
   "publication": "Local only; no push.",
   "unpacked_source_root": "source/mc",
   "unpacked_source_files": 118,
-  "source_archive_local_only_ignored_by_repository": true
+  "source_archive_local_only_ignored_by_repository": true,
+  "current_source_archive_sha256": "0ebc9c0a6d7676d0fc14fd1c1f347e58bc20ad2fcebf6c38baa97c81fb20cbc0",
+  "current_MC_jar_sha256": "1d59085de6497b1b80aa89d405d23d3aa552726c1a3bddafd0201351ff67c05a",
+  "chat_gui_source_delta": "chat-input/source.patch"
 }
