@@ -1,0 +1,31 @@
+--- a/PalCraft-Dev/player-tools/launcher/crossover_menu_helper.py
++++ b/PalCraft-Dev/player-tools/launcher/crossover_menu_helper.py
+@@ -397,12 +397,27 @@
+         raise MenuError('Vendor changed bottle configuration; refuse to launch')
+     write_bundle(spec, profile, bottle_id)
+     guard(spec)
++    # The vendor template's isolated Mach-O signature does not seal this
++    # generated Info.plist/resources. Sign only this owned app after generation.
++    signed = runner(['/usr/bin/codesign', '--force', '--sign', '-', '--timestamp=none',
++                     '--options', 'runtime', '--preserve-metadata=entitlements',
++                     '--identifier', spec['bundle_id'], str(spec['bundle'])],
++                    env=env, timeout=30, capture_output=True)
++    if signed.returncode != 0:
++        raise MenuError('The owned native helper could not be signed: ' + step_receipt(spec, 'codesign_owned_native_bundle', signed))
++    verified = runner(['/usr/bin/codesign', '--verify', '--strict', str(spec['bundle'])],
++                      env=env, timeout=10, capture_output=True)
++    if verified.returncode != 0:
++        raise MenuError('The owned native helper signature could not be verified: ' + step_receipt(spec, 'codesign_verify_owned_native_bundle', verified))
++    generated_helper_sha256 = sha(checked_path(spec['bundle'] / 'Contents/MacOS/Menu Helper', spec['root']).read_bytes())
++    guard(spec)
+     registered = runner([LSREGISTER, '-f', str(spec['bundle'])], env=env, timeout=10, capture_output=True)
+     if registered.returncode != 0:
+         raise MenuError('The owned native helper could not be registered: ' + step_receipt(spec, 'lsregister_owned_native_bundle', registered))
+     receipt = dict(schema=1, requirement=REQUIREMENT, menu=spec['menu'],
+                    native_bundle=str(spec['bundle']), bundle_identifier=spec['bundle_id'],
+-                   target=spec['target'], helper_sha256=HELPER_SHA256,
++                   target=spec['target'], helper_sha256=generated_helper_sha256,
++                   helper_template_sha256=HELPER_SHA256, generated_bundle_ad_hoc_signature_verified=True,
+                    template_sha256=TEMPLATE_SHA256, bottle_configuration_unchanged=True,
+                    shelllink_producer='native_IShellLinkW_IPersistFile', writer_sha256=WRITER_SHA256,
+                    shelllink_fields_read_back=True,

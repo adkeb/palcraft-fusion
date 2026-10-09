@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "workstream": "owned-native-menu-signature",
+  "change": "After original write_bundle and guard, ad-hoc sign only the generated physically owned app, preserve vendor entitlements and hardened runtime, strict verify, then continue original registration/exec. Record generated helper SHA separately from source template SHA.",
+  "target": "PalCraft-Dev/player-tools/launcher/crossover_menu_helper.py",
+  "source": "source/launcher/crossover_menu_helper.py",
+  "baseline_sha256": "eba454edbc3d8a4e9225bc7ea6528a496c2be19ea5de6959ea6b7266edf06bb1",
+  "source_sha256": "5f4db8d59e27f4e5c91b7a2ac2ea061b41b87d966a0bdc7cf92fbcf7403e23bb",
+  "source_bytes": 25193,
+  "source_patch_sha256": "ebcff370e6207d4dbba507dc138008bff3e6267b2b1d87ca7c6b22555e3fb43b",
+  "source_handoff_sha256": "7fd81a1bf1756f9b3e91c29970ddb7698024f0a18edfec6e911903876d4962cd",
+  "root_source_approval_sha256": "066ea19aca5cb5b8ec8369125cf799e133f5adb9a58de50c6b24ef688a5d5652",
+  "Root_source_approved": true,
+  "copied_owned_app_sign_strict_verify_and_vendor_entitlements_evidence_reviewed": true,
+  "deep_vendor_traversal_Gatekeeper_Steam_game_license_or_new_recovery_protocol_change": false,
+  "actual_original_bootstrap_or_gameplay_fix_accepted": false,
+  "runtime_applied": false,
+  "raw_private_report_token_UID_PID_world_paths_vendor_binary_or_assets_included": false,
+  "compile_sign_runtime_STATUS_Git_commit_or_upload_performed": false,
+  "publication": "Local staging only; Root batches the ordinary update and local commit. No upload."
+}
