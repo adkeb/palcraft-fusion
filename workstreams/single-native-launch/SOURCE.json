@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "workstream": "single-native-launch",
+  "change": "Before optional original menu open, read-only exact scoped executable/UserDir/session-second birth and identity reread suppresses reopening an already-live owned Game. Confirmed no-native keeps original firstopen; an unobservable probe defers only that attempt.",
+  "target": "PalCraft-Dev/player-tools/launcher/runtime.py",
+  "source": "source/launcher/runtime.py",
+  "baseline_sha256": "d29ab74bcd0d43d994fe70b9f8b17612ffe344c4d82bdbeeb7b9c31d1aca12e5",
+  "source_sha256": "ed438a25e0b9b7e4a360059ec73a0babd5ee88097ff5255ad21f60fffec5db75",
+  "source_bytes": 75047,
+  "source_patch_sha256": "1d21f27fc35bcfe19468002cfbbcdb75b065d0d30a98e232c77b1fa3ba2bf452",
+  "source_handoff_sha256": "c7ff26e688feb21646afd13aa0036fc2d073780690302523236ff0a55d2533bf",
+  "root_source_approval_sha256": "a0713223bacd09f3adaf978864e259574e356db8ce9ee6e2d5e9c3dcc7010528",
+  "Root_source_approved": true,
+  "helper_signature_source_sha256_retained": "5f4db8d59e27f4e5c91b7a2ac2ea061b41b87d966a0bdc7cf92fbcf7403e23bb",
+  "new_process_adoption_ready_PID_scope_or_receipt_publication": false,
+  "Steam_vendor_global_LS_registration_or_GPT_routes_changed": false,
+  "recorded_actual_case_OS_boundaries_are_isolated_stubs": true,
+  "actual_new_source_runtime_acceptance": false,
+  "current_run_interrupted_or_new_rootscope_created": false,
+  "raw_private_report_token_UID_PID_world_paths_or_binary_included": false,
+  "compile_tests_runtime_STATUS_Git_commit_or_upload_performed": false,
+  "publication": "Local staging for the next planned ordinary update only; Root batches commit. No upload."
+}

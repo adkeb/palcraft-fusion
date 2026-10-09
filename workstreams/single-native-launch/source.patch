@@ -1,0 +1,51 @@
+--- a/PalCraft-Dev/player-tools/launcher/runtime.py
++++ b/PalCraft-Dev/player-tools/launcher/runtime.py
+@@ -312,6 +312,39 @@
+     return bool(record.get('identity')) and process_identity(record.get('pid')) == record['identity']
+ 
+ 
++def _mac_owned_game_live(profile, started_unix, runner=subprocess.run, identity_reader=process_identity):
++    """Observe this session's exact executable/UserDir; never adopt or publish a PID."""
++    normalize = lambda value: str(value).replace('\\', '/').replace('"', '').rstrip('/').lower()
++    executable = windows_path(profile['windows_root'], CLIENT + '/Pal/Binaries/Win64/Palworld-Win64-Shipping.exe')
++    exe = normalize(executable)
++    userdir = normalize(windows_path(profile['windows_root'], USER))
++    pattern = re.escape(executable.replace('\\', '/')).replace('/', r'[/\\]')
++    try:
++        found = runner(['/usr/bin/pgrep', '-f', pattern], capture_output=True, text=True, timeout=2)
++        if found.returncode == 1:
++            return False
++        if found.returncode != 0:
++            return None
++        for value in found.stdout.split():
++            if not value.isdecimal():
++                return None
++            pid = int(value); birth = identity_reader(pid)
++            if not birth:
++                continue
++            # ps lstart has seconds precision; the original session start is the owner boundary.
++            if time.mktime(time.strptime(birth, '%a %b %d %H:%M:%S %Y')) < int(started_unix):
++                continue
++            result = runner(['/bin/ps', '-p', str(pid), '-o', 'args='], capture_output=True, text=True, timeout=2)
++            command = normalize(result.stdout.strip())
++            if (result.returncode == 0 and command.startswith(exe + ' ')
++                    and any(' -userdir=' + userdir + suffix in command for suffix in (' ', '/ '))
++                    and identity_reader(pid) == birth):
++                return True
++        return False
++    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
++        return None
++
++
+ def _mac_game_foreground_group(root, token, runner=subprocess.run, identity_reader=process_identity):
+     """Bind the one current native Game and its owned menu App; no process is adopted."""
+     try:
+@@ -859,6 +892,8 @@
+                 or app.get('finished_launching') is not True or app.get('terminated') is not False
+                 or self.should_close() or host.exists() or client.poll() is not None or not process_matches(record)):
+             return
++        if _mac_owned_game_live(self.state['profile'], current['started_unix']) is not False:
++            return  # Already launched or not safely observable; never send another LS launch event.
+         self.native_menu_open_attempted = True  # Unknown outcomes must never cause another open.
+         receipt = {'schema': 1, 'attempted': True, 'token': self.token, 'client': dict(record),
+                    'bundle': str(bundle), 'bundle_identifier': spec['bundle_id'],
