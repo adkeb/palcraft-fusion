@@ -1,0 +1,46 @@
+{
+  "scope": "syntax-only and arithmetic replay of two existing actual packets; no runtime call, mirrored caller or synthetic fixture matrix",
+  "actual_receipt_sha256": "afc2a34acf2f6f5cab34287215c30aae0e7558561b8637ad1b17cb631bfd0375",
+  "actual_packet_replay": [
+    {
+      "variant": "exact_existing_escrow_ground_underfeet",
+      "native_returned_bool": true,
+      "time": 0.19309662282466888,
+      "distance": 695.1478271484375,
+      "raw_bBlockingHit": true,
+      "raw_bStartPenetrating": true,
+      "old_ground_decision": "no_ground_hit",
+      "corrected_hit_gate_passes": true,
+      "impact_normal_z": 0.8715233201331177,
+      "corrected_ground_result": "native_hit_slope",
+      "same_parameter_main_terrain_claimed": false
+    },
+    {
+      "variant": "exact_existing_main_terrain_underfeet",
+      "native_returned_bool": true,
+      "time": 0.24863380193710327,
+      "distance": 7707.64794921875,
+      "raw_bBlockingHit": true,
+      "raw_bStartPenetrating": true,
+      "old_ground_decision": "no_ground_hit",
+      "corrected_hit_gate_passes": true,
+      "impact_normal_z": 0.9982520948047877,
+      "corrected_ground_result": "real_impact_point_passes_existing_slope",
+      "same_parameter_main_terrain_claimed": false
+    }
+  ],
+  "syntax": {
+    "name": "single_changed_lua_syntax",
+    "run": true,
+    "exit_code": 0,
+    "passed": true,
+    "stdout": "",
+    "stderr": ""
+  },
+  "runtime_applied": false,
+  "actual_new_preview_or_paid_build_or_save_verified": false,
+  "source_patch_sha256": "e17def73cea7b867a957a79a820d8bbf43b65cc8f7e42652cba4e38c8909fc70",
+  "source_sha256": "40a6e3425f1dad47829cdc7eb9a42020cce3ed18ff88b428f20c1a8a42fa234f",
+  "whole42_scope_preserved": true,
+  "source_and_package46_root_reviewed": true
+}

@@ -1,0 +1,13 @@
+--- a/server/escrow_setup.lua
++++ b/server/escrow_setup.lua
+@@ -114,7 +114,9 @@
+   local color={R=0,G=0,B=0,A=0};local hit={}
+   local start={X=x,Y=y,Z=c.pawn:K2_GetActorLocation().Z+600};local finish={X=x,Y=y,Z=start.Z-3600}
+   local ok=library:LineTraceSingle(c.pawn,start,finish,0,true,{c.pawn},0,hit,true,color,color,0)
+-  if not ok or not hit.bBlockingHit or hit.bStartPenetrating then return nil,'no_ground_hit' end
++  -- UE4SS table conversion reads packed hit flags as a whole byte.
++  -- Initial overlaps have zero Time and Distance; use the native hit result.
++  if not ok or not finite(hit.Time) or hit.Time<=0 or hit.Time>=1 or not finite(hit.Distance) or hit.Distance<=0 then return nil,'no_ground_hit' end
+   local p=vec(hit.ImpactPoint);local n=vec(hit.ImpactNormal);if n.z<0.95 then return nil,'native_hit_slope' end
+   return p
+  end

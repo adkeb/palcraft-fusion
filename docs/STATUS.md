@@ -68,6 +68,8 @@
 
 候选 45 已把 [活塞移动模型](../workstreams/native-moving-piston)、[连续验证去重](../workstreams/contiguous-host-proof-dedup) 和 [普通玩家本地软件导入](../workstreams/player-local-software-import) 合成一次包并审核，待下一次正常保存、更新和重载。新增软件导入入口已经使用真实合法文件成功准备依赖，原配置生成器正常消费 88 个 classpath 文件；未启动新后端，也不代表完整新玩家安装与启动通过。活塞显示与实际帧率收益仍待游戏证据。
 
+材料齐备后的实际建造预览又发现地面命中被误拒。一次只读检测及 UE4SS 转表源码证明了压缩布尔位的误读，[原生命中分类修复](../workstreams/escrow-native-hit-classification) 已并入候选 46 并完成包审。候选 44 已再次正常保存和退出，保留材料；将直接更新到包含全部 45 修复的 46。当前尚未实际创建付费兑换箱，修正后的选址与兑换不记为通过。
+
 [独立目录的真实安装、更新、卸载](../workstreams/player-delivery-clean-flow) 已完成，使用合法游戏文件并完整保留 47 个真实冻结存档与配置。此干净安装没有覆盖原 payload，恢复原文件分支与新玩家运行依赖仍需各自证据；它不等同于完整玩家交付通过。以上成果仍只提交本地。
 
 候选 41 已经原普通更新入口安装，原存档保留，客户端仍关闭。补齐 [单机付费兑换箱准备入口](../workstreams/standalone-paid-escrow-entry) 的 preview、submit、observe、start_work 四个 MCP 工具，复用原科技、材料、工作与保存接口。客户端的 exchange=false 是职责标记，真实服务端已启用但等待正常付费登记；没有将 credit_verified 改写为 true。语法和原请求函数检查通过，实际付费箱、登记、双向兑换及 I07 完整要求仍未验收。本地准备了下一次启动的 Pal15/MC10/HUD10 夜间目标，未据此宣称运行帧率。
