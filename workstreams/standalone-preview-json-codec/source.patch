@@ -1,0 +1,11 @@
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/standalone_bootstrap.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/standalone_bootstrap.lua
+@@ -25,7 +25,7 @@
+    durable_dll=scope.durable_dll_windows,credit_dll=scope.credit_dll_windows,
+    local_realm=realm,process_identity=permission.process}
+   local helper=dofile(scripts..'escrow_setup.lua').new{authority_mode='standalone',world_directory=s.world_directory,
+-   scripts_dir=scripts,root=s.exchange_root,json=J,readers=readers,durable_dll=scope.durable_dll_windows,allow_build=true}
++   scripts_dir=scripts,root=s.exchange_root,json=json,readers=readers,durable_dll=scope.durable_dll_windows,allow_build=true}
+   _G.PalCraftStandaloneEscrowSetup=helper
+   local observer={service=service}
+   function observer.tick()

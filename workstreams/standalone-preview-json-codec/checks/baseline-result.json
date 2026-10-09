@@ -1,0 +1,27 @@
+{
+  "scope": "Isolated actual production dependency wiring + helper preview + codec test; controlled native getter boundaries; no actual identity/world",
+  "exit_code": 0,
+  "stdout": "{\"RPC_called\":false,\"actual_production_bootstrap_executed\":true,\"actual_production_codecs_executed\":true,\"actual_production_helper_preview_executed\":true,\"actual_queue_touched\":false,\"baseline_error\":\"JSON: unsupported table metatable\",\"expectation\":\"broken\",\"filesystem_writes\":false,\"helper_uses_dispatcher_codec\":false,\"native_calls\":0,\"ok\":true,\"result_serializable\":false,\"service_uses_dispatcher_codec\":true}\n",
+  "stderr": "",
+  "installed_bootstrap_sha256": "49f28a68295f94b3651b8562717d83eb2d2666ab162e051cb27af891d47f8480",
+  "reproduction_sha256": "04c74be8d1ee516b932acf157a0bd87d86ba5e141886276fcaf63c9787e11b34",
+  "nice": 19,
+  "single_threaded": true,
+  "actual_queue_touched": false,
+  "RPC_called": false,
+  "result": {
+    "RPC_called": false,
+    "actual_production_bootstrap_executed": true,
+    "actual_production_codecs_executed": true,
+    "actual_production_helper_preview_executed": true,
+    "actual_queue_touched": false,
+    "baseline_error": "JSON: unsupported table metatable",
+    "expectation": "broken",
+    "filesystem_writes": false,
+    "helper_uses_dispatcher_codec": false,
+    "native_calls": 0,
+    "ok": true,
+    "result_serializable": false,
+    "service_uses_dispatcher_codec": true
+  }
+}

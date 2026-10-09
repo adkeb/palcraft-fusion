@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "version": "candidate44-preview-json",
+  "base_source_sha256": "49f28a68295f94b3651b8562717d83eb2d2666ab162e051cb27af891d47f8480",
+  "source_sha256": "ab74b353839d3297f8b9feb3305361a91516c2f1f4222506e4a59033c197322e",
+  "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/standalone_bootstrap.lua",
+  "scope": "One helper factory option uses the dispatcher-supplied JSON instance. Both codec instances are actual production code. Native UObject boundaries are isolated; live paid exchange is not accepted.",
+  "production_changed_lines": 1,
+  "actual_runtime_applied": false,
+  "original42_cases_sha256": "55417bf22135cb5857d5e792350f4cd7decc0f656d8fc4b67cf7813112bf59f4",
+  "new_health_patch": false,
+  "local_only": true
+}

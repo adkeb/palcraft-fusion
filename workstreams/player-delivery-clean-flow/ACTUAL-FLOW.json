@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "date": "2026-10-09",
+  "implementation": "original frozen candidate43 installer.core, standalone.make_profile",
+  "core_sha256": "4870893870d36f8e65a769ffba79d68159b49180da33958366d2eaccd1ebf51d",
+  "actual_operations": [
+    {
+      "name": "clean_install42",
+      "exit_code": 0,
+      "seconds": 8.063
+    },
+    {
+      "name": "ordinary_update43",
+      "exit_code": 0,
+      "seconds": 3.768
+    },
+    {
+      "name": "ordinary_uninstall43_no_purge",
+      "exit_code": 0,
+      "seconds": 2.7
+    }
+  ],
+  "legally_owned_gamebase_files": 138,
+  "gamebase_logical_bytes": 39884037013,
+  "APFS_clone_source_and_destination_inodes_distinct": true,
+  "owned_paths_removed": 8610,
+  "owned_paths_remaining": 0,
+  "real_frozen_historical_saved_and_config_files_preserved": 47,
+  "real_preserved_bytes": 1041358,
+  "all_retained_save_config_hashes_unchanged": true,
+  "original_gamebase_source_unchanged": true,
+  "borrowed_bottle_configuration_unchanged": true,
+  "original_payload_restoration_branch_exercised": false,
+  "scope": "An actual isolated clean install/update/uninstall with real legally owned game files and older genuine frozen Save/Config. No displaced unowned original payload existed, so this flow does not prove restoration. Prior original-restoration isolated checks remain separate. No startup, enrollment, GUI or new-player dependency readiness is claimed.",
+  "services_launched": false,
+  "full_D01_D02_D03_D04_accepted": false,
+  "full42_complete": false,
+  "raw_user_data_included": false,
+  "local_only": true
+}

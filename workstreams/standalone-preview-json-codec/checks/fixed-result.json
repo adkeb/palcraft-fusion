@@ -1,0 +1,26 @@
+{
+  "scope": "Isolated actual production dependency wiring + actual helper.preview + production codec test; controlled native getter/factory boundaries; no real identity/world proof",
+  "exit_code": 0,
+  "stdout": "{\"RPC_called\":false,\"actual_production_bootstrap_executed\":true,\"actual_production_codecs_executed\":true,\"actual_production_helper_preview_executed\":true,\"actual_queue_touched\":false,\"expectation\":\"fixed\",\"filesystem_writes\":false,\"helper_uses_dispatcher_codec\":true,\"native_calls\":0,\"ok\":true,\"result_serializable\":true,\"service_uses_dispatcher_codec\":true}\n",
+  "stderr": "",
+  "source_bootstrap_sha256": "ab74b353839d3297f8b9feb3305361a91516c2f1f4222506e4a59033c197322e",
+  "reproduction_sha256": "04c74be8d1ee516b932acf157a0bd87d86ba5e141886276fcaf63c9787e11b34",
+  "nice": 19,
+  "single_threaded": true,
+  "actual_queue_touched": false,
+  "RPC_called": false,
+  "result": {
+    "RPC_called": false,
+    "actual_production_bootstrap_executed": true,
+    "actual_production_codecs_executed": true,
+    "actual_production_helper_preview_executed": true,
+    "actual_queue_touched": false,
+    "expectation": "fixed",
+    "filesystem_writes": false,
+    "helper_uses_dispatcher_codec": true,
+    "native_calls": 0,
+    "ok": true,
+    "result_serializable": true,
+    "service_uses_dispatcher_codec": true
+  }
+}

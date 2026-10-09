@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "kind": "bounded actual production factory/helper/codec reproduction",
+  "baseline": {
+    "path": "checks/baseline-result.json",
+    "sha256": "1140abc147b01c953c63be3bfe7007714805d55a0f9b28e45208eff86ecc23cd",
+    "bytes": 1450
+  },
+  "fixed": {
+    "path": "checks/fixed-result.json",
+    "sha256": "dab0a27f41df7054f3feeac899b36d833f555292fb5d882a038a7cc2f9dd3e75",
+    "bytes": 1355
+  },
+  "reproduction": {
+    "path": "checks/reproduce-codec-boundary.lua",
+    "sha256": "04c74be8d1ee516b932acf157a0bd87d86ba5e141886276fcaf63c9787e11b34",
+    "bytes": 8535
+  },
+  "cases_passed": 2,
+  "baseline_result": "Expected rejection: actual production preview result contains helper/client codec array; actual dispatcher codec rejects unsupported table metatable.",
+  "fixed_result": "Actual helper receives dispatcher codec and same material-shortage result encodes; empty chests stays [].",
+  "native_UObject_getters_and_unused_factory_dependencies": "Controlled isolated boundaries; actual game objects/identity/world not loaded or certified.",
+  "actual_production_functions_executed": [
+    "standalone_bootstrap.new",
+    "SP.start_early_boot",
+    "escrow_setup.new",
+    "escrow_setup.preview",
+    "json.array",
+    "json.encode",
+    "json.decode"
+  ],
+  "mirrored_implementation_branch": false,
+  "actual_native_function_calls": 0,
+  "real_queue_reads_or_writes": 0,
+  "RPC_calls": 0,
+  "actual_gameplay_accepted": false,
+  "MC_native_compilation": false,
+  "source_case_or_asset_matrix_rerun": false,
+  "nice": 19,
+  "single_threaded": true,
+  "harness_setup_repair": "One initial harness run stopped at an unmodeled PalItemContainerManager enumeration before reaching codec assertion; this isolated dependency was supplied, then original and fixed cases passed."
+}
