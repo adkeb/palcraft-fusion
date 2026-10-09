@@ -1,0 +1,59 @@
+--- a/PalCraft-Dev/player-tools/launcher/journal_lifecycle.py
++++ b/PalCraft-Dev/player-tools/launcher/journal_lifecycle.py
+@@ -981,7 +981,12 @@
+     clients = [value for value in exits.values() if value.get('role') == 'client']
+     host_path = owned_path(root, '.palcraft/control/' + token + '.host.json')
+     host = read_json(host_path)
+-    if (len(clients) != 1 or clients[0]['exit_code'] == 0 or host.get('exit_code') != clients[0]['exit_code']
++    client_code = clients[0]['exit_code'] if len(clients) == 1 else None
++    host_code = host.get('exit_code')
++    # CrossOver preserves the Windows status in the host record, but POSIX wait exposes its low byte.
++    wrapped_host_failure = (type(host_code) is int and host_code == 0xC0000409
++        and type(client_code) is int and client_code == (host_code & 255))
++    if (len(clients) != 1 or client_code == 0 or (host_code != client_code and not wrapped_host_failure)
+             or host.get('phase') != 'failed' or host.get('primary_pid') != native.get('pid')
+             or host.get('primary_alive') is not False or host.get('job_active_processes') != 0):
+         fail('JOURNAL_CRASH_HOST', '需要同 native PID 的实际非零 host/client 退出及 empty job。')
+@@ -1007,13 +1012,14 @@
+                 and identity['mtime_ns'] <= host_path.stat().st_mtime_ns):
+             reports.append({'relative_path': report.relative_to(root).as_posix(),
+                 'identity': identity, 'sha256': digest(report), 'file_creation_not_exact_fault_time': True})
+-    if len(reports) != 1:
++    if len(reports) != 1 and (reports or not wrapped_host_failure):
+         fail('JOURNAL_CRASH_REPORT', '需要本 boot 同 native PID 的唯一当前 CrashContext。')
+     ports = {str(port): _port_free(port) for port in (25567, 25599, 25603)}
+     if not all(ports.values()):
+         fail('JOURNAL_WITNESS_PENDING', '原后端端口尚未全部释放。')
+     return {'session': session, 'scope': scope, 'profile': profile, 'exits': exits,
+-            'host': host, 'crash': reports[0], 'ports': ports}
++            'host': host, 'crash': reports[0] if reports else None, 'ports': ports,
++            **({'report_absent': True, 'fault_unknown': True} if not reports else {})}
+ 
+ 
+ def _existing_level_codec(root, facts, codec_python=None):
+@@ -1092,6 +1098,8 @@
+                 or facts['session'].get('token') != session.get('token') or facts['scope'] != scope
+                 or receipt.get('actor_exits') != facts['exits'] or receipt.get('host_observation') != facts['host']
+                 or receipt.get('game_crash_report') != facts['crash'] or receipt.get('native_scope') != scope.get('native_scope')
++                or receipt.get('report_absent', False) != facts.get('report_absent', False)
++                or receipt.get('fault_unknown', False) != facts.get('fault_unknown', False)
+                 or receipt.get('normal_save_witness') not in (None, {}) or receipt.get('normal_save_id') is not None
+                 or codec.get('kind') != 'existing-owned-Level-codec-observation-v1'
+                 or codec.get('standard_codec') != 'palworld_save_tools decompress_sav_to_gvas + GvasFile.read PALWORLD_TYPE_HINTS'
+@@ -1135,6 +1143,8 @@
+         if dry_run:
+             return {'ok': True, 'dry_run': True, 'receipt_created': False, 'normal_save_completed': False,
+                     'mutations_may_be_unpersisted': True, 'actor_exits': facts['exits'],
++                    'host_observation': facts['host'], 'game_crash_report': facts['crash'],
++                    **({'report_absent': True, 'fault_unknown': True} if facts.get('report_absent') else {}),
+                     'would_check_quiet_Saved_WAL_and_standard_codec_before_issuance': True}
+         source = owned_path(root, EVENTS); stream = file_identity(source) if source.exists() else None
+         before = _crash_persistent_inventory(root); time.sleep(quiet_seconds)
+@@ -1150,6 +1160,7 @@
+             'token': token, 'native_scope': scope['native_scope'], 'active_events_path': str(source),
+             'stream_identity': stream, 'actor_exits': facts['exits'], 'host_observation': facts['host'],
+             'game_crash_report': facts['crash'], 'port_checks': facts['ports'], 'unsaved_crash_off_completed': True,
++            **({'report_absent': True, 'fault_unknown': True} if facts.get('report_absent') else {}),
+             'original_session_phase': session['phase'], 'original_session_code': session['code'],
+             'normal_save_completed': False, 'mutations_may_be_unpersisted': True,
+             'normal_title_observed': False, 'normal_title_Quit_and_native_exit0': False,

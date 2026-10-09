@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "baseline_sha256": "b759ba06d08e635214c4b3c33682428e15499c98ce04b9fc7a8430442d32a996",
+  "source_sha256": "610d2b9717f5b72a2838d5b9cd6ce31116a601496a2ee6c858798938ea6efea5",
+  "change": "Original unsaved OFF lifecycle accepts the actual Windows0xC0000409 status and POSIX low-byte9 relation, preserving both original values. Zero crash reports is explicitly report_absent/fault_unknown; no normal Save or fabricated report.",
+  "existing_original_identity_wait_absence_job_and_persistence_checks_retained": true,
+  "single_original_current_input_dryrun_success": true,
+  "actual51_original_recovery_update_bootstrap_success": true,
+  "game_internal_fault_cause_unknown": true,
+  "resource_gameplay_not_yet_accepted": true,
+  "raw_host_PIDs_or_personal_world_data_included": false,
+  "publication": "Local only; no upload"
+}

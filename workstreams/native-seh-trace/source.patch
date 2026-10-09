@@ -1,0 +1,66 @@
+--- a/PalCraft-Dev/player-tools/launcher/crossover_menu_helper.py
++++ b/PalCraft-Dev/player-tools/launcher/crossover_menu_helper.py
+@@ -85,6 +85,7 @@
+ 
+ TRACE_ENV = 'PALCRAFT_WINE_TRACE'
+ TRACE_DEBUGMSG = '-all,err+all,trace+loaddll,trace+module'
++SEH_DEBUGMSG = '-all,trace+seh,trace+loaddll'
+ MOUSE_COMPAT_ENV = 'PALCRAFT_MAC_MOUSE_MESSAGES'
+ MOUSE_COMPAT_VALUE = 'relative-host-warp-v1'
+ MOUSE_OWNER_ENV = 'PALCRAFT_MOUSE_OWNER_TOKEN'
+@@ -94,8 +95,8 @@
+     mode = environment.get(TRACE_ENV)
+     if mode in (None, ''):
+         return None
+-    if mode != 'loader':
+-        raise MenuError('PALCRAFT_WINE_TRACE must be empty or loader')
++    if mode not in ('loader', 'seh'):
++        raise MenuError('PALCRAFT_WINE_TRACE must be empty, loader or seh')
+     return mode
+ 
+ 
+@@ -148,10 +149,10 @@
+         '--enable-alt-loader', 'macdrv', '--debugmsg', '-all', '--dll', 'dwmapi=n,b',
+         '--env', 'SteamAppId=1623730 ' + MOUSE_COMPAT_ENV + '=' + MOUSE_COMPAT_VALUE + ' ' + MOUSE_OWNER_ENV + '=' + token, '--workdir', prefix[-1],
+         '--wait-children', '--start', link_windows]
+-    loader_log = root / '.palcraft/logs' / ('client-loader-' + token + '.log')
+-    if trace_mode == 'loader':
+-        menu_arguments[menu_arguments.index('--debugmsg') + 1] = TRACE_DEBUGMSG
+-        menu_arguments[menu_arguments.index('--start'):menu_arguments.index('--start')] = ['--cx-log', str(loader_log)]
++    trace_log = root / '.palcraft/logs' / ('client-' + (trace_mode or 'loader') + '-' + token + '.log')
++    if trace_mode is not None:
++        menu_arguments[menu_arguments.index('--debugmsg') + 1] = TRACE_DEBUGMSG if trace_mode == 'loader' else SEH_DEBUGMSG
++        menu_arguments[menu_arguments.index('--start'):menu_arguments.index('--start')] = ['--cx-log', str(trace_log)]
+     menu_command = shlex.join(menu_arguments)
+     menu_registry = bottle / 'desktopdata/cxmenu/cxmenu_macosx.plist'
+     spec = dict(root=root, vendor=vendor, bottle=bottle, home=home, bundle=bundle,
+@@ -164,8 +165,8 @@
+                 bundle_id='com.codeweavers.CrossOverHelper.' +
+                     hashlib.md5(profile['bottle_name'].encode('utf-8')).hexdigest().upper() + '.' +
+                     hashlib.md5(menu.encode('utf-8')).hexdigest().upper())
+-    if trace_mode == 'loader':
+-        spec.update(wine_trace_mode=trace_mode, wine_trace_log=loader_log)
++    if trace_mode is not None:
++        spec.update(wine_trace_mode=trace_mode, wine_trace_log=trace_log)
+     return spec
+ 
+ 
+@@ -191,7 +192,8 @@
+             raise MenuError('Mouse owner token must be the original validated host token')
+         assignments.append(MOUSE_OWNER_ENV + '=' + owner_token)
+     result['CX_ENV'] = shlex.join(assignments)
+-    result['CX_DEBUGMSG'] = TRACE_DEBUGMSG if trace_mode == 'loader' else '-all'
++    result['CX_DEBUGMSG'] = (TRACE_DEBUGMSG if trace_mode == 'loader' else
++                            SEH_DEBUGMSG if trace_mode == 'seh' else '-all')
+     return result
+ 
+ 
+@@ -359,7 +361,7 @@
+ def prepare(spec, profile, env, runner=subprocess.run, guard=session_guard):
+     """Future normal boot only. All calls are synchronous setup, never game starts."""
+     guard(spec)
+-    if spec.get('wine_trace_mode') == 'loader':
++    if spec.get('wine_trace_mode') in ('loader', 'seh'):
+         checked_path(spec['wine_trace_log'], spec['root'])
+     bottle_id, before = bottle_configuration(spec)
+     checked_path(spec['home'], spec['root']).mkdir(parents=True, exist_ok=True)

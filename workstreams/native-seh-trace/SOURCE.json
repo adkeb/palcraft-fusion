@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "workstream": "native-seh-trace",
+  "revision": 1,
+  "change": "Optional original-process PALCRAFT_WINE_TRACE=seh adds narrow SEH/loaddll debug channels and owned per-boot log; default and loader plans preserved.",
+  "source_handoff_sha256": "15ef6f04601c34a8af3f5ece01360d2771f5020d16184cdb56af505f2b45733f",
+  "root_source_approval_sha256": "4c2136d81442b515ad66d4085f750009dc8cd7e634899736fd37daa1f6f84b43",
+  "source_patch_sha256": "84511b08292a4e74f63a4b4065748a094186d515cef2f24412d52614a4570fa0",
+  "source_files": [
+    {
+      "source": "source/launcher/crossover_menu_helper.py",
+      "target": "PalCraft-Dev/player-tools/launcher/crossover_menu_helper.py",
+      "baseline_sha256": "284bb1673f86b1e31297116b6a57e90036498087f802648380028e7df2b6581a",
+      "source_sha256": "eba454edbc3d8a4e9225bc7ea6528a496c2be19ea5de6959ea6b7266edf06bb1",
+      "bytes": 23969,
+      "added_to_managed_package": false
+    }
+  ],
+  "source_file_count": 1,
+  "Root_source_approved": true,
+  "installed_candidate": 52,
+  "actual_runtime_installed": true,
+  "installation_evidence_boundary": "Root reported approved candidate52 installed; this source-copy workflow did not inspect or operate runtime.",
+  "actual_gameplay_or_engine_acceptance": false,
+  "actual_native_fault_cause_accepted": false,
+  "original42_scope_and_normal_cost_UID_ACK_authority_retained": true,
+  "existing_assets_or_binaries_included": false,
+  "private_paths_UID_PID_world_records_or_runtime_logs_included": false,
+  "compile_fixture_bake_runtime_Git_commit_or_upload_performed": false,
+  "publication": "Local staging only; Root performs the unified local batch commit. No upload."
+}

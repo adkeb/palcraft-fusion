@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "workstream": "native-fluid-surfaces",
+  "revision": 2,
+  "change": "Native water/lava surface pages, cropped translucent material flow and completed-scene fluid physics with waterlogged solid subtraction; client/server core copies identical.",
+  "source_handoff_sha256": "6a5a76fd361582d334995e90bbf0257f9cba9fd285755b6fb894039fde816241",
+  "root_source_approval_sha256": "8400139acfb55d24ebb0990e8f373fca0f8c0e992ad1b0fa87abc78f1b48503b",
+  "source_patch_sha256": "b9ec1e4b47fdb7aae793881dba532d10b5b21deb0f5e726b557d111d70e86e39",
+  "source_files": [
+    {
+      "source": "source/client/material_live_wiring.lua",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/material_live_wiring.lua",
+      "baseline_sha256": "201ee2fa20cc25d99287384df9358cbca21060692f7682a73c198a60b485643a",
+      "source_sha256": "55914288d8ba8050c8499fb6c0875e808b68afe697310684e4f4617111d92803",
+      "bytes": 5587,
+      "added_to_managed_package": false
+    },
+    {
+      "source": "source/client/chunk_geometry.lua",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/chunk_geometry.lua",
+      "baseline_sha256": "62d9b348f73f1e7dbdeb5a8e59833412e089547bc37f85683e9a0e1a440e39b4",
+      "source_sha256": "f18a4973c98b07da342a43b04b078b72637e945cbe5f5f671c187f5e24e9b587",
+      "bytes": 17643,
+      "added_to_managed_package": false
+    },
+    {
+      "source": "source/client/chunk_scheduler.lua",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/chunk_scheduler.lua",
+      "baseline_sha256": "346493f97f5b80f044e0c28290087f7854d8215173c3d64fbecd5f2f5cbe913a",
+      "source_sha256": "857222837a6d177c11680e7b88192b4efab1580e85eac476301a3ff5e2932c13",
+      "bytes": 32181,
+      "added_to_managed_package": false
+    },
+    {
+      "source": "source/client/companion_chunk_bridge.lua",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/companion_chunk_bridge.lua",
+      "baseline_sha256": "528f29496d80ab29c5f7f878384e0f6c28252d18c66bd87a82e2236499704987",
+      "source_sha256": "6fbac156fe544432952ccc9a26bd8c1b976485ccf4a441861cd9168979727207",
+      "bytes": 29620,
+      "added_to_managed_package": false
+    },
+    {
+      "source": "source/client/widget_surface_materials.lua",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/widget_surface_materials.lua",
+      "baseline_sha256": "0925da434a052ba5bdd751d456d4ac56413cb2664335ca3c6502da8282f76aa4",
+      "source_sha256": "77b9b719f3b1c4e7b9e9246baea9baf80b1ee73b0368b51e524ba397b9850534",
+      "bytes": 5931,
+      "added_to_managed_package": false
+    },
+    {
+      "source": "source/client/actual_material_consumers.lua",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/actual_material_consumers.lua",
+      "baseline_sha256": "e6902d1c5c16971c16e8cc8356c97d4ef7548bef7f1c5e55678d9fce3d7a89b5",
+      "source_sha256": "f5d0456845e1252e8f6d0a1acf9260fcca0f65f1c5527220fe1361b07a5c40e7",
+      "bytes": 2091,
+      "added_to_managed_package": false
+    },
+    {
+      "source": "source/client/fluid/fluid_physics_core.lua",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/fluid/fluid_physics_core.lua",
+      "baseline_sha256": "817560563fa4529e55cddd68d189899e4e20a278a6020a8ebadaee583ba706f0",
+      "source_sha256": "7f5da9f9dea0ea6b32dffed53867a56a528030bc0e65e3fac95e969ceab097e5",
+      "bytes": 27946,
+      "added_to_managed_package": false
+    },
+    {
+      "source": "source/server/fluid_physics.lua",
+      "target": "BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/fluid_physics.lua",
+      "baseline_sha256": "f30dc1d486def3a3564df9306c900d9fb28f6d10e5c8f638ad840a878386e772",
+      "source_sha256": "924e2e93b74a5601049618072721993c44c1d528136eae5716a7a93ebdbf7c94",
+      "bytes": 1419,
+      "added_to_managed_package": false
+    },
+    {
+      "source": "source/server/fluid/fluid_physics_core.lua",
+      "target": "BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/fluid/fluid_physics_core.lua",
+      "baseline_sha256": "817560563fa4529e55cddd68d189899e4e20a278a6020a8ebadaee583ba706f0",
+      "source_sha256": "7f5da9f9dea0ea6b32dffed53867a56a528030bc0e65e3fac95e969ceab097e5",
+      "bytes": 27946,
+      "added_to_managed_package": false
+    },
+    {
+      "source": "source/client/fluid_geometry.lua",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/fluid_geometry.lua",
+      "baseline_sha256": null,
+      "source_sha256": "f6be382f70d1bd465e45de68142231386fd2fcf4b38e10d72c9bd78d49150e07",
+      "bytes": 3134,
+      "added_to_managed_package": true
+    },
+    {
+      "source": "source/client/fluid_geometry_v2.lua",
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/fluid_geometry_v2.lua",
+      "baseline_sha256": null,
+      "source_sha256": "80c5460593c4ea69dff9f29d9069d5b9bd84b5ec4dde27895310346a8011208e",
+      "bytes": 1304,
+      "added_to_managed_package": true
+    }
+  ],
+  "source_file_count": 11,
+  "Root_source_approved": true,
+  "installed_candidate": 52,
+  "actual_runtime_installed": true,
+  "installation_evidence_boundary": "Root reported approved candidate52 installed; this source-copy workflow did not inspect or operate runtime.",
+  "actual_gameplay_or_engine_acceptance": false,
+  "actual_native_fault_cause_accepted": false,
+  "original42_scope_and_normal_cost_UID_ACK_authority_retained": true,
+  "existing_assets_or_binaries_included": false,
+  "private_paths_UID_PID_world_records_or_runtime_logs_included": false,
+  "compile_fixture_bake_runtime_Git_commit_or_upload_performed": false,
+  "publication": "Local staging only; Root performs the unified local batch commit. No upload."
+}

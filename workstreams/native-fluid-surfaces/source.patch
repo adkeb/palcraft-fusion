@@ -1,0 +1,565 @@
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/material_live_wiring.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/material_live_wiring.lua
+@@ -3,6 +3,7 @@
+ local dir=assert(debug.getinfo(1,'S').source:match('^@(.*[/\\])'))
+ local Driver=dofile(dir..'material_scene_driver.lua')
+ local Directions=dofile(dir..'chunk_geometry.lua').directions
++local Fluids=dofile(dir..'fluid_geometry_v2.lua')
+ local M={version=1}
+ function M.attach(options)
+  local c,p,models=assert(options.companion),assert(options.pipeline),assert(options.models)
+@@ -21,6 +22,15 @@
+   return c.retry_material_block(retry)
+  end
+  local driver=Driver.new(settings);local raw_geometry=models.geometry;local old_tick,old_stop=p.tick,p.stop
++ local old_fluid_pages=models.fluid_visual_pages;local fluid_textures={}
++ local function fluid_metadata(texture)
++  if not fluid_textures[texture]then
++   local root=assert(models.status().asset_root,'Actual fluid texture package required')
++   local file=assert(io.open(root..'textures/'..texture:gsub(':','/')..'.json','rb'))
++   local raw=file:read('*a');file:close();fluid_textures[texture]=assert(settings.json).decode(raw)
++  end
++  return fluid_textures[texture]
++ end
+  local old_bind,old_accept=p.bind_material_scope,p.accept_material_tint
+  local handler=p.add_material_handler(function(g)return not g.entity_visual and not g.text_plane end,function(ctx,g,root)
+   -- Preserve the existing rigid block-entity cutout rule before this handler
+@@ -36,7 +46,18 @@
+   local original=c.world:get(dim,x,y,z)
+   if not original or original.id~=id or original.state~=state then return nil,'authoritative_material_block_pending'end
+   local options={};for k,v in pairs(opts or{})do options[k]=v end;options.block=original
+-  local groups,why,detail=raw_geometry(id,state,x,y,z,options);if not groups then return nil,why,detail end
++  local fluid=original.fluid;local wet=type(fluid)=='table'and fluid.kind~=nil and fluid.empty~=true and fluid.kind~='none'
++  local groups,why,detail
++  if original.render_kind=='fluid'and wet then groups={}
++  else groups,why,detail=raw_geometry(id,state,x,y,z,options);if not groups then return nil,why,detail end end
++  local fluid_pages=false
++  if wet then
++   assert(fluid.kind=='water'or fluid.kind=='lava','Unsupported actual fluid kind')
++   local surface,reason=Fluids.geometry(fluid);if not surface then return nil,reason end
++   local combined={};for _,g in ipairs(groups)do combined[#combined+1]=g end
++   for _,g in ipairs(surface)do g.texture_meta=fluid_metadata(g.texture);combined[#combined+1]=g end
++   groups=combined;fluid_pages=true
++  end
+   local block={id=id,state=state,properties=original.properties,dim=dim,x=x,y=y,z=z}
+   local scene_key=('%s:%d:%d:%d'):format(dim,x,y,z)
+   if original.render_kind=='moving_block'then
+@@ -47,9 +68,10 @@
+    block.x=x-direction[1]*sign;block.y=y-direction[2]*sign;block.z=z-direction[3]*sign
+   end
+   local colored,pending=driver:prepare(scene_key,block,groups)
+-  return colored,pending,detail
++  return colored,pending,detail,fluid_pages
+  end
+  models.geometry=geometry
++ models.fluid_visual_pages=true -- The exact reducer fluid surfaces now use the same native mesh pages.
+  p.bind_material_scope=function(scope)return driver:bind_material_scope(scope)end
+  p.accept_material_tint=function(reply)return driver:accept_material_tint(reply)end
+  p.tick=function(delta,seconds)local ok,why=driver:tick(seconds);p.material_runtime_reason=ok and nil or why;return old_tick(delta,seconds)end
+@@ -57,6 +79,7 @@
+  local function detach()
+   if stopped then return true end;stopped=true
+   if models.geometry==geometry then models.geometry=raw_geometry end
++  models.fluid_visual_pages=old_fluid_pages
+   assert(p.remove_material_handler,'Native material handler removal hook required');p.remove_material_handler(handler)
+   driver:reset();p.tick=old_tick;p.stop=old_stop;p.bind_material_scope=old_bind;p.accept_material_tint=old_accept;p.material_runtime=nil;return true
+  end
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/chunk_geometry.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/chunk_geometry.lua
+@@ -113,6 +113,7 @@
+  local m={texture=group.texture,alpha_mode=group.alpha_mode or'opaque',tint=group.tint or-1,
+   shade=group.shade~=false,light_emission=group.light_emission or 0,part=group.part,
+   texture_meta=group.texture_meta,animation=group.animation,
++  fluid_visual=group.fluid_visual,tint_role=group.tint_role,contact_height=group.contact_height,
+   tint_rgb=rgb,
+   -- Pending colors cannot be merged across biome coordinates. After a reply,
+   -- the existing tile rebuild merges by the actual RGB normally.
+@@ -154,11 +155,13 @@
+    result.stats.blocks=result.stats.blocks+1
+    if block.boxes==nil then result.fallbacks[#result.fallbacks+1]={at=block.at,id=block.id,state=block.state,reason='missing_collision_shape',block=block}
+    else for _,box in ipairs(block.boxes)do result.collision[#result.collision+1]=collision_record(box,x,y,z,at,block)end end
++   local fluid_entry
+    if options.visuals~=false and block.fluid and block.fluid~=false and not is_null(block.fluid)and block.fluid.empty~=true and block.fluid.kind~='none'then
+-    result.fluids[#result.fluids+1]={at=block.at,fluid=block.fluid,block=block}
+-   end
+-   local groups,why,detail
+-   if options.visuals==false then groups={}else groups,why,detail=options.geometry.geometry(block.id,block.state,x,y,z,{block=block,partial_tick=0})end
++    fluid_entry={at=block.at,fluid=block.fluid,block=block};result.fluids[#result.fluids+1]=fluid_entry
++   end
++   local groups,why,detail,fluid_pages
++   if options.visuals==false then groups={}else groups,why,detail,fluid_pages=options.geometry.geometry(block.id,block.state,x,y,z,{block=block,partial_tick=0})end
++   if fluid_entry then fluid_entry.visual_pages=fluid_pages==true end
+    if not groups then
+     result.fallbacks[#result.fallbacks+1]={at=block.at,id=block.id,state=block.state,reason=why or'missing_geometry',detail=detail,block=block}
+    else
+@@ -166,15 +169,24 @@
+     for _,g in ipairs(groups)do
+      if g.animation_clip and not is_null(g.animation_clip)then dynamic=true end
+      if not block.chunk_rigid_model then
+-      for _,v in pairs({part=g.part,block_entity=g.block_entity})do if v and not is_null(v)then dynamic=true end end
++      for _,v in pairs({part=g.fluid_visual~=true and g.part or nil,block_entity=g.block_entity})do if v and not is_null(v)then dynamic=true end end
+      end
+     end
++    local batched=groups
+     if dynamic then
+-     result.dynamic[#result.dynamic+1]={at=block.at,id=block.id,state=block.state,groups=groups,block=block,
+-      reason='requires_per_block_dynamic_transform'}
+-     for _,g in ipairs(groups)do result.stats.input_faces=result.stats.input_faces+#g.indices//6;result.stats.faces=result.stats.faces+#g.indices//6 end
+-    else
+-     for _,source in ipairs(groups)do
++     local body={};batched={}
++     for _,g in ipairs(groups)do
++      if g.fluid_visual==true then batched[#batched+1]=g else body[#body+1]=g end
++     end
++     if #body>0 then
++      result.dynamic[#result.dynamic+1]={at=block.at,id=block.id,state=block.state,groups=body,block=block,
++       reason='requires_per_block_dynamic_transform'}
++      for _,g in ipairs(body)do result.stats.input_faces=result.stats.input_faces+#g.indices//6;result.stats.faces=result.stats.faces+#g.indices//6 end
++     end
++    end
++     -- Waterlogged animated bodies never transform their surrounding MC fluid.
++     -- These faces always use the same rigid native pages as other fluid cells.
++     for _,source in ipairs(batched)do
+       local meta=metadata(source,block);local key=M.stable(meta);local target=result.groups[key]
+       local ranges=source.face_ranges
+       -- Unknown future topology is retained as a fallback, never coerced to a cube.
+@@ -196,7 +208,6 @@
+        end
+       end
+      end
+-    end
+    end
+    coroutine.yield('block')
+   end
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/chunk_scheduler.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/chunk_scheduler.lua
+@@ -236,6 +236,9 @@
+  for _,name in ipairs({'atomic_commit','fluids','dynamic','fallbacks','tint','animation','lighting'})do
+   if r[name]and not cap[name]then return false,'unsupported_'..name end
+  end
++ for _,fluid in ipairs(packet.fluids)do
++  if fluid.visual_pages~=true then return false,'unsupported_fluid_visual_pages'end
++ end
+  if r.collision_compound and not(cap.collision_compound or cap.compound_collision)then return false,'unsupported_collision_compound'end
+  for mode in pairs(r.alpha_modes)do if not(cap.alpha_modes and cap.alpha_modes[mode]or cap[mode])then return false,'unsupported_alpha_'..mode end end
+  return true
+@@ -305,7 +308,9 @@
+    self.stats.prepared_pages=self.stats.prepared_pages+1;self.stats.native_calls=self.stats.native_calls+1;job.index=job.index+1
+   end
+  elseif job.phase=='special'then
+-  local types={'fluids','dynamic','fallbacks'};local which=types[job.special_kind or 1]
++  -- Exact fluid surfaces are already prepared in visual_pages and commit with
++  -- that same native transaction. Their requirements remain checked above.
++  local types={'dynamic','fallbacks'};local which=types[job.special_kind or 1]
+   if not which then job.phase='commit'
+   else local value=job.packet[which][job.index]
+    if not value then job.special_kind=(job.special_kind or 1)+1;job.index=1
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/companion_chunk_bridge.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/companion_chunk_bridge.lua
+@@ -74,6 +74,9 @@
+  local adapter=dofile(dir..'chunk_adapter.lua').new({models=o.models,collision=collision,capabilities=o.capabilities,
+   collision_verified=o.collision_verified,visual_verified=o.visual_verified,prepare_special=o.prepare_special,
+   discard_special=o.discard_special,unload_special=o.unload_special,reset_special=o.reset_special})
++ local materials=o.models.capabilities or{}
++ adapter.capabilities.fluids=o.models.fluid_visual_pages==true and materials.opaque==true
++  and materials.translucent==true and materials.tint==true and materials.animation==true
+  local Views=dofile(dir..'chunk_views.lua')
+  local views=Views.new({geometry=geometry,adapter=adapter,context=o.context,session=o.world_session or o.companion.world.session,
+   context_alive=o.context_alive,visuals=o.visuals~=false,view_player=o.player,max_regions=o.max_regions or 4,
+@@ -173,6 +176,7 @@
+ end
+ function Bridge:_classify(g)
+  if g.dynamic or g.render_kind=='moving_block'then return'dynamic'end
++ if g.render_kind=='fluid'and self.models.fluid_visual_pages==true then return'static'end
+  local signature=G.stable({id=g.id,state=g.state,properties=g.properties})
+  if self.class_cache[signature]then return self.class_cache[signature]end
+  local groups=self.geometry.geometry(g.id,g.state,g.at[1],g.at[2],g.at[3])
+@@ -180,7 +184,7 @@
+  if not groups then kind='fallback'
+  elseif sign_body(g)then
+   for _,group in ipairs(groups)do if present(group.animation_clip)then kind='dynamic';break end end
+- else for _,group in ipairs(groups)do if present(group.part)or present(group.block_entity)or present(group.animation_clip)then kind='dynamic';break end end end
++ else for _,group in ipairs(groups)do if(group.fluid_visual~=true and present(group.part))or present(group.block_entity)or present(group.animation_clip)then kind='dynamic';break end end end
+  self.class_cache[signature]=kind;return kind
+ end
+ function Bridge:_transform(row)
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/widget_surface_materials.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/widget_surface_materials.lua
+@@ -1,6 +1,8 @@
+ -- Actual Widget3DPassThrough consumer, separate from frozen material-v1.
+ -- Static UV/alpha-clear was seen in the leased3sample capture; overlap/correct
+ -- intermediate alpha still requires its own evidence. No runtime BlendMode writes.
++local dir=assert(debug.getinfo(1,'S').source:match('^@(.*[/\\])'))
++local Timeline=dofile(dir..'texture_timeline.lua')
+ local M={version=1,parent_asset='/Engine/EngineMaterials/Widget3DPassThrough_Translucent.Widget3DPassThrough_Translucent',texture_parameter='SlateUI'}
+ local function valid(o)return o and o.IsValid and o:IsValid()end
+ local function norm(p)return p:gsub('[\\/]+$','')..'/'end
+@@ -15,7 +17,8 @@
+  local create=options.create_material or function(ctx,parent,n)
+   return StaticFindObject('/Script/Engine.Default__KismetMaterialLibrary'):CreateDynamicMaterialInstance(ctx,parent,name(n),0)
+  end
+- function self:resolve(ctx,group)
++ local now=options.now or function(ctx)return StaticFindObject('/Script/Engine.Default__GameplayStatics'):GetTimeSeconds(ctx)end
++ function self:resolve(ctx,group,seconds)
+   if IsInGameThread then assert(IsInGameThread(),'Widget material resolution requires game thread')end
+   assert(valid(ctx),'Material context required')
+   if group.alpha_mode~='translucent'then return nil,'not_translucent_group'end
+@@ -31,7 +34,12 @@
+   if not valid(parent)or tonumber(parent:GetBlendMode())~=2 then return nil,'parent_not_translucent'end
+   local base=parent:GetBaseMaterial()
+   if not valid(base)or tonumber(base.MaterialDomain)~=0 then return nil,'parent_not_surface'end
+-  local original=group.texture_path or self.root..'textures/'..assert(group.texture):gsub(':','/')..'.png'
++  local animation=group.texture_meta and group.texture_meta.animation
++  if type(animation)~='table'or type(animation.frames)~='table'then animation=nil end
++  if animation and animation.interpolate==true then return nil,'interpolated_texture_requires_bake_or_two_sample_shader'end
++  local frame=animation and Timeline.sample(group.texture_meta,seconds or now(ctx))
++  if animation and(not frame or type(frame.path)~='string')then return nil,'invalid_texture_timeline'end
++  local original=group.texture_path or self.root..(frame and frame.path or('textures/'..assert(group.texture):gsub(':','/')..'.png'))
+   local path=original
+   if group.tint_rgb~=nil and not(group.texture_meta and group.texture_meta.baked_diffuse_tint==true)then
+    if not options.tint_texture then return nil,'actual_tint_bake_consumer_required'end
+@@ -53,6 +61,7 @@
+     overlap_sorting=proof and proof.overlap_sorting==true or false},group=group}
+    self.materials[key]=value
+   end
++  value.ctx=ctx;value.group=group;value.animation=animation~=nil
+   if value.path~=path or not valid(value.texture)then
+    local tk=ctxid..':'..path
+    local texture=self.textures[tk]
+@@ -65,6 +74,14 @@
+   value.fluid_physics_changed=false
+   return value
+  end
++ function self:tick(seconds)
++  if IsInGameThread then assert(IsInGameThread(),'Widget animation requires game thread')end
++  for key,value in pairs(self.materials)do
++   if not valid(value.ctx)or not valid(value.material)then self.materials[key]=nil
++   elseif value.animation then local material,why=self:resolve(value.ctx,value.group,seconds);if not material then return nil,why end end
++  end
++  return true
++ end
+  function self:reset()self.materials={};self.textures={}end
+  function self:status()return{version=1,parent=M.parent_asset,parameter=M.texture_parameter,updates=self.updates,
+   static_sampling=options.proof and options.proof.static_uv0_alpha_clear==true or false,
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/actual_material_consumers.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/actual_material_consumers.lua
+@@ -33,7 +33,11 @@
+   if colored.alpha_mode=='translucent'then return widget(root):resolve(ctx,colored)end
+   return profile(root):resolve(ctx,colored,block)
+  end
+- function self:tick(seconds)for _,p in pairs(self.profiles)do local ok,why=p:tick(seconds);if not ok then return nil,why end end;return true end
++ function self:tick(seconds)
++  for _,p in pairs(self.profiles)do local ok,why=p:tick(seconds);if not ok then return nil,why end end
++  for _,w in pairs(self.widgets)do local ok,why=w:tick(seconds);if not ok then return nil,why end end
++  return true
++ end
+  function self:reset()
+   for _,p in pairs(self.profiles)do p:reset()end;for _,p in pairs(self.widgets)do p:reset()end
+   self.profiles={};self.widgets={};self.tints=Tint.new()
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/fluid/fluid_physics_core.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/fluid/fluid_physics_core.lua
+@@ -52,7 +52,7 @@
+  end
+  return out
+ end
+-function M.geometry(volumes)
++function M.geometry(volumes,absolute)
+  local boxes={};local waters,lavas=0,0
+  for _,v in ipairs(volumes)do
+   if v.kind=='water'then
+@@ -60,14 +60,20 @@
+    for i=1,3 do assert(finite(at[i]),'Finite MC water coordinates required')end
+    assert(finite(h)and h>=0 and h<=1,'Exact MC contact height required')
+    if h>0 then
+-    waters=waters+1;for _,b in ipairs(M.fluid_boxes(v))do boxes[#boxes+1]=b end
++    waters=waters+1;for _,b in ipairs(M.fluid_boxes(v))do
++     if absolute then
++      local O=assert(v.origin,'Actual fluid scene origin required');local y=O.y_origin or 64
++      boxes[#boxes+1]={O.X+b[1]*100,O.Y-b[6]*100,O.Z+(b[2]-y)*100,
++       O.X+b[4]*100,O.Y-b[3]*100,O.Z+(b[5]-y)*100}
++     else boxes[#boxes+1]=b end
++    end
+    end
+   elseif v.kind=='lava'then lavas=lavas+1 end
+  end
+  -- Merge only identical cross-sections. This preserves every contact boundary.
+  for _,axis in ipairs({1,3,2,1,3})do boxes=merge_axis(boxes,axis)end
+  table.sort(boxes,function(a,b)for i=1,6 do if a[i]~=b[i]then return a[i]<b[i]end end;return false end)
+- local cm={};for _,b in ipairs(boxes)do cm[#cm+1]={b[1]*100,-b[6]*100,b[2]*100,b[4]*100,-b[3]*100,b[5]*100}end
++ local cm={};for _,b in ipairs(boxes)do cm[#cm+1]=absolute and b or{b[1]*100,-b[6]*100,b[2]*100,b[4]*100,-b[3]*100,b[5]*100}end
+  return cm,{water_cells=waters,lava_cells=lavas,query_boxes=#cm,contact_height='vanilla_flat_entity_volume',
+   visual_surface='world_owner_weighted_corners',signature=signature(cm)}
+ end
+@@ -183,7 +189,7 @@
+   local a=p.actor;local c=a.CapsuleComponent
+   assert(live(c),'Fluid capsule required');local half=c:GetScaledCapsuleHalfHeight()
+   local radius=p.radius or c:GetScaledCapsuleRadius()*.01;local height=p.height or half*.02
+-  local O=o.origin;local base=O.y_origin or o.y_origin or 64
++  local O=p.origin or o.origin;local base=O.y_origin or o.y_origin or 64
+   local feet=p.feet
+   if not feet then local pos=c:K2_GetComponentLocation()
+    feet={(pos.X-O.X)/100,base+(pos.Z-half-O.Z)/100,-(pos.Y-O.Y)/100}
+@@ -207,7 +213,7 @@
+   if swim and not s.swimming then s.mode=mode;s.custom=m.CustomMovementMode end
+   if water then
+    if surface_known then
+-    local z=o.origin.Z+(contact.surface-(o.origin.y_origin or o.y_origin or 64))*100
++    local O=p.origin or o.origin;local z=O.Z+(contact.surface-(O.y_origin or o.y_origin or 64))*100
+     m.WaterPlaneZPrev=m.WaterPlaneZ;m.WaterPlaneZ=z;m.InWaterRate=rate
+    end
+    if not s.wet then m:OnEnterWater()end
+@@ -275,7 +281,7 @@
+   assert(target and live(target.actor)and target.actor:HasAuthority(),'Authoritative native lava target required')
+   local dim=q.dimension or q.dim or target.dimension or o.world.dimension
+   if dim~=o.world.dimension then return false,{known=false,reason='world_view_dimension_mismatch'}end
+-  local pose=engine:pose{actor=target.actor,dim=dim};pose.world_session=o.world.session
++  local pose=engine:pose{actor=target.actor,dim=dim,origin=target.scene and target.scene.origin};pose.world_session=o.world.session
+   local contact=sampler:sample(assert(q.target),pose)
+   return contact.known==true and contact.lava==true,contact
+  end,sampler
+@@ -357,7 +363,9 @@
+     -- accidentally expose an artificial top face to Pal's native water traces.
+     local top=math.max(y+8,math.ceil(f[2]+pose.height)+1)
+     if contact.query_surface_known and finite(contact.query_max_surface)then top=math.max(top,math.ceil(contact.query_max_surface)+1)end
+-    local k=('%d:%d:%d:%d:%d'):format(x,y,z,top,radius);regions[k]={x-radius,y-4,z-radius,x+radius+4,top,z+radius+4}
++    local O=p.origin or o.origin
++    local k=('%d:%d:%d:%d:%d:%.17g:%.17g:%.17g:%.17g'):format(x,y,z,top,radius,O.X,O.Y,O.Z,O.y_origin or o.y_origin or 64)
++    local bounds={x-radius,y-4,z-radius,x+radius+4,top,z+radius+4};bounds.origin=O;regions[k]=bounds
+    end
+   end
+   local removed={};for id in pairs(self.participants)do if not seen[id]then removed[#removed+1]=id end end
+@@ -374,13 +382,20 @@
+      local a=v.at;known=o.world:region_status(o.world.dimension,{a[1],a[2],a[3],a[1]+1,a[2]+1,a[3]+1}).ready
+     end
+     if not known then geometry_known=false;snapshot_known=false end
+-    local c=('%d:%d:%d'):format(table.unpack(v.at));if known and not cells[c]then cells[c]=true;volumes[#volumes+1]=v end
++    local O=regions[k].origin
++    local c=('%d:%d:%d:%.17g:%.17g:%.17g:%.17g'):format(v.at[1],v.at[2],v.at[3],O.X,O.Y,O.Z,O.y_origin or o.y_origin or 64)
++    if known and not cells[c]then
++     cells[c]=true;local volume={};for field,value in pairs(v)do volume[field]=value end
++     volume.origin={X=O.X,Y=O.Y,Z=O.Z,y_origin=O.y_origin or o.y_origin or 64};volumes[#volumes+1]=volume
++    end
+    end end
+    self.query_snapshot_pending=not snapshot_known
+    if geometry_known then
+-    local boxes,meta=M.geometry(volumes);assert(#boxes<=(o.max_query_boxes or 4096),'Fluid query collider budget exceeded')
++    local boxes,meta=M.geometry(volumes,true);assert(#boxes<=(o.max_query_boxes or 4096),'Fluid query collider budget exceeded')
+     if meta.signature~=self.signature then
+-     local O=o.origin;N:replace(context,{O.X,O.Y,O.Z-(O.y_origin or o.y_origin or 64)*100},o.world.seq or 0,boxes)
++     -- One existing native owner receives the exact mapped boxes for all its
++     -- completed scenes. The wire/ABI is unchanged; boxes are relative to zero.
++     N:replace(context,{0,0,0},o.world.seq or 0,boxes)
+      self.signature=meta.signature
+     end
+     self.geometry=meta;self.revision=o.world.seq;self.region_signature=region_signature;self.dirty=false
+--- a/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/fluid_physics.lua
++++ b/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/fluid_physics.lua
+@@ -17,7 +17,8 @@
+   if session then assert(entity.session==session,'Fluid/entity Pal boot mismatch')end
+   for id,e in pairs(entity.native or{})do
+    if e.actor and e.actor:IsValid()and e.actor:HasAuthority()then
+-    list[#list+1]={id=id,actor=e.actor,dim=e.dimension or o.world.dimension,player=e.player}
++    list[#list+1]={id=id,actor=e.actor,dim=e.dimension or o.world.dimension,player=e.player,
++     origin=assert(e.scene and e.scene.origin,'Actual committed fluid participant scene required')}
+    end
+   end
+   return list
+--- a/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/fluid/fluid_physics_core.lua
++++ b/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/fluid/fluid_physics_core.lua
+@@ -52,7 +52,7 @@
+  end
+  return out
+ end
+-function M.geometry(volumes)
++function M.geometry(volumes,absolute)
+  local boxes={};local waters,lavas=0,0
+  for _,v in ipairs(volumes)do
+   if v.kind=='water'then
+@@ -60,14 +60,20 @@
+    for i=1,3 do assert(finite(at[i]),'Finite MC water coordinates required')end
+    assert(finite(h)and h>=0 and h<=1,'Exact MC contact height required')
+    if h>0 then
+-    waters=waters+1;for _,b in ipairs(M.fluid_boxes(v))do boxes[#boxes+1]=b end
++    waters=waters+1;for _,b in ipairs(M.fluid_boxes(v))do
++     if absolute then
++      local O=assert(v.origin,'Actual fluid scene origin required');local y=O.y_origin or 64
++      boxes[#boxes+1]={O.X+b[1]*100,O.Y-b[6]*100,O.Z+(b[2]-y)*100,
++       O.X+b[4]*100,O.Y-b[3]*100,O.Z+(b[5]-y)*100}
++     else boxes[#boxes+1]=b end
++    end
+    end
+   elseif v.kind=='lava'then lavas=lavas+1 end
+  end
+  -- Merge only identical cross-sections. This preserves every contact boundary.
+  for _,axis in ipairs({1,3,2,1,3})do boxes=merge_axis(boxes,axis)end
+  table.sort(boxes,function(a,b)for i=1,6 do if a[i]~=b[i]then return a[i]<b[i]end end;return false end)
+- local cm={};for _,b in ipairs(boxes)do cm[#cm+1]={b[1]*100,-b[6]*100,b[2]*100,b[4]*100,-b[3]*100,b[5]*100}end
++ local cm={};for _,b in ipairs(boxes)do cm[#cm+1]=absolute and b or{b[1]*100,-b[6]*100,b[2]*100,b[4]*100,-b[3]*100,b[5]*100}end
+  return cm,{water_cells=waters,lava_cells=lavas,query_boxes=#cm,contact_height='vanilla_flat_entity_volume',
+   visual_surface='world_owner_weighted_corners',signature=signature(cm)}
+ end
+@@ -183,7 +189,7 @@
+   local a=p.actor;local c=a.CapsuleComponent
+   assert(live(c),'Fluid capsule required');local half=c:GetScaledCapsuleHalfHeight()
+   local radius=p.radius or c:GetScaledCapsuleRadius()*.01;local height=p.height or half*.02
+-  local O=o.origin;local base=O.y_origin or o.y_origin or 64
++  local O=p.origin or o.origin;local base=O.y_origin or o.y_origin or 64
+   local feet=p.feet
+   if not feet then local pos=c:K2_GetComponentLocation()
+    feet={(pos.X-O.X)/100,base+(pos.Z-half-O.Z)/100,-(pos.Y-O.Y)/100}
+@@ -207,7 +213,7 @@
+   if swim and not s.swimming then s.mode=mode;s.custom=m.CustomMovementMode end
+   if water then
+    if surface_known then
+-    local z=o.origin.Z+(contact.surface-(o.origin.y_origin or o.y_origin or 64))*100
++    local O=p.origin or o.origin;local z=O.Z+(contact.surface-(O.y_origin or o.y_origin or 64))*100
+     m.WaterPlaneZPrev=m.WaterPlaneZ;m.WaterPlaneZ=z;m.InWaterRate=rate
+    end
+    if not s.wet then m:OnEnterWater()end
+@@ -275,7 +281,7 @@
+   assert(target and live(target.actor)and target.actor:HasAuthority(),'Authoritative native lava target required')
+   local dim=q.dimension or q.dim or target.dimension or o.world.dimension
+   if dim~=o.world.dimension then return false,{known=false,reason='world_view_dimension_mismatch'}end
+-  local pose=engine:pose{actor=target.actor,dim=dim};pose.world_session=o.world.session
++  local pose=engine:pose{actor=target.actor,dim=dim,origin=target.scene and target.scene.origin};pose.world_session=o.world.session
+   local contact=sampler:sample(assert(q.target),pose)
+   return contact.known==true and contact.lava==true,contact
+  end,sampler
+@@ -357,7 +363,9 @@
+     -- accidentally expose an artificial top face to Pal's native water traces.
+     local top=math.max(y+8,math.ceil(f[2]+pose.height)+1)
+     if contact.query_surface_known and finite(contact.query_max_surface)then top=math.max(top,math.ceil(contact.query_max_surface)+1)end
+-    local k=('%d:%d:%d:%d:%d'):format(x,y,z,top,radius);regions[k]={x-radius,y-4,z-radius,x+radius+4,top,z+radius+4}
++    local O=p.origin or o.origin
++    local k=('%d:%d:%d:%d:%d:%.17g:%.17g:%.17g:%.17g'):format(x,y,z,top,radius,O.X,O.Y,O.Z,O.y_origin or o.y_origin or 64)
++    local bounds={x-radius,y-4,z-radius,x+radius+4,top,z+radius+4};bounds.origin=O;regions[k]=bounds
+    end
+   end
+   local removed={};for id in pairs(self.participants)do if not seen[id]then removed[#removed+1]=id end end
+@@ -374,13 +382,20 @@
+      local a=v.at;known=o.world:region_status(o.world.dimension,{a[1],a[2],a[3],a[1]+1,a[2]+1,a[3]+1}).ready
+     end
+     if not known then geometry_known=false;snapshot_known=false end
+-    local c=('%d:%d:%d'):format(table.unpack(v.at));if known and not cells[c]then cells[c]=true;volumes[#volumes+1]=v end
++    local O=regions[k].origin
++    local c=('%d:%d:%d:%.17g:%.17g:%.17g:%.17g'):format(v.at[1],v.at[2],v.at[3],O.X,O.Y,O.Z,O.y_origin or o.y_origin or 64)
++    if known and not cells[c]then
++     cells[c]=true;local volume={};for field,value in pairs(v)do volume[field]=value end
++     volume.origin={X=O.X,Y=O.Y,Z=O.Z,y_origin=O.y_origin or o.y_origin or 64};volumes[#volumes+1]=volume
++    end
+    end end
+    self.query_snapshot_pending=not snapshot_known
+    if geometry_known then
+-    local boxes,meta=M.geometry(volumes);assert(#boxes<=(o.max_query_boxes or 4096),'Fluid query collider budget exceeded')
++    local boxes,meta=M.geometry(volumes,true);assert(#boxes<=(o.max_query_boxes or 4096),'Fluid query collider budget exceeded')
+     if meta.signature~=self.signature then
+-     local O=o.origin;N:replace(context,{O.X,O.Y,O.Z-(O.y_origin or o.y_origin or 64)*100},o.world.seq or 0,boxes)
++     -- One existing native owner receives the exact mapped boxes for all its
++     -- completed scenes. The wire/ABI is unchanged; boxes are relative to zero.
++     N:replace(context,{0,0,0},o.world.seq or 0,boxes)
+      self.signature=meta.signature
+     end
+     self.geometry=meta;self.revision=o.world.seq;self.region_signature=region_signature;self.dirty=false
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/fluid_geometry.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/fluid_geometry.lua
+@@ -0,0 +1,65 @@
++-- Visual fluid surfaces from world_compat's actual MC corner-height samples.
++-- No sampling, propagation, collisions or swimming-state changes occur here.
++local M={}
++local function append(g,positions,normal,uv,direction)
++ local first=#g.vertices
++ for i,p in ipairs(positions)do
++  g.vertices[#g.vertices+1]={p[1]*100,-p[3]*100,p[2]*100,normal[1],-normal[3],normal[2],uv[i][1],uv[i][2]}
++ end
++ for _,v in ipairs({0,2,1,0,3,2})do g.indices[#g.indices+1]=first+v end
++ g.face_ranges[#g.face_ranges+1]={first_vertex=first,direction=direction}
++end
++function M.flow_uv(x,z)
++ if x==0 and z==0 then return{{0,0},{0,1},{1,1},{1,0}},false end
++ local a=math.atan(z,x)-math.pi/2;local s,c=math.sin(a)*.25,math.cos(a)*.25
++ return{{.5-c-s,.5-c+s},{.5-c+s,.5+c+s},{.5+c+s,.5+c-s},{.5+c-s,.5-c-s}},true
++end
++function M.geometry(fluid,options)
++ local opts=options or{};local surface=fluid.surface
++ if not surface or not surface.corners then return nil,'missing_actual_fluid_surface' end
++ local c=surface.corners
++ if type(c.north_west)~='number'or type(c.north_east)~='number'or type(c.south_west)~='number'or type(c.south_east)~='number'then
++  return nil,'incomplete_actual_fluid_surface'
++ end
++ local e=surface.visual_epsilon or .001
++ local nw,ne,sw,se=c.north_west-e,c.north_east-e,c.south_west-e,c.south_east-e
++ local lava=(fluid.kind or''):find('lava',1,true)~=nil
++ local prefix=lava and'lava'or'water'
++ local flow=fluid.flow or{0,0,0};local uv,moving=M.flow_uv(flow[1],flow[3])
++ local groups={};local alpha=lava and'opaque'or'translucent'
++ local function group(texture)
++  local g=groups[texture]
++  if not g then
++   g={texture='minecraft:block/'..texture,alpha_mode=alpha,tint=lava and -1 or 0,tint_role=lava and nil or'water',
++    shade=true,light_emission=lava and 15 or 0,part='fluid',collision=false,fluid_visual=true,
++    contact_height=surface.contact_height,unknown_corners=surface.unknown,vertices={},indices={},face_ranges={}}
++   groups[texture]=g
++  end
++  return g
++ end
++ -- Caller may suppress only faces proven hidden by vanilla fluid/shape checks.
++ if opts.top_visible~=false then
++  append(group(prefix..(moving and'_flow'or'_still')),{{0,nw,0},{0,sw,1},{1,se,1},{1,ne,0}},{0,1,0},uv,'up')
++ end
++ if opts.bottom_visible==true then
++  append(group(prefix..'_still'),{{0,e,1},{0,e,0},{1,e,0},{1,e,1}},{0,-1,0},{{0,0},{0,1},{1,1},{1,0}},'down')
++ end
++ local sides={
++  north={a={1,ne,e},b={0,nw,e},normal={0,0,-1}},
++  south={a={0,sw,1-e},b={1,se,1-e},normal={0,0,1}},
++  west={a={e,nw,0},b={e,sw,1},normal={-1,0,0}},
++  east={a={1-e,se,1},b={1-e,ne,0},normal={1,0,0}}}
++ for name,s in pairs(sides)do
++  local side=opts.sides and opts.sides[name]
++  if side and side.visible==true then
++   local bottom=side.bottom_height or e
++   local positions={s.a,{s.a[1],bottom,s.a[3]},{s.b[1],bottom,s.b[3]},s.b}
++   local sideUV={{0,(1-s.a[2])*.5},{0,.5},{.5,.5},{.5,(1-s.b[2])*.5}}
++   append(group(side.overlay and not lava and'water_overlay'or prefix..'_flow'),positions,s.normal,sideUV,name)
++  end
++ end
++ local result={};for _,g in pairs(groups)do result[#result+1]=g end
++ table.sort(result,function(a,b)return a.texture<b.texture end)
++ return result
++end
++return M
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/fluid_geometry_v2.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/fluid_geometry_v2.lua
+@@ -0,0 +1,32 @@
++-- Adapts world_compat's exact MC fluid face-occlusion results to the V4 mesh.
++local dir=assert(debug.getinfo(1,'S').source:match('^@(.*[/\\])'))
++local Base=dofile(dir..'fluid_geometry.lua')
++local M={flow_uv=Base.flow_uv}
++local names={'north','south','west','east'}
++function M.geometry(fluid,options)
++ local source=options or{};local opts={}
++ for k,v in pairs(source)do opts[k]=v end
++ local surface=fluid.surface
++ local visible=surface and surface.face_visibility
++ if visible then
++  -- Producer supplies true for unknown neighbors; only proven false clips.
++  if visible.up==false then opts.top_visible=false
++  elseif opts.top_visible==nil then opts.top_visible=visible.up end
++  if visible.down==false then opts.bottom_visible=false
++  elseif opts.bottom_visible==nil then opts.bottom_visible=visible.down end
++  opts.sides={}
++  for _,name in ipairs(names)do
++   local side={};for k,v in pairs(source.sides and source.sides[name]or{})do side[k]=v end
++   if visible[name]==false then side.visible=false
++   elseif side.visible==nil then side.visible=visible[name]end
++   opts.sides[name]=side
++  end
++ end
++ local groups,why=Base.geometry(fluid,opts)
++ if groups then for _,g in ipairs(groups)do
++  g.face_visibility=visible
++  g.face_unknown=surface and surface.face_unknown
++ end end
++ return groups,why
++end
++return M
