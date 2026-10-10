@@ -1,0 +1,30 @@
+{
+  "status": "local source candidate; not compiled or installed",
+  "problem": "Pinned Lua UFunction marshalling allocates a fixed512 byte parameter area. Actual61 last call is SetupSaveParameter; an older actual1.0.5 dump shows frames larger than512 for this and SpawnNewCharacter, but the dump is not hash-bound to the current client.",
+  "approach": "Use actual reflection sizes/spans/alignment with Lua-GC-owned scratch and output tables. Keep typed converters and one ProcessEvent; preserve existing native child allocation lifetime.",
+  "source_files": [
+    {
+      "path": "UE4SS/include/LuaType/LuaUFunction.hpp",
+      "baseline_sha256": "5368ea3051282c06667cf37d2cdfeb0e668464faeebf2cb8b35fb02e86123c0f",
+      "new_sha256": "6cd913c51a7433f142756a37ec6f7e14f4034a7725e1bfc454dbdb58c809386e"
+    },
+    {
+      "path": "UE4SS/src/LuaType/LuaUFunction.cpp",
+      "baseline_sha256": "01d3b9cab1d66df01c0f1b3cd8047820ca64649c48c83787a8ecf4c4127a10f5",
+      "new_sha256": "c6dc7dd90fa4027be1cbb5de7889bc525f690ded21133bc0d28f970ee9778b05"
+    },
+    {
+      "path": "UE4SS/src/LuaType/LuaUObject.cpp",
+      "baseline_sha256": "45f0180a5dcb04df5e47391fc176d9df806ab7cd866cbcd3a40bfdbc097bc7b6",
+      "new_sha256": "ebf7c60d3849f240683d747a815928e50580c97801cee1a5c3a971ccd0ed4126"
+    }
+  ],
+  "source_patch_sha256": "34dd88b01fbaf0bd2ed7b500a58b2dc88c0aca79316f6b0bfd7e67832f0db881",
+  "root_scope_reviewed": true,
+  "actual_compilation_succeeded": false,
+  "binary_or_runtime_changed": false,
+  "dependencies": "Exact authorized UEPseudo plus Microsoft STL/CRT/Windows SDK/MSVC-compatible toolchain",
+  "user_plan": "Account authorization later; continue other main gameplay development.",
+  "original42_preserved": true,
+  "private_game_world_identity_credentials_logs_or_Epic_source_included": false
+}

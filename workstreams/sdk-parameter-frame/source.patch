@@ -1,0 +1,285 @@
+--- a/UE4SS/include/LuaType/LuaUFunction.hpp
++++ b/UE4SS/include/LuaType/LuaUFunction.hpp
+@@ -1,6 +1,4 @@
+ #pragma once
+-
+-#include <array>
+ 
+ #include <LuaMadeSimple/LuaMadeSimple.hpp>
+ #include <LuaType/LuaUObject.hpp>
+@@ -13,30 +11,6 @@
+ 
+ namespace RC::LuaType
+ {
+-    struct DynamicUnrealFunctionData
+-    {
+-        uint8_t data[0x200]{};
+-    };
+-
+-    struct PropertyAndLuaRefPair
+-    {
+-        Unreal::FProperty* property;
+-        int32_t lua_ref;
+-    };
+-
+-    class DynamicUnrealFunctionOutParameters
+-    {
+-      private:
+-        size_t m_last{0};
+-        using ParamsArray = std::array<PropertyAndLuaRefPair, 10>;
+-        ParamsArray m_params;
+-
+-      public:
+-        auto add(const PropertyAndLuaRefPair) -> void;
+-        auto get(size_t index) -> const PropertyAndLuaRefPair&;
+-        auto get() -> const ParamsArray&;
+-    };
+-
+     struct UFunctionName
+     {
+         constexpr static const char* ToString()
+--- a/UE4SS/src/LuaType/LuaUFunction.cpp
++++ b/UE4SS/src/LuaType/LuaUFunction.cpp
+@@ -10,22 +10,6 @@
+ 
+ namespace RC::LuaType
+ {
+-    auto DynamicUnrealFunctionOutParameters::add(const PropertyAndLuaRefPair param_ref_pair) -> void
+-    {
+-        m_params[m_last] = param_ref_pair;
+-        ++m_last;
+-    }
+-
+-    auto DynamicUnrealFunctionOutParameters::get(size_t index) -> const PropertyAndLuaRefPair&
+-    {
+-        return m_params[index];
+-    }
+-
+-    auto DynamicUnrealFunctionOutParameters::get() -> const DynamicUnrealFunctionOutParameters::ParamsArray&
+-    {
+-        return m_params;
+-    }
+-
+     UFunction::UFunction(Unreal::UObject* base, Unreal::UFunction* function) : UObjectBase<Unreal::UFunction, UFunctionName>(function), m_base(base)
+     {
+     }
+--- a/UE4SS/src/LuaType/LuaUObject.cpp
++++ b/UE4SS/src/LuaType/LuaUObject.cpp
+@@ -1,3 +1,8 @@
++#include <algorithm>
++#include <cstring>
++#include <limits>
++#include <memory>
++
+ #include <Helpers/Casting.hpp>
+ #include <LuaType/LuaAActor.hpp>
+ #include <LuaType/LuaCustomProperty.hpp>
+@@ -76,6 +81,105 @@
+         remove_from_global_unreal_objects_map(static_cast<const Unreal::UObject*>(object));
+     }
+ 
++    namespace
++    {
++        // The userdata owns only the parameter bytes and output-table references.
++        // Existing GetParam output wrappers borrow native container element storage;
++        // destroying the values in this frame would invalidate those wrappers.
++        struct UFunctionCallFrame
++        {
++            const LuaMadeSimple::Lua* lua;
++            Unreal::UFunction* function;
++            Unreal::UObject* calling_context;
++            uint8_t* data;
++            Unreal::FProperty** out_parameters;
++            size_t out_capacity;
++            size_t num_out_parameters;
++        };
++        static_assert(std::is_trivially_destructible_v<UFunctionCallFrame>);
++
++        auto make_ufunction_call_frame(const LuaMadeSimple::Lua& lua, Unreal::UFunction* func, Unreal::UObject* calling_context) -> void
++        {
++            const size_t parms_size = func->GetParmsSize();
++            const int64_t function_alignment = func->GetMinAlignment();
++            if (function_alignment < 0)
++            {
++                lua.throw_error("[UFunction::call_ufunction_from_lua] Invalid reflected function alignment");
++            }
++            size_t alignment = std::max<size_t>(function_alignment, 1);
++            if ((alignment & (alignment - 1)) != 0)
++            {
++                lua.throw_error("[UFunction::call_ufunction_from_lua] Invalid reflected function alignment");
++            }
++
++            size_t num_out_parameters{};
++            for (Unreal::FProperty* param : Unreal::TFieldRange<Unreal::FProperty>(func, Unreal::EFieldIterationFlags::IncludeDeprecated))
++            {
++                if (!param->HasAnyPropertyFlags(Unreal::CPF_Parm))
++                {
++                    continue;
++                }
++
++                const auto offset = param->GetOffset_Internal();
++                const auto size = param->GetSize();
++                const int64_t param_alignment = param->GetMinAlignment();
++                if (offset < 0 || size <= 0 || param_alignment <= 0 ||
++                    (param_alignment & (param_alignment - 1)) != 0 ||
++                    static_cast<size_t>(offset) > parms_size || static_cast<size_t>(size) > parms_size - static_cast<size_t>(offset) ||
++                    static_cast<size_t>(offset) % static_cast<size_t>(param_alignment) != 0)
++                {
++                    lua.throw_error(fmt::format("[UFunction::call_ufunction_from_lua] Invalid reflected parameter layout for '{}': offset {}, size {}, alignment {}, ParmsSize {}",
++                                                to_string(param->GetName()), offset, size, param_alignment, parms_size));
++                }
++                alignment = std::max(alignment, static_cast<size_t>(param_alignment));
++
++                if (param->HasAnyPropertyFlags(Unreal::CPF_OutParm) && !param->HasAnyPropertyFlags(Unreal::CPF_ReturnParm) &&
++                    !param->HasAnyPropertyFlags(Unreal::CPF_ConstParm))
++                {
++                    ++num_out_parameters;
++                }
++            }
++
++            // Keep a non-null, zero byte for functions with no parameters, as before.
++            const size_t data_size = std::max<size_t>(parms_size, 1);
++            const size_t max_size = std::numeric_limits<size_t>::max();
++            if (num_out_parameters > (max_size - sizeof(UFunctionCallFrame)) / sizeof(Unreal::FProperty*))
++            {
++                lua.throw_error("[UFunction::call_ufunction_from_lua] Parameter frame size overflow");
++            }
++            const size_t metadata_size = sizeof(UFunctionCallFrame) + num_out_parameters * sizeof(Unreal::FProperty*);
++            if (alignment - 1 > max_size - metadata_size || data_size > max_size - metadata_size - (alignment - 1))
++            {
++                lua.throw_error("[UFunction::call_ufunction_from_lua] Parameter frame size overflow");
++            }
++            const size_t allocation_size = metadata_size + (alignment - 1) + data_size;
++
++            auto* state = lua.get_lua_state();
++            void* storage = lua_newuserdatauv(state, allocation_size, 1);
++            auto* frame = new (storage) UFunctionCallFrame{
++                    .lua = &lua,
++                    .function = func,
++                    .calling_context = calling_context,
++                    .data = nullptr,
++                    .out_parameters = reinterpret_cast<Unreal::FProperty**>(static_cast<uint8_t*>(storage) + sizeof(UFunctionCallFrame)),
++                    .out_capacity = num_out_parameters,
++                    .num_out_parameters = 0,
++            };
++            void* data = static_cast<uint8_t*>(storage) + metadata_size;
++            size_t available = allocation_size - metadata_size;
++            frame->data = static_cast<uint8_t*>(std::align(alignment, data_size, data, available));
++            std::memset(frame->data, 0, data_size);
++
++            if (num_out_parameters != 0)
++            {
++                lua_newtable(state);
++                lua_setiuservalue(state, -2, 1);
++            }
++        }
++    }
++
++    static auto call_ufunction_with_parameters(lua_State* state) -> int;
++
+     auto call_ufunction_from_lua(const LuaMadeSimple::Lua& lua) -> int
+     {
+         if (!lua.is_userdata())
+@@ -120,6 +224,24 @@
+         {
+             lua.throw_error("[UFunction::call_ufunction_from_lua] Tried calling function without both UFunction and calling context");
+         }
++
++        const int num_arguments = lua_gettop(lua.get_lua_state());
++        make_ufunction_call_frame(lua, func, calling_context);
++        // The hidden upvalue roots the complete frame even if a pusher removes
++        // arguments or LuaMadeSimple clears the stack before a Lua longjmp.
++        // No native allocation or registry reference needs C++ unwinding.
++        lua_pushcclosure(lua.get_lua_state(), call_ufunction_with_parameters, 1);
++        lua_insert(lua.get_lua_state(), 1);
++        lua_call(lua.get_lua_state(), num_arguments, LUA_MULTRET);
++        return lua_gettop(lua.get_lua_state());
++    }
++
++    static auto call_ufunction_with_parameters(lua_State* state) -> int
++    {
++        auto& dynamic_unreal_function_data = *static_cast<UFunctionCallFrame*>(lua_touserdata(state, lua_upvalueindex(1)));
++        const auto& lua = *dynamic_unreal_function_data.lua;
++        auto* func = dynamic_unreal_function_data.function;
++        auto* calling_context = dynamic_unreal_function_data.calling_context;
+ 
+         uint8_t num_ufunc_params = func->GetNumParms();
+         uint16_t return_value_offset = func->GetReturnValueOffset();
+@@ -128,10 +250,6 @@
+         Unreal::FProperty* return_value_property{};
+         Unreal::FName return_value_property_type{0u, 0u};
+         int32_t return_value_property_offset_internal{};
+-
+-        DynamicUnrealFunctionData dynamic_unreal_function_data{};
+-        DynamicUnrealFunctionOutParameters dynamic_unreal_function_out_parameters{};
+-        bool has_out_params{false};
+ 
+         // if (param_next)
+         if (func->HasChildren())
+@@ -190,24 +308,29 @@
+                     if (param_next->HasAnyPropertyFlags(Unreal::CPF_OutParm) && !param_next->HasAnyPropertyFlags(Unreal::CPF_ReturnParm) &&
+                         !param_next->HasAnyPropertyFlags(Unreal::CPF_ConstParm))
+                     {
+-                        has_out_params = true;
+-
+-                        // Store pointer to params property, and a Lua ref to the corresponding table
+-
+                         if (!lua.is_table())
+                         {
+                             lua.throw_error(
+                                     "Tried storing reference to a Lua table for an 'Out' parameter when calling a UFunction but no table was on the stack");
+                         }
+ 
+-                        // Duplicate the Lua function to the top of the stack for luaL_ref
+-                        lua_pushvalue(lua.get_lua_state(), 1);
+-
+-                        // Take a reference to the Lua function (it also pops it of the stack)
+-                        dynamic_unreal_function_out_parameters.add({.property = param_next, .lua_ref = lua.registry().make_ref()});
++                        const size_t out_index = dynamic_unreal_function_data.num_out_parameters;
++                        if (out_index >= dynamic_unreal_function_data.out_capacity)
++                        {
++                            lua.throw_error("[UFunction::call_ufunction_from_lua] Reflected output parameter count changed during call");
++                        }
++                        // The userdata's uservalue replaces permanent luaL_ref
++                        // entries and is collected on both return and Lua error.
++                        lua_getiuservalue(state, lua_upvalueindex(1), 1);
++                        lua_pushvalue(state, 1);
++                        lua_rawseti(state, -2, static_cast<lua_Integer>(out_index + 1));
++                        lua_pop(state, 1);
++                        dynamic_unreal_function_data.out_parameters[out_index] = param_next;
++                        ++dynamic_unreal_function_data.num_out_parameters;
+ 
+                         if (!param_next->IsA<Unreal::FStructProperty>() && !param_next->IsA<Unreal::FArrayProperty>())
+                         {
++                            lua.discard_value();
+                             continue;
+                         }
+                     }
+@@ -244,17 +367,16 @@
+         calling_context->ProcessEvent(func, dynamic_unreal_function_data.data);
+ 
+         // If there are any 'Out' params, update the table that they correspond to
+-        if (has_out_params)
+-        {
+-            for (auto const [param, lua_table_ref] : dynamic_unreal_function_out_parameters.get())
+-            {
+-                if (!param)
+-                {
+-                    break;
+-                }
+-
+-                // Use the stored registry index to put the original Lua table for the 'Out' param back on the stack
+-                lua.registry().get_table_ref(lua_table_ref);
++        if (dynamic_unreal_function_data.num_out_parameters != 0)
++        {
++            for (size_t out_index = 0; out_index < dynamic_unreal_function_data.num_out_parameters; ++out_index)
++            {
++                auto* param = dynamic_unreal_function_data.out_parameters[out_index];
++
++                // Put the original Lua table for this output back on the stack.
++                lua_getiuservalue(state, lua_upvalueindex(1), 1);
++                lua_rawgeti(state, -1, static_cast<lua_Integer>(out_index + 1));
++                lua_remove(state, -2);
+                 auto lua_table = lua.get_table();
+ 
+                 auto reuse_same_table = param->IsA<Unreal::FArrayProperty>() || param->IsA<Unreal::FStructProperty>() || param->IsA<Unreal::FSetProperty>();
