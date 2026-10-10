@@ -1,0 +1,16 @@
+{
+  "scope": "Two original Fabric DISCONNECT cleanup paths",
+  "production_source_count": 106,
+  "compiled_project_classes": 178,
+  "changed_classes": [
+    "ClientBridge",
+    "GuestSession"
+  ],
+  "old_project_class_reuse": 0,
+  "candidate_jar_sha256": "6ff6beb3de8b484e6fc1200117bd807d3a89897ec526b346e40fd5cb5841dfd3",
+  "source_patch_sha256": "63cdf474887dd8399a813c50c6b734bd805449214672b53427292e8f15efea01",
+  "complete_source_archive_sha256": "e51d06a954ba2805b727111b46e5b9e00150e26d7be4ed2e43d780d6d3875f12",
+  "source_approved": true,
+  "runtime_accepted": false,
+  "Pal_freeze_root_cause_claimed": false
+}

@@ -1,0 +1,58 @@
+--- a/src/client/java/dev/rehan/passthrough/client/ClientBridge.java
++++ b/src/client/java/dev/rehan/passthrough/client/ClientBridge.java
+@@ -142,7 +142,7 @@
+                 });
+             }
+         });
+-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> disconnect());
++        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> disconnect(client));
+     }
+ 
+     private static JsonObject error(String text) {
+@@ -157,19 +157,22 @@
+         catch (RuntimeException exception) { Passthrough.LOG.warn("bridge callback: {}", exception.toString()); }
+     }
+ 
+-    private static void disconnect() {
+-        ArrayList<Pending> requests = new ArrayList<>(pending.values());
+-        pending.clear();
++    private static void disconnect(Minecraft client) {
+         ticks = 0;
+         worldView = null;
+         nativeMcEpoch=null;
+         survivalRealmEnabled=survivalRealmActive=false;
+         HostState.clearWorldView();
+-        ClientInput.sessionDisconnected();
+-        PlayFeedback.clearVitals();
+-        ClientPalLife.clear();
+-        SignTextExporter.unbind();
+-        requests.forEach(request -> complete(request, error("服务器连接已断开")));
++        // Invalidate the world immediately; callbacks can touch screens and input.
++        client.execute(() -> {
++            ArrayList<Pending> requests = new ArrayList<>(pending.values());
++            pending.clear();
++            ClientInput.sessionDisconnected();
++            PlayFeedback.clearVitals();
++            ClientPalLife.clear();
++            SignTextExporter.unbind();
++            requests.forEach(request -> complete(request, error("服务器连接已断开")));
++        });
+     }
+ 
+     static boolean send(JsonObject query) {
+--- a/src/client/java/dev/rehan/passthrough/client/GuestSession.java
++++ b/src/client/java/dev/rehan/passthrough/client/GuestSession.java
+@@ -39,7 +39,12 @@
+             } catch (RuntimeException | IOException e) { Passthrough.LOG.warn("guest login: {}", e.getMessage()); return CompletableFuture.completedFuture(null); }
+         });
+         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> { current = null; epoch.incrementAndGet(); HostState.clearPose(); });
+-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { current = null; epoch.incrementAndGet(); HostState.clearPose(); PlayerSync.reset(); HostLink.sharedSessionChanged(); HostLink.releaseInput(); });
++        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
++            current = null; epoch.incrementAndGet(); HostState.clearPose();
++            HostLink.sharedSessionChanged();
++            // Fabric can fire DISCONNECT from Netty's channelInactive callback.
++            client.execute(() -> { PlayerSync.reset(); HostLink.releaseInput(); });
++        });
+         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+             if (!strict() || ++ticks % 100 != 0 || !ready()) return;
+             JsonObject q = new JsonObject(); q.addProperty("t", "session_ping"); ClientBridge.send(q);
