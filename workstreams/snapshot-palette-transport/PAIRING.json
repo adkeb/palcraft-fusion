@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "private_source_only": true,
+  "default_enabled": false,
+  "current_frozen_or_installed_manifest_modified": false,
+  "normal_metadata_location": "manifest.requirements.snapshot_transport_encoding",
+  "default_metadata_value": null,
+  "enabled_metadata_value": "snapshot_palette_v1",
+  "alternate_runner_parameter": "--snapshot-transport snapshot_palette_v1",
+  "alternate_default": null,
+  "paired_sources": [
+    {
+      "target": "PalCraft-Dev/player-tools/launcher/session_proxy.py",
+      "sha256": "cee4f7b51f3676bb9869cce357c6b69860635c4513ede66d2115cdc892d6d44d",
+      "bytes": 22146
+    },
+    {
+      "target": "PalCraft-Dev/player-tools/launcher/run_session_proxy.py",
+      "sha256": "8afc32c47ef9493f5705dc21c6ef6b8aaf4852a116d616526f22f88d83a735dd",
+      "bytes": 3810
+    },
+    {
+      "target": "PalCraft-Dev/player-tools/launcher/snapshot_transport.py",
+      "sha256": "d5fd0494ce74309b93143de157069ffd1a146142d9d8abbce18a9f5e29a1586e",
+      "bytes": 7249
+    },
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/palcraft-collisions.lua",
+      "sha256": "45e03bcea9e480c3cf8a739cec095e38e8a93fe8c56fd6f7958c5a652fa26bc2",
+      "bytes": 31843
+    },
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/snapshot_transport.lua",
+      "sha256": "7ded1b27aabfa22bbec9695696fba791cf31cb1033367512c075db235c017f4e",
+      "bytes": 6269
+    }
+  ],
+  "runtime_pairing_verified": false,
+  "capability_is_not_scene_readiness_or_ACK": true,
+  "requires_root_review_and_normal_paired_package_install_coldboot_before_enable": true
+}

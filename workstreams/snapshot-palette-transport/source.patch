@@ -1,0 +1,397 @@
+--- base/launcher/session_proxy.py
++++ source/launcher/session_proxy.py
+@@ -67,7 +67,9 @@
+ 
+ 
+ class SessionProxy:
+-    def __init__(self, credential, protocol, status_path, upstream_port=25598, listen_port=25599, sign_receiver_factory=None):
++    def __init__(self, credential, protocol, status_path, upstream_port=25598, listen_port=25599, sign_receiver_factory=None, snapshot_transport_encoding=None):
++        if snapshot_transport_encoding not in (None, 'snapshot_palette_v1'):
++            raise ValueError('PROXY_SNAPSHOT_TRANSPORT')
+         self.credential, self.protocol = credential, protocol
+         self.status_path = Path(status_path)
+         self.upstream_port, self.listen_port = upstream_port, listen_port
+@@ -78,6 +80,7 @@
+         self.latest_rejection, self.last_operation = None, None
+         self.sign_receiver_factory = sign_receiver_factory
+         self.sign_receiver_scope = None
++        self.snapshot_transport_encoding = snapshot_transport_encoding
+         self.bootstrap = NativeBootstrap(self.status_path.parent / 'mc-bootstrap-status.json', self.public)
+ 
+     def note_session_error(self, message, phase):
+@@ -232,6 +235,11 @@
+                         # The unchanged genuine native request is the only fence source.
+                         sign_receiver.bind(message)
+                     await send_scoped(message)
++
++            snapshot_encoder = None
++            if self.snapshot_transport_encoding is not None:
++                from launcher.snapshot_transport import SnapshotEncoder
++                snapshot_encoder = SnapshotEncoder(self.public['identity']['mc_uuid'])
+ 
+             async def to_native():
+                 while True:
+@@ -275,7 +283,10 @@
+                         continue
+                     self.mirror_event(clean, lease)
+                     self.mirror_travel(clean)
+-                    await native.send(json.dumps(clean, separators=(',', ':')))
++                    # Only the native-bound copy is encoded. Authentication,
++                    # bootstrap and the original mirrors above see original v2.
++                    await native.send(snapshot_encoder.encode_json(clean) if snapshot_encoder is not None
++                                      else json.dumps(clean, separators=(',', ':')))
+ 
+             async def heartbeat():
+                 while True:
+@@ -303,7 +314,7 @@
+             # Do not log raw server messages, credential JSON or identities.
+             known = {'PROXY_CONTROLLER_BUSY', 'PROXY_GUEST_IDENTITY', 'PROXY_GENERATION', 'PROXY_OPERATION_DENIED',
+                      'PROXY_SESSION_REJECTED', 'PROXY_CREDENTIAL_EXPIRED', 'PROXY_SNAPSHOT_AUTHORITY',
+-                     'PROXY_VITALS_IDENTITY', 'PROXY_SNAPSHOT_TOO_LARGE'}
++                     'PROXY_VITALS_IDENTITY', 'PROXY_SNAPSHOT_TOO_LARGE', 'PROXY_SNAPSHOT_TRANSPORT'}
+             code = str(exc) if isinstance(exc, WireError) or str(exc) in known else 'PROXY_BIND_OR_CONNECTION_FAILED'
+             LOG.warning('%s: 个人认证连接已关闭；不会降级到旧协议。', code)
+             if acquired:
+@@ -362,7 +373,8 @@
+         receiver_factory = sign_receiver_from_path(executable_role(root, state, 'sign_text_receiver'))
+     proxy = SessionProxy(credential, protocol, owned_path(root, DEV + '/bridge/session-bind-status.json'),
+                          upstream_port=profile['proxy_upstream_port'], listen_port=profile['local_ports']['mc_ws'],
+-                         sign_receiver_factory=receiver_factory)
++                         sign_receiver_factory=receiver_factory,
++                         snapshot_transport_encoding=state['manifest'].get('requirements', {}).get('snapshot_transport_encoding'))
+     event = asyncio.Event()
+     loop = asyncio.get_running_loop()
+     for signum in (signal.SIGINT, signal.SIGTERM):
+--- base/launcher/run_session_proxy.py
++++ source/launcher/run_session_proxy.py
+@@ -26,6 +26,7 @@
+     p.add_argument('--listen-port', type=int, default=25599)
+     p.add_argument('--upstream-port', type=int, default=25598)
+     p.add_argument('--sign-receiver', type=Path, help='next-only approved receiver.py; omitted keeps the current frozen protocol')
++    p.add_argument('--snapshot-transport', choices=('snapshot_palette_v1',), help='next-only paired Lua decoder; omitted preserves complete v2 snapshots')
+     p.add_argument('--check', action='store_true', help='offline inspection only; does not bind ports or write status')
+     args = p.parse_args()
+     if args.status.name != 'session-bind-status.json' or args.status.parent.name != 'bridge' or not args.status.is_absolute():
+@@ -55,7 +56,8 @@
+                 loop.add_signal_handler(signum, event.set)
+             except NotImplementedError:
+                 pass
+-        proxy = SessionProxy(value, protocol, args.status, args.upstream_port, args.listen_port, sign_receiver_factory=receiver_factory)
++        proxy = SessionProxy(value, protocol, args.status, args.upstream_port, args.listen_port,
++                             sign_receiver_factory=receiver_factory, snapshot_transport_encoding=args.snapshot_transport)
+         await proxy.serve(event)
+     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+     try:
+--- /dev/null
++++ source/launcher/snapshot_transport.py
+@@ -0,0 +1,159 @@
++"""Lossless, row-local snapshot encoding after HostSession.receive.
++
++No I/O, identity creation, native calls, or world/ACK state. The caller opts in
++only with the paired Lua reader. Ordinary events keep their original v2 JSON.
++"""
++import json
++import math
++
++
++ENCODING = 'snapshot_palette_v1'
++_RESERVED = frozenset(('encoding', 'mode', 'op_count', 'snapshot', 'palette', 'refs'))
++_SNAPSHOT_EVENTS = frozenset(('snapshot_begin', 'snapshot_end', 'snapshot_cancel'))
++_MAX_OPS = 8192  # The existing World:ingest batch limit, not a new scope limit.
++_MAX_SCOPES = 512  # The existing MC snapshot-job limit.
++_MAX_WIRE_BYTES = 1048576  # The existing Lua JSON input limit.
++
++
++def _integer(value):
++    return type(value) is int or (type(value) is float and math.isfinite(value) and value.is_integer())
++
++
++def _coordinates(value, count):
++    return (isinstance(value, list) and len(value) == count and
++            all(_integer(number) and abs(number) <= 30000000 for number in value))
++
++
++def _bounds(value):
++    return (_coordinates(value, 6) and
++            all(value[index] < value[index + 3] for index in range(3)))
++
++
++def _inside(at, bounds):
++    return all(bounds[index] <= at[index] < bounds[index + 3] for index in range(3))
++
++
++def _dump(value):
++    # Exactly the existing proxy's native JSON options, including ASCII escaping.
++    return json.dumps(value, separators=(',', ':'))
++
++
++def _reject():
++    # The proxy may report this constant without disclosing a packet or identity.
++    raise ValueError('PROXY_SNAPSHOT_TRANSPORT')
++
++
++class SnapshotEncoder:
++    def __init__(self, player):
++        if not isinstance(player, str) or not player:
++            _reject()
++        self.player = player  # The existing authenticated guest's actual UUID.
++        self.scopes = {}
++        self.session = None
++
++    @staticmethod
++    def _full(row):
++        result = dict(row)
++        result.update(v=3, encoding=ENCODING, mode='full', op_count=len(row['ops']))
++        return result
++
++    def _event(self, row, event, key):
++        kind = event['op']
++        full_json = _dump(self._full(row))
++        if kind == 'snapshot_begin':
++            if event.get('player') != self.player:
++                return _dump(row)
++            if len(full_json) > _MAX_WIRE_BYTES:
++                # Never register an encoded scope if its BEGIN stayed v2.
++                return _dump(row)
++            if not _bounds(event.get('bounds')) or not _coordinates(event.get('at'), 2):
++                _reject()
++            scope = self.scopes.get(key)
++            value = (tuple(event['bounds']), tuple(event['at']), event['player'])
++            if scope is not None and scope != value:
++                _reject()
++            if scope is None and len(self.scopes) >= _MAX_SCOPES:
++                _reject()
++            self.scopes[key] = value
++        else:
++            scope = self.scopes.get(key)
++            if scope is None:
++                return _dump(row)
++            if not _bounds(event.get('bounds')) or not _coordinates(event.get('at'), 2):
++                _reject()
++            value = (tuple(event.get('bounds', ())), tuple(event.get('at', ())), event.get('player'))
++            if value != scope:
++                _reject()
++            del self.scopes[key]
++        # BEGIN/BODY/END/CANCEL all reject an old v2-only World reducer. Keeping
++        # BEGIN/END as v2 could make a rejected body commit as an empty snapshot.
++        return full_json if len(full_json) <= _MAX_WIRE_BYTES else _dump(row)
++
++    def encode_json(self, row):
++        if not isinstance(row, dict) or row.get('t') != 'blocks' or row.get('v') != 2:
++            return _dump(row)
++        if (not isinstance(row.get('session'), str) or not row['session'] or
++                not isinstance(row.get('dim'), str) or not row['dim'] or
++                not _integer(row.get('seq')) or row['seq'] < 1):
++            return _dump(row)
++        ops, lifecycle = row.get('ops'), row.get('lifecycle', [])
++        if not isinstance(ops, list) or not isinstance(lifecycle, list):
++            return _dump(row)
++        if len(ops) > _MAX_OPS:
++            _reject()
++        # Reserve only wire keys; unknown fields inside an op remain complete.
++        # A v2 source that already owns a wire key is never rewritten.
++        if any(key in row for key in _RESERVED):
++            return _dump(row)
++        session, dimension = row['session'], row['dim']
++        if self.session != session:
++            self.scopes.clear()  # Match the original World reducer's session reset.
++            self.session = session
++        for event in lifecycle:
++            if isinstance(event, dict) and event.get('op') == 'world_unload':
++                self.scopes = {key: scope for key, scope in self.scopes.items()
++                               if key[:2] != (session, dimension)}
++        if not ops and len(lifecycle) == 1 and isinstance(lifecycle[0], dict):
++            event = lifecycle[0]
++            if event.get('op') in _SNAPSHOT_EVENTS:
++                snapshot = event.get('snapshot')
++                if not isinstance(snapshot, str) or not snapshot:
++                    _reject()
++                return self._event(row, event, (session, dimension, snapshot))
++        if not ops or lifecycle:
++            return _dump(row)
++        first = ops[0]
++        if not isinstance(first, dict) or not isinstance(first.get('snapshot'), str) or not first['snapshot']:
++            return _dump(row)
++        snapshot = first['snapshot']
++        scope = self.scopes.get((session, dimension, snapshot))
++        if scope is None:
++            # A fresh proxy never invents the BEGIN it missed on reconnect.
++            return _dump(row)
++        palette, references, by_serialized_value = [], [], {}
++        for op in ops:
++            if (not isinstance(op, dict) or op.get('snapshot') != snapshot or
++                    op.get('op') not in ('upsert', 'remove') or
++                    not _coordinates(op.get('at'), 3) or not _inside(op['at'], scope[0])):
++                _reject()
++            template = {key: value for key, value in op.items() if key not in ('at', 'snapshot')}
++            # Exact serialization is the equality key; no guessed state/material
++            # key, approximate number, or unchecked hash can alias two templates.
++            serialized = _dump(template)
++            index = by_serialized_value.get(serialized)
++            if index is None:
++                palette.append(template)
++                index = len(palette)
++                by_serialized_value[serialized] = index
++            references.append([index, *op['at']])
++        full = self._full(row)
++        compact = dict(full)
++        del compact['ops']
++        compact.update(mode='palette', snapshot=snapshot, palette=palette, refs=references)
++        full_json, compact_json = _dump(full), _dump(compact)
++        # No cross-row dictionary; a nonrepeating row can remain a full v3 row.
++        result = compact_json if len(compact_json) < len(full_json) else full_json
++        # All body operations still carry their genuine snapshot in a full v2
++        # fallback. An old reducer never accepted this scope's v3 BEGIN, so a
++        # byte-limit fallback cannot create an empty old snapshot commitment.
++        return result if len(result) <= _MAX_WIRE_BYTES else _dump(row)
+--- base/client/palcraft-collisions.lua
++++ source/client/palcraft-collisions.lua
+@@ -43,6 +43,7 @@
+ M.models=models
+ M.geometry_signature=function(g)return J.encode(g)end
+ local visual_pipeline
++local snapshot_decoder -- Loaded only for an opt-in wire row; default v2 path is unchanged.
+ local native,addresses,process_event,world_address,mesh,parent,normal;local materials={}
+ local bound_context,bound_context_address,bound_world_address,bound_lifetime
+ local function live(x)return x and x:IsValid()and not x:GetFullName():find('Default__',1,true)end
+@@ -453,6 +454,19 @@
+    local last=M.pending:find('\n',1,true);if not last then break end
+    local line=M.pending:sub(1,last-1);M.pending=M.pending:sub(last+1)
+    if #line>0 then local decode_started=timing_start();local row=J.decode(line)
++    local transport_decoded=false
++    if row.t=='blocks'and row.v~=nil and row.v~=2 then
++     local decoded,expanded=pcall(function()
++      snapshot_decoder=snapshot_decoder or dofile(dir..'snapshot_transport.lua').new({json=J,world=M.world})
++      return snapshot_decoder:expand(row)
++     end)
++     if not decoded then
++      M.world.needs_resync=true;M.world_error={reason='snapshot_transport'};M.chunk_consumer_error='snapshot_transport'
++      if M.chunk_consumer then M.chunk_consumer.on_row(row,false,'snapshot_transport')end
++      error(expanded,0) -- Original outer pcall stops M.running before any END.
++     end
++     row=expanded;transport_decoded=true
++    end
+     timing_finish('row_decode',decode_started)
+     if row.t=='blocks'then
+      M.ingesting_row=row
+@@ -478,6 +492,10 @@
+       timing_finish('companion_views_ingest',companion_started)
+       if routed==false then M.chunk_consumer_error=why end
+      end
++     if transport_decoded and accepted~=true then
++      M.world.needs_resync=true;M.chunk_consumer_error='snapshot_transport:world_rejected'
++      error('snapshot_transport:world_rejected',0)
++     end
+      observe('on_row',row,accepted,reason,M)
+     elseif client and row.t=='material_tint'and visual_pipeline and visual_pipeline.material_runtime then
+      -- This is the SAME authenticated native event journal and reader.
+--- /dev/null
++++ source/client/snapshot_transport.lua
+@@ -0,0 +1,107 @@
++-- Pure expansion of the opt-in local proxy's row-local snapshot encoding.
++-- No file/network/Unreal calls, identity generation, coverage, readiness or ACK.
++local M={version=1,encoding='snapshot_palette_v1'}
++local Decoder={};Decoder.__index=Decoder
++local RESERVED={encoding=true,mode=true,op_count=true,snapshot=true,palette=true,refs=true}
++local MAX_OPS=8192 -- The existing World:ingest limit.
++local function reject(reason)error('snapshot_transport:'..reason,0)end
++local function integer(n)return type(n)=='number'and n==n and math.abs(n)<math.huge and n==math.floor(n)end
++local function coordinate(at,n)
++ if type(at)~='table'or #at~=n then return false end
++ for i=1,n do if not integer(at[i])or math.abs(at[i])>30000000 then return false end end
++ return true
++end
++local function inside(at,b)return at[1]>=b[1]and at[2]>=b[2]and at[3]>=b[3]and at[1]<b[4]and at[2]<b[5]and at[3]<b[6]end
++local function same(a,b,n)
++ if not coordinate(a,n)or not coordinate(b,n)then return false end
++ for i=1,n do if a[i]~=b[i]then return false end end;return true
++end
++local function text(v)return type(v)=='string'and v~=''end
++function M.new(options)
++ local J=assert(options and options.json,'Existing JSON provider required')
++ assert(J.array and J.null,'Existing JSON array/null provider required')
++ return setmetatable({json=J,array_mt=getmetatable(J.array()),world=assert(options.world,'Existing World reducer required')},Decoder)
++end
++function Decoder:_array(value)return type(value)=='table'and getmetatable(value)==self.array_mt end
++function Decoder:_clone(value,seen)
++ if type(value)~='table'or value==self.json.null then return value end
++ seen=seen or{};if seen[value]then reject('cycle')end;seen[value]=true
++ local result={}
++ for k,v in pairs(value)do result[k]=self:_clone(v,seen)end
++ seen[value]=nil
++ -- Preserve the SAME decoder's empty-array/object distinction and null identity.
++ return setmetatable(result,getmetatable(value))
++end
++function Decoder:_fresh(row)
++ local w=self.world
++ return not(w.retired and w.retired[row.session])and not(w.session==row.session and row.seq<=w.seq)
++end
++function Decoder:_stage(row,id,at)
++ local w=self.world;local stage=w.snapshots and w.snapshots[id]
++ if not stage or w.session~=row.session or stage.dim~=row.dim then reject('snapshot_scope')end
++ if not coordinate(stage.bounds,6)or not inside(at,stage.bounds)then reject('snapshot_bounds')end
++ if (w.last_gap_seq or 0)>=(stage.begin_seq or row.seq)then reject('snapshot_sequence_gap')end
++ return stage
++end
++function Decoder:_body_scope(row,ops)
++ if not self:_fresh(row)then return end -- Original duplicate/retired-row rules still decide.
++ local id
++ for _,op in ipairs(ops)do
++  if type(op)~='table'or not text(op.snapshot)or not coordinate(op.at,3)then reject('snapshot_operation')end
++  id=id or op.snapshot;if op.snapshot~=id then reject('mixed_snapshots')end
++  self:_stage(row,id,op.at)
++ end
++end
++function Decoder:_lifecycle_scope(row,lifecycle)
++ if #lifecycle~=1 then reject('snapshot_lifecycle')end
++ local event=lifecycle[1]
++ if type(event)~='table'or not text(event.snapshot)or not coordinate(event.at,2)or not coordinate(event.bounds,6)
++  or event.bounds[1]>=event.bounds[4]or event.bounds[2]>=event.bounds[5]or event.bounds[3]>=event.bounds[6]then reject('snapshot_lifecycle')end
++ if event.op~='snapshot_begin'and event.op~='snapshot_end'and event.op~='snapshot_cancel'then reject('snapshot_lifecycle')end
++ if not self:_fresh(row)or event.op=='snapshot_begin'then return end
++ local w=self.world;local stage=w.snapshots and w.snapshots[event.snapshot]
++ if not stage and event.op=='snapshot_cancel'then return end
++ if not stage or w.session~=row.session or stage.dim~=row.dim or stage.player~=event.player
++  or not same(stage.at,event.at,2)or not same(stage.bounds,event.bounds,6)then reject('snapshot_scope')end
++ if event.op=='snapshot_end'and(w.last_gap_seq or 0)>=(stage.begin_seq or row.seq)then reject('snapshot_sequence_gap')end
++end
++function Decoder:expand(row)
++ if type(row)~='table'or row.t~='blocks'or row.v~=3 or row.encoding~=M.encoding then reject('encoding')end
++ if not text(row.session)or not text(row.dim)or not integer(row.seq)or row.seq<1
++  or not integer(row.op_count)or row.op_count<0 or row.op_count>MAX_OPS then reject('envelope')end
++ local w=self.world
++ if self:_fresh(row)and w.session==row.session and w.seq>0 and row.seq>w.seq+1 then reject('sequence_gap')end
++ local out={};for k,v in pairs(row)do if not RESERVED[k]then out[k]=self:_clone(v)end end
++ out.v=2
++ if row.mode=='full'then
++  if row.palette~=nil or row.refs~=nil or row.snapshot~=nil or not self:_array(row.ops)or #row.ops~=row.op_count then reject('full_row')end
++  if row.op_count>0 then
++   if row.lifecycle~=nil and(not self:_array(row.lifecycle)or #row.lifecycle~=0)then reject('mixed_body_lifecycle')end
++   self:_body_scope(out,out.ops)
++  else
++   if not self:_array(row.lifecycle)then reject('snapshot_lifecycle')end
++   self:_lifecycle_scope(out,out.lifecycle)
++  end
++ elseif row.mode=='palette'then
++  if row.ops~=nil or not text(row.snapshot)or row.op_count<1 or not self:_array(row.palette)or not self:_array(row.refs)
++   or #row.refs~=row.op_count or #row.palette<1 or #row.palette>row.op_count then reject('palette_row')end
++  if row.lifecycle~=nil and(not self:_array(row.lifecycle)or #row.lifecycle~=0)then reject('mixed_body_lifecycle')end
++  for _,template in ipairs(row.palette)do
++   if type(template)~='table'or getmetatable(template)~=nil or template.at~=nil or template.snapshot~=nil then reject('template')end
++  end
++  out.ops=self.json.array();local referenced={}
++  for _,ref in ipairs(row.refs)do
++   if not self:_array(ref)or #ref~=4 or not integer(ref[1])or ref[1]<1 or ref[1]>#row.palette then reject('reference')end
++   local at={ref[2],ref[3],ref[4]};if not coordinate(at,3)then reject('coordinate')end
++   local op=self:_clone(row.palette[ref[1]])
++   referenced[ref[1]]=true
++   op.at=self.json.array(at);op.snapshot=row.snapshot;out.ops[#out.ops+1]=op
++  end
++  for i=1,#row.palette do if not referenced[i]then reject('unused_template')end end
++  self:_body_scope(out,out.ops)
++ else reject('mode')end
++ -- The original World:ingest still validates the complete reconstructed op set
++ -- before mutation. All downstream consumers receive this same complete v2 row.
++ return out
++end
++return M

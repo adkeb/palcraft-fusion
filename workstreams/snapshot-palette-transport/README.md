@@ -1,0 +1,7 @@
+# Snapshot palette transport candidate
+
+Default off. After the existing authenticated receiver and original mirrors, the local proxy can encode snapshot data as a row-local palette. The paired Lua decoder restores complete owned v2 rows before the original World, companion and renderer paths. Templates retain every original metadata field; coordinates, order, null values and array/object distinction are preserved. BEGIN, body, END and CANCEL are paired, so an old reducer cannot commit an empty snapshot after rejecting its body. Ordinary v2 events remain unchanged.
+
+One actual archived BEGIN and following 32-operation body were compared through the original JSON and World BEGIN path. All original fields, values, array/null distinctions and order matched; ordinary nested tables were independently owned. The body including newline changed from 19,486 to 4,645 bytes. The three Python source parses, two Lua syntax parses and one Lua comparison process completed with actual exit 0. This was one source data case, not a benchmark, full snapshot replay, native commit or ACK.
+
+No game package, installation or enablement has been authorized yet. Actual throughput and the resource entry, mining, pickup and return flow remain pending. Normal paired package installation and cold boot are required before enabling the metadata switch shown in PAIRING.json. The original 42 cases and 147 required checks are retained. No private journal rows, credentials, screenshots or game assets are included.
