@@ -9,6 +9,8 @@
 
 候选 64 已实际切换、走动和打开背包；物理 T 聊天操作后 Pal 状态停止更新，随后 MC 因 presence 失效断线，guest 在 Netty 线程修改 SDL 窗口标题而 SIGABRT。[断线窗口线程修复](../workstreams/mc-disconnect-window-thread) 已完成全源编译。Pal 冻结根因仍未证明，当前聊天输入路由也在修复。一次正常 stop 未完成，普通窗口关闭后原 client 实际退出 0，MC server 原控制台 stop 退出 0，全组件已退出。该轮没有 Save 或 Title 确认，存档和业务记录已静止备份，按未完成退出处理。
 
+候选 65 已合入 [T 键到真实 MC 聊天界面的原输入路由](../workstreams/native-chat-routing)、断线窗口线程修复及 [未完成退出的独立收尾](../workstreams/interrupted-owned-stop)。新收尾入口实际执行成功，只归档普通事件且保留业务记录，明确上次保存完成未获验证。通过同一隔离原工具正常更新成功，随后继续原世界冷加载及资源主流程实机测试；源码与编译成功不当作游玩通过。
+
 候选 62 已正常安装 [同帧对象名称复用](../workstreams/frame-name-reuse) 和 [状态解析与重复上下文检查优化](../workstreams/bootstrap-read-performance)。原身份、世界、权限及对象有效性检查保留，没有更改扫描频率；帧率收益尚未完成实际对比。
 
 候选 62 的真实工作台资源入口再次发出传送请求，目标准备失败后正常回滚。MC 已返回 54 条真实 RGB，但 Lua 原请求到期后报 `unsolicited_tint_reply`。已合入 [颜色控制回复交付](../workstreams/material-tint-control-delivery)，让已认证回复避开大批地形消息，并由原材质 tick 在原到期检查前消费；真实颜色、请求和视图校验保留。

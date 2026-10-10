@@ -1,0 +1,34 @@
+{
+  "source_approved": true,
+  "original_finalizer_actual_exit": 0,
+  "normal_save_completed": false,
+  "mutations_may_be_unpersisted": true,
+  "runtime_acceptance_complete": false,
+  "source_patch_sha256": "5eadfeca438784d3161cba988d20fd38e76d9408e2d59257d9efd4bc8cc20e9e",
+  "files": [
+    {
+      "target": "PalCraft-Dev/player-tools/launcher/journal_lifecycle.py",
+      "baseline_sha256": "dd76e1c04ddf73939fa43e08ec37e444bba799cf9766a7487d253f3bc2d0ad6d",
+      "source_sha256": "f94a4be1ffa01ebfd2e57c2e237bd93c959fd09454970dbe918ed863a5190b62",
+      "bytes": 93855
+    },
+    {
+      "target": "PalCraft-Dev/player-tools/installer/standalone.py",
+      "baseline_sha256": "20830257bc57bdde62114b130486889a45dc0790e13a90e8c9490a157016b084",
+      "source_sha256": "c6fa98d746a98ab77880ab502ba1f48aa12e956cf13651484fed250612ef2f34",
+      "bytes": 22047
+    },
+    {
+      "target": "PalCraft-Dev/player-tools/installer/core.py",
+      "baseline_sha256": "121eb29368c7ec40cd9ae410b165cfd5df77ec79c88da5e161770dc3cf0ebb89",
+      "source_sha256": "b9d943a2175b71717141fc51d11b60e0756c066ae9fc58cbce54a36ae1a80516",
+      "bytes": 72827
+    },
+    {
+      "target": "PalCraft-Dev/player-tools/installer/cli.py",
+      "baseline_sha256": "5e1caa066b3789db4064d6427d822cd91e5404b62f75d9e47938a3bb9383908b",
+      "source_sha256": "2791e17a4bdf75283d28761a6cb013dae6fa6bfc9fa9faad50d721dea0b10ff8",
+      "bytes": 15075
+    }
+  ]
+}

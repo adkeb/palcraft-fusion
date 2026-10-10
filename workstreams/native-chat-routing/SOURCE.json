@@ -1,0 +1,12 @@
+{
+  "source_approved": true,
+  "runtime_accepted": false,
+  "base_native_sha256": "0a09ad85cd45bd8ede26db96bf8f98bd9c8cd6d5c785a430c6628b86fb3228a7",
+  "candidate_native_sha256": "df473d45cc21132953d048d5bb9925fd68c41d72442233805f001ca72b2750e9",
+  "source_patch_sha256": "f124c69dfa49980e6c2207c37f532856be7c340d975010725d135c2088971813",
+  "complete_source_sha256": "1c9c73da4fdf2ca2e851403ebfae7121db0b29d538e11df34d2fe8df674a628e",
+  "compile_TUs": 1,
+  "original_objects_reused": 3,
+  "compile_link_exit": 0,
+  "Pal_freeze_root_cause_proven": false
+}

@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "complete_source_tree": "source/",
+  "files": [
+    {
+      "source": "source/launcher/crossover_menu_helper.py",
+      "base_sha256": "284bb1673f86b1e31297116b6a57e90036498087f802648380028e7df2b6581a",
+      "sha256": "284bb1673f86b1e31297116b6a57e90036498087f802648380028e7df2b6581a",
+      "bytes": 23758,
+      "changed": false
+    },
+    {
+      "source": "source/launcher/windows_paths.hpp",
+      "base_sha256": "275db22fc6617ec1fbee10a581f83831e001c00a03ebb20cef491b69fcb58504",
+      "sha256": "275db22fc6617ec1fbee10a581f83831e001c00a03ebb20cef491b69fcb58504",
+      "bytes": 4639,
+      "changed": false
+    },
+    {
+      "source": "source/mac/hud_overlay.swift",
+      "base_sha256": "678324ac1a752709e082adcce955ef8a16615dc1581a0c1846576bb517550f18",
+      "sha256": "678324ac1a752709e082adcce955ef8a16615dc1581a0c1846576bb517550f18",
+      "bytes": 37777,
+      "changed": false
+    },
+    {
+      "source": "source/render/compositor.cpp",
+      "base_sha256": "2c7b33dc51136f218bb99f5e5548d90ba7d24664c7f872d99f718822fe742fb1",
+      "sha256": "2c7b33dc51136f218bb99f5e5548d90ba7d24664c7f872d99f718822fe742fb1",
+      "bytes": 11434,
+      "changed": false
+    },
+    {
+      "source": "source/render/compositor.h",
+      "base_sha256": "8a65d27bc601fe2f7d31b0b7cbbc505a71fa229a9522c74ae712a8853f62eb95",
+      "sha256": "8a65d27bc601fe2f7d31b0b7cbbc505a71fa229a9522c74ae712a8853f62eb95",
+      "bytes": 1949,
+      "changed": false
+    },
+    {
+      "source": "source/render/controls.cpp",
+      "base_sha256": "dfe025778b1a79c1c361af78943caa6b659293d19f83e74c06eaef0ae56ba406",
+      "sha256": "8803b9c63024e48978a5fd546428dede9336592c9f70141781b2f4a25176cb21",
+      "bytes": 24838,
+      "changed": true
+    },
+    {
+      "source": "source/render/controls.h",
+      "base_sha256": "9e3b8ba5911f13a60ef6c6be44f70b757ff95cf45e803367d974367fc5bf59ef",
+      "sha256": "9e3b8ba5911f13a60ef6c6be44f70b757ff95cf45e803367d974367fc5bf59ef",
+      "bytes": 260,
+      "changed": false
+    },
+    {
+      "source": "source/render/form_requests.h",
+      "base_sha256": "caeef016b8fc59f9e97d6fd3a12fe9fd7a3a9eb6d3d73b6a24e069357b5750a1",
+      "sha256": "caeef016b8fc59f9e97d6fd3a12fe9fd7a3a9eb6d3d73b6a24e069357b5750a1",
+      "bytes": 1068,
+      "changed": false
+    },
+    {
+      "source": "source/render/host_mouse_warp.h",
+      "base_sha256": "399bf43a1d5efac08bba152fceaae7d1eaf496e8607bd1436e69c3c4083fdf27",
+      "sha256": "399bf43a1d5efac08bba152fceaae7d1eaf496e8607bd1436e69c3c4083fdf27",
+      "bytes": 1884,
+      "changed": false
+    },
+    {
+      "source": "source/render/input_transport.h",
+      "base_sha256": "0b40df23c3c6904bee40ad15ed4c2c9da0d3d63198bd70a9b681f06d50a11306",
+      "sha256": "0b40df23c3c6904bee40ad15ed4c2c9da0d3d63198bd70a9b681f06d50a11306",
+      "bytes": 765,
+      "changed": false
+    },
+    {
+      "source": "source/render/mouse_message_compat.h",
+      "base_sha256": "551a1fa0488a69a437ee871e48a868272c605540e72a8fd0a68a55f9d4746ce5",
+      "sha256": "551a1fa0488a69a437ee871e48a868272c605540e72a8fd0a68a55f9d4746ce5",
+      "bytes": 4392,
+      "changed": false
+    },
+    {
+      "source": "source/render/palcraft.cpp",
+      "base_sha256": "2017fbb7248e5304f5f1499ae86b98bf33594eea7e06008805310bfe6e8d08de",
+      "sha256": "2017fbb7248e5304f5f1499ae86b98bf33594eea7e06008805310bfe6e8d08de",
+      "bytes": 14665,
+      "changed": false
+    },
+    {
+      "source": "source/render/sdk/reshade.hpp",
+      "base_sha256": "cf3cd150920ea310b4b1e2e4f11ab8d7221a9fc18755f4891a026563311b524c",
+      "sha256": "cf3cd150920ea310b4b1e2e4f11ab8d7221a9fc18755f4891a026563311b524c",
+      "bytes": 19416,
+      "changed": false
+    },
+    {
+      "source": "source/render/sdk/reshade_api.hpp",
+      "base_sha256": "8d83ec8a620c48da7a20d975bd27b3345b24d3f0d5b78ae4c4fe633d61b804eb",
+      "sha256": "8d83ec8a620c48da7a20d975bd27b3345b24d3f0d5b78ae4c4fe633d61b804eb",
+      "bytes": 58030,
+      "changed": false
+    },
+    {
+      "source": "source/render/sdk/reshade_api_device.hpp",
+      "base_sha256": "a716c44b6fbb064dbbb0826687728f21aa71ed45e13564e4dc1cdf36da5bdfa0",
+      "sha256": "a716c44b6fbb064dbbb0826687728f21aa71ed45e13564e4dc1cdf36da5bdfa0",
+      "bytes": 87997,
+      "changed": false
+    },
+    {
+      "source": "source/render/sdk/reshade_api_format.hpp",
+      "base_sha256": "68caa17fef712043e810ab88770c15af009aa3c7693e5c115ddc324f2d0809a7",
+      "sha256": "68caa17fef712043e810ab88770c15af009aa3c7693e5c115ddc324f2d0809a7",
+      "bytes": 18134,
+      "changed": false
+    },
+    {
+      "source": "source/render/sdk/reshade_api_pipeline.hpp",
+      "base_sha256": "5bda8e07260c2c60f0fd18a78b11782aed8f69e5d24b5757874614caafdf416f",
+      "sha256": "5bda8e07260c2c60f0fd18a78b11782aed8f69e5d24b5757874614caafdf416f",
+      "bytes": 49493,
+      "changed": false
+    },
+    {
+      "source": "source/render/sdk/reshade_api_resource.hpp",
+      "base_sha256": "32cdafe6d783813f3ac72ad43e426638d8d0fef56bcb558fad218a14cfb75ee3",
+      "sha256": "32cdafe6d783813f3ac72ad43e426638d8d0fef56bcb558fad218a14cfb75ee3",
+      "bytes": 28761,
+      "changed": false
+    },
+    {
+      "source": "source/render/sdk/reshade_events.hpp",
+      "base_sha256": "2717f56e2bd89af6d708c9c316353d6581c5a41d4526629fadba51d13be57a89",
+      "sha256": "2717f56e2bd89af6d708c9c316353d6581c5a41d4526629fadba51d13be57a89",
+      "bytes": 124513,
+      "changed": false
+    },
+    {
+      "source": "source/render/sdk/reshade_overlay.hpp",
+      "base_sha256": "ed914b12fbc41ed038287b0163c0bc934772afcff2c22392044c6008adc5ae79",
+      "sha256": "ed914b12fbc41ed038287b0163c0bc934772afcff2c22392044c6008adc5ae79",
+      "bytes": 95106,
+      "changed": false
+    },
+    {
+      "source": "source/render/ws.cpp",
+      "base_sha256": "5498383e2ffc76798957a27b468be45371a8c3b37a3ecb017be3a1831902c2f7",
+      "sha256": "5498383e2ffc76798957a27b468be45371a8c3b37a3ecb017be3a1831902c2f7",
+      "bytes": 5279,
+      "changed": false
+    },
+    {
+      "source": "source/render/ws.h",
+      "base_sha256": "0082ca2024b3d25b10f9c7110592e6aad5e050d52ba435ae0be8e5a436b497e8",
+      "sha256": "0082ca2024b3d25b10f9c7110592e6aad5e050d52ba435ae0be8e5a436b497e8",
+      "bytes": 1156,
+      "changed": false
+    }
+  ]
+}

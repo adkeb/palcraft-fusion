@@ -1,0 +1,407 @@
+--- a/launcher/journal_lifecycle.py
++++ b/launcher/journal_lifecycle.py
+@@ -17,6 +17,8 @@
+ SAVED_CRASH_RECEIPT = 'saved-crash-off-receipt.json'
+ UNSAVED_CRASH_KIND = 'palcraft-owned-unsaved-crash-off-v1'
+ UNSAVED_CRASH_RECEIPT = 'unsaved-crash-off-receipt.json'
++INTERRUPTED_OFF_KIND = 'palcraft-owned-interrupted-off-v1'
++INTERRUPTED_OFF_RECEIPT = 'interrupted-off-receipt.json'
+ 
+ 
+ def enabled(profile):
+@@ -230,16 +232,20 @@
+             else Path(normal_stop_receipt) if not automatic else None)
+     saved_crash = False
+     unsaved_crash = False
++    interrupted_off = False
+     if automatic and scope:
+         previous = read_json(owned_path(root, '.palcraft/session.json'), {})
+         crash_path = _scope_path(root, scope['token'], SAVED_CRASH_RECEIPT)
+         unsaved_path = _scope_path(root, scope['token'], UNSAVED_CRASH_RECEIPT)
+-        if previous.get('phase') == 'failed' and unsaved_path.is_file():
++        interrupted_path = _scope_path(root, scope['token'], INTERRUPTED_OFF_RECEIPT)
++        if previous.get('phase') == 'failed' and interrupted_path.is_file():
++            path, interrupted_off = interrupted_path, True
++        elif previous.get('phase') == 'failed' and unsaved_path.is_file():
+             path, unsaved_crash = unsaved_path, True
+         elif previous.get('phase') == 'failed' and crash_path.is_file():
+             path, saved_crash = crash_path, True
+         elif previous.get('phase') == 'failed':
+-            fail('JOURNAL_CRASH_OFF_REQUIRED', '上一失败 boot 尚无真实 off 回执，先运行适用的 finalize-crash-off 或 finalize-saved-crash。')
++            fail('JOURNAL_CRASH_OFF_REQUIRED', '上一失败 boot 尚无真实 off 回执，先运行适用的 finalize-crash-off、finalize-saved-crash 或 finalize-interrupted-off。')
+     if automatic and scope and path is not None and not path.is_file():
+         # start calls this before allocating a new token and outside its lock.
+         # Reuse the original completed stop; never request a second shutdown.
+@@ -256,7 +262,7 @@
+         previous = read_json(owned_path(root, '.palcraft/session.json'), {})
+         if unsaved_crash:
+             scope = _unsaved_boot_scope(root, scope, get_state(root)['profile'])
+-        if (receipt.get('kind') != (UNSAVED_CRASH_KIND if unsaved_crash else SAVED_CRASH_KIND if saved_crash else 'palcraft-owned-normal-stop-v1')
++        if (receipt.get('kind') != (INTERRUPTED_OFF_KIND if interrupted_off else UNSAVED_CRASH_KIND if unsaved_crash else SAVED_CRASH_KIND if saved_crash else 'palcraft-owned-normal-stop-v1')
+                 or receipt.get('token') != scope.get('token') or previous.get('token') != scope.get('token')
+                 or receipt.get('root_id') != marker(root)['id'] or receipt.get('root') != str(root)
+                 or receipt.get('stream_identity') != file_identity(source)
+@@ -265,12 +271,13 @@
+                 or any(not v.get('actual_wait_completed') for v in receipt['actor_exits'].values())
+                 or any(any(receipt['actor_exits'][key].get(field) != actor.get(field)
+                            for field in ('pid', 'identity', 'role')) for key, actor in scope['actors'].items())
+-                or (not _unsaved_crash_receipt_matches(root, scope, previous, receipt) if unsaved_crash
++                or (not _interrupted_off_receipt_matches(root, scope, previous, receipt) if interrupted_off
++                     else not _unsaved_crash_receipt_matches(root, scope, previous, receipt) if unsaved_crash
+                      else not _saved_crash_receipt_matches(root, scope, previous, receipt) if saved_crash
+                     else not receipt.get('normal_title_Quit_and_native_exit0') or not _normal_late_receipt_matches(root, scope, receipt))
+                 or not receipt.get('Saved_and_WAL_stable_after_all_actors_off')):
+             fail('JOURNAL_STALE_RECEIPT', '停机见证不属于这一 boot、这一事件卷或真实等待结束的进程。')
+-        inventory = _crash_persistent_inventory if unsaved_crash else _persistent_inventory
++        inventory = _crash_persistent_inventory if unsaved_crash or interrupted_off else _persistent_inventory
+         if inventory(root) != receipt['persistent_stat_inventory']:
+             fail('JOURNAL_SAVE_CHANGED', '正常停机后 Saved/WAL 已更改，未使用旧见证。')
+     else:
+@@ -283,7 +290,7 @@
+                 or witness.get('stable') is not True or observed * 1e9 < source.stat().st_mtime_ns):
+             fail('JOURNAL_STALE_RECEIPT', '明确转交的原停机回执必须包含本卷之后的真实 save ID 和文件见证。')
+     result = rotate_events(root, path, dry_run=dry_run)
+-    if unsaved_crash:
++    if unsaved_crash or interrupted_off:
+         result.update(normal_save_completed=False, mutations_may_be_unpersisted=True,
+                       original_business_recovery=receipt['original_business_recovery'],
+                       events_archive_only_no_replay_or_exactly_once_persistence_claim=True)
+@@ -986,6 +993,14 @@
+ 
+ 
+ def _crash_off_facts(root):
++    return _unsaved_off_facts(root)
++
++
++def _interrupted_off_facts(root):
++    return _unsaved_off_facts(root, interrupted=True)
++
++
++def _unsaved_off_facts(root, interrupted=False):
+     """Original persisted Popen waits only; no signals, PID adoption or phase repair."""
+     from launcher.runtime import process_identity, _port_free
+     session = read_json(owned_path(root, '.palcraft/session.json'))
+@@ -993,20 +1008,40 @@
+     scope = read_json(_scope_path(root, token, 'scope.json'))
+     bootstrap_unsaved = 'native_scope' not in scope
+     pointer = read_json(owned_path(root, LIFECYCLE + '/current.json'))
+-    profile = get_state(root)['profile']; scope = _unsaved_boot_scope(root, scope, profile); native = scope.get('native_scope', {})
++    profile = get_state(root)['profile']
++    if not interrupted:
++        scope = _unsaved_boot_scope(root, scope, profile)
++    native = scope.get('native_scope', {})
+     owner = marker(root)
+-    if (not enabled(profile) or session.get('phase') != 'failed' or session.get('code') != 'CLIENT_EXIT'
++    scope_error = 'JOURNAL_INTERRUPTED_SCOPE' if interrupted else 'JOURNAL_CRASH_SCOPE'
++    if (not enabled(profile) or session.get('phase') != 'failed'
++            or session.get('code') != ('CONNECTION_LOST' if interrupted else 'CLIENT_EXIT')
+             or pointer.get('token') != token or scope.get('token') != token
+             or scope.get('root') != str(root) or scope.get('root_id') != owner['id']
+             or scope.get('active_events_path') != str(root / EVENTS)
+             or native.get('world_id') != profile['connection']['identity']['world_id']
+             or native.get('pal_uid') != profile['connection']['identity']['pal_uid']
+             or bool(scope.get('normal_title_observed'))):
+-        fail('JOURNAL_CRASH_SCOPE', '只接受本安装同一次未保存、未进入 Title 的真实 CLIENT_EXIT。')
++        fail(scope_error, '只接受本安装同一次未获保存/Title 见证的原失败 OFF。')
++    excluded = ('normal-save-file-witness.json', 'normal-stop-receipt.json', SAVED_CRASH_RECEIPT)
++    excluded += (UNSAVED_CRASH_RECEIPT,) if interrupted else ('save-request.json',)
+     if (any(_scope_path(root, token, name).exists() for name in
+-            ('save-request.json', 'normal-save-file-witness.json', 'normal-stop-receipt.json', SAVED_CRASH_RECEIPT))
++            excluded)
+             or scope.get('normal_save_completed') is True):
+         fail('JOURNAL_CRASH_SAVE', '已有原保存请求或见证，必须使用原 saved/normal 收尾入口。')
++    original_requests = {}
++    if interrupted:
++        stop = read_json(_scope_path(root, token, 'stop-request.json'), {})
++        save = read_json(_scope_path(root, token, 'save-request.json'), {})
++        request = save.get('request', {})
++        if (bootstrap_unsaved or session.get('launch_mode') != 'full' or session.get('promotion_state') != 'complete'
++                or session.get('started_unix') != scope.get('started_unix')
++                or stop.get('token') != token or stop.get('root_id') != owner['id'] or stop.get('force') is not False
++                or request.get('protocol') != 3 or not re.fullmatch(r'[a-f0-9-]{36}', request.get('id', ''))
++                or request.get('world_directory') != native.get('world_id') or request.get('pal_uid') != native.get('pal_uid')
++                or not scope['started_unix'] <= stop.get('requested_unix', 0) <= save.get('submitted_unix', 0) <= session.get('stopped_unix', 0)):
++            fail(scope_error, '需要已完整接入的本 boot 原正常 stop/save 请求；请求不是保存完成见证。')
++        original_requests = {'original_stop_request': stop, 'original_save_request': save}
+     permission = read_json(owned_path(root, '.palcraft/standalone/owned-loaded-save-permission.json'))
+     if not (bootstrap_unsaved and native.get('lua_enrollment_absent') is True):
+         binding = read_json(owned_path(root, DEV + '/bridge/exchange/escrow-client-process-binding.json'))
+@@ -1017,7 +1052,7 @@
+                 or native.get('process_epoch') != str(native['pid']) + ':' + filetime
+                 or permission.get('process_epoch') != native.get('process_epoch')
+                 or binding.get('world_directory') != native.get('world_id') or binding.get('pal_uid') != native.get('pal_uid')):
+-            fail('JOURNAL_CRASH_SCOPE', '原 PID/FILETIME/boot binding 与 loaded-save observation 不一致。')
++            fail(scope_error, '原 PID/FILETIME/boot binding 与 loaded-save observation 不一致。')
+     pending = read_json(_scope_path(root, token, 'incomplete-stop.json'))
+     exits = session.get('journal_lifecycle', {}).get('actor_exits', {})
+     actors = scope.get('actors', {})
+@@ -1050,6 +1085,18 @@
+     host = read_json(host_path)
+     client_code = clients[0]['exit_code'] if len(clients) == 1 else None
+     host_code = host.get('exit_code')
++    if interrupted:
++        servers = [value for value in exits.values() if value.get('role') == 'mc_server']
++        if (len(clients) != 1 or client_code != 0 or host_code != 0 or host.get('phase') != 'stopped'
++                or host.get('primary_pid') != native.get('pid') or host.get('primary_alive') is not False
++                or host.get('job_active_processes') != 0 or not servers
++                or any(value['exit_code'] != 0 or value.get('normal_stop_request') != 'owned_server_stdin_stop' for value in servers)):
++            fail('JOURNAL_INTERRUPTED_HOST', '需要原 client/native exit0、empty job 和原 MC stdin stop0；不等同正常保存退出。')
++        ports = {str(port): _port_free(port) for port in (25567, 25599, 25603)}
++        if not all(ports.values()):
++            fail('JOURNAL_WITNESS_PENDING', '原后端端口尚未全部释放。')
++        return {'session': session, 'scope': scope, 'profile': profile, 'exits': exits,
++                'host': host, 'ports': ports, **original_requests}
+     # CrossOver preserves the Windows NT error status; POSIX wait exposes its low byte.
+     wrapped_host_failure = (type(host_code) is int and 0 <= host_code <= 0xFFFFFFFF
+         and (host_code & 0xC0000000) == 0xC0000000
+@@ -1151,21 +1198,35 @@
+ 
+ 
+ def _unsaved_crash_receipt_matches(root, scope, session, receipt):
++    return _unsaved_off_receipt_matches(root, scope, session, receipt)
++
++
++def _interrupted_off_receipt_matches(root, scope, session, receipt):
++    return _unsaved_off_receipt_matches(root, scope, session, receipt, interrupted=True)
++
++
++def _unsaved_off_receipt_matches(root, scope, session, receipt, interrupted=False):
+     try:
+-        facts = _crash_off_facts(root)
++        facts = (_interrupted_off_facts if interrupted else _crash_off_facts)(root)
+         codec = receipt.get('existing_level_codec_observation', {})
+         if (receipt.get('schema') != 1 or receipt.get('root') != str(root)
+                 or receipt.get('root_id') != scope.get('root_id') or receipt.get('token') != session.get('token')
+                 or receipt.get('active_events_path') != str(root / EVENTS)
+                 or receipt.get('stream_identity') != (file_identity(root / EVENTS) if (root / EVENTS).exists() else None)
+-                or receipt.get('kind') != UNSAVED_CRASH_KIND or receipt.get('unsaved_crash_off_completed') is not True
++                or receipt.get('kind') != (INTERRUPTED_OFF_KIND if interrupted else UNSAVED_CRASH_KIND)
++                or receipt.get('interrupted_off_completed' if interrupted else 'unsaved_crash_off_completed') is not True
+                 or receipt.get('normal_save_completed') is not False or receipt.get('mutations_may_be_unpersisted') is not True
+                 or receipt.get('normal_title_Quit_and_native_exit0') is not False
+                 or receipt.get('normal_title_observed') is not False
+-                or receipt.get('original_session_phase') != 'failed' or receipt.get('original_session_code') != 'CLIENT_EXIT'
++                or receipt.get('original_session_phase') != 'failed'
++                or receipt.get('original_session_code') != ('CONNECTION_LOST' if interrupted else 'CLIENT_EXIT')
+                 or facts['session'].get('token') != session.get('token') or facts['scope'] != scope
+                 or receipt.get('actor_exits') != facts['exits'] or receipt.get('host_observation') != facts['host']
+-                or receipt.get('game_crash_report') != facts['crash'] or receipt.get('native_scope') != scope.get('native_scope')
++                or (not interrupted and receipt.get('game_crash_report') != facts['crash'])
++                or (interrupted and (receipt.get('original_stop_request') != facts['original_stop_request']
++                    or receipt.get('original_save_request') != facts['original_save_request']
++                    or receipt.get('save_request_present_but_completion_unverified') is not True))
++                or receipt.get('native_scope') != scope.get('native_scope')
+                 or receipt.get('report_absent', False) != facts.get('report_absent', False)
+                 or receipt.get('fault_unknown', False) != facts.get('fault_unknown', False)
+                 or receipt.get('normal_save_witness') not in (None, {}) or receipt.get('normal_save_id') is not None
+@@ -1195,24 +1256,40 @@
+ 
+ def finalize_crash_off(root, dry_run=False, quiet_seconds=2, codec_python=None):
+     """A distinct unsaved failed/off receipt; never Save/Title/stop or repair state."""
++    return _finalize_unsaved_off(root, dry_run, quiet_seconds, codec_python)
++
++
++def finalize_interrupted_off(root, dry_run=False, quiet_seconds=2, codec_python=None):
++    """Attest the original interrupted stop is OFF, with Save completion unverified."""
++    return _finalize_unsaved_off(root, dry_run, quiet_seconds, codec_python, interrupted=True)
++
++
++def _finalize_unsaved_off(root, dry_run=False, quiet_seconds=2, codec_python=None, interrupted=False):
+     import contextlib
+     from installer.core import operation_lock
+     root = Path(root).absolute()
+     with (contextlib.nullcontext() if dry_run else operation_lock(root)):
+-        facts = _crash_off_facts(root); scope, session = facts['scope'], facts['session']; token = session['token']
+-        existing = _scope_path(root, token, UNSAVED_CRASH_RECEIPT)
++        read_facts = _interrupted_off_facts if interrupted else _crash_off_facts
++        matches = _interrupted_off_receipt_matches if interrupted else _unsaved_crash_receipt_matches
++        key = 'interrupted_off_receipt' if interrupted else 'unsaved_crash_off_receipt'
++        facts = read_facts(root); scope, session = facts['scope'], facts['session']; token = session['token']
++        existing = _scope_path(root, token, INTERRUPTED_OFF_RECEIPT if interrupted else UNSAVED_CRASH_RECEIPT)
++        mode_facts = ({'original_stop_request': facts['original_stop_request'], 'original_save_request': facts['original_save_request'],
++                       'save_request_present_but_completion_unverified': True, 'interrupted_off_completed': True}
++                      if interrupted else {'game_crash_report': facts['crash'], 'unsaved_crash_off_completed': True,
++                          **({'report_absent': True, 'fault_unknown': True} if facts.get('report_absent') else {})})
+         if existing.is_file():
+             receipt = read_json(existing)
+-            if not _unsaved_crash_receipt_matches(root, scope, session, receipt):
+-                fail('JOURNAL_STALE_RECEIPT', '原 unsaved crash-off 回执与当前静止文件或失败事实不一致。')
+-            return {'ok': True, 'dry_run': dry_run, 'unsaved_crash_off_receipt': str(existing),
++            if not matches(root, scope, session, receipt):
++                fail('JOURNAL_STALE_RECEIPT', '原未获保存完成见证的 OFF 回执与当前静止文件或失败事实不一致。')
++            return {'ok': True, 'dry_run': dry_run, key: str(existing),
+                     'normal_save_completed': False, 'mutations_may_be_unpersisted': True,
+                     'original_business_recovery': receipt['original_business_recovery'], 'already_issued': True}
+         if dry_run:
+             return {'ok': True, 'dry_run': True, 'receipt_created': False, 'normal_save_completed': False,
+                     'mutations_may_be_unpersisted': True, 'actor_exits': facts['exits'],
+-                    'host_observation': facts['host'], 'game_crash_report': facts['crash'],
+-                    **({'report_absent': True, 'fault_unknown': True} if facts.get('report_absent') else {}),
++                    'host_observation': facts['host'],
++                    **({key: value for key, value in mode_facts.items() if key not in ('interrupted_off_completed', 'unsaved_crash_off_completed')}),
+                     'would_check_quiet_Saved_WAL_and_standard_codec_before_issuance': True}
+         source = owned_path(root, EVENTS); stream = file_identity(source) if source.exists() else None
+         before = _crash_persistent_inventory(root); time.sleep(quiet_seconds)
+@@ -1220,15 +1297,14 @@
+             fail('JOURNAL_SAVE_PENDING', '全部原 actor off 后 Saved/WAL 仍在变化。')
+         codec = _existing_level_codec(root, facts, codec_python)
+         hashes = {name: digest(root / name) for name in before}
+-        if (before != _crash_persistent_inventory(root) or _crash_off_facts(root) != facts
++        if (before != _crash_persistent_inventory(root) or read_facts(root) != facts
+                 or (file_identity(source) if source.exists() else None) != stream):
+             fail('JOURNAL_SAVE_PENDING', '解析/散列期间原保存、WAL、事件卷或退出事实发生变化。')
+         recovery = _crash_business_recovery_report(root, before, hashes)
+-        receipt = {'schema': 1, 'kind': UNSAVED_CRASH_KIND, 'root': str(root), 'root_id': scope['root_id'],
++        receipt = {'schema': 1, 'kind': INTERRUPTED_OFF_KIND if interrupted else UNSAVED_CRASH_KIND, 'root': str(root), 'root_id': scope['root_id'],
+             'token': token, 'native_scope': scope['native_scope'], 'active_events_path': str(source),
+             'stream_identity': stream, 'actor_exits': facts['exits'], 'host_observation': facts['host'],
+-            'game_crash_report': facts['crash'], 'port_checks': facts['ports'], 'unsaved_crash_off_completed': True,
+-            **({'report_absent': True, 'fault_unknown': True} if facts.get('report_absent') else {}),
++            'port_checks': facts['ports'], **mode_facts,
+             'original_session_phase': session['phase'], 'original_session_code': session['code'],
+             'normal_save_completed': False, 'mutations_may_be_unpersisted': True,
+             'normal_title_observed': False, 'normal_title_Quit_and_native_exit0': False,
+@@ -1240,6 +1316,6 @@
+             'SaveID_SID_UID_phase_generatedHashes_or_transaction_WAL_fabricated_or_rewritten': False,
+             'events_archive_only_no_replay_or_exactly_once_persistence_claim': True}
+         atomic_json(existing, receipt)
+-        return {'ok': True, 'unsaved_crash_off_receipt': str(existing), 'normal_save_completed': False,
++        return {'ok': True, key: str(existing), 'normal_save_completed': False,
+                 'mutations_may_be_unpersisted': True, 'original_business_recovery': recovery,
+                 'next_cold_boot_uses_original_archive_only_rotator': True}
+--- a/installer/standalone.py
++++ b/installer/standalone.py
+@@ -284,11 +284,14 @@
+     named_receipt = (receipt.get('root') == str(root) and receipt.get('root_id') == marker(root)['id'] and
+         receipt.get('normal_save_completed') is True and receipt.get('all_owned_producers_and_consumers_stopped') is True)
+     unsaved_named_receipt = False
+-    if receipt.get('kind') == 'palcraft-owned-unsaved-crash-off-v1':
+-        from launcher.journal_lifecycle import (LIFECYCLE, _scope_path, _unsaved_crash_receipt_matches)
++    if receipt.get('kind') in ('palcraft-owned-unsaved-crash-off-v1', 'palcraft-owned-interrupted-off-v1'):
++        from launcher.journal_lifecycle import (_scope_path, _unsaved_crash_receipt_matches,
++                                               _interrupted_off_receipt_matches, INTERRUPTED_OFF_KIND)
+         session = read_json(owned_path(root, '.palcraft/session.json'))
+         scope = read_json(_scope_path(root, session.get('token', ''), 'scope.json'))
+-        unsaved_named_receipt = (_unsaved_crash_receipt_matches(root, scope, session, receipt)
++        matches = (_interrupted_off_receipt_matches if receipt.get('kind') == INTERRUPTED_OFF_KIND
++                   else _unsaved_crash_receipt_matches)
++        unsaved_named_receipt = (matches(root, scope, session, receipt)
+             and receipt.get('normal_save_completed') is False and receipt.get('mutations_may_be_unpersisted') is True
+             and receipt.get('root') == str(root) and receipt.get('root_id') == marker(root)['id']
+             and all(receipt.get(key) is True for key in ('all_owned_producers_and_consumers_stopped',
+--- a/installer/core.py
++++ b/installer/core.py
+@@ -739,20 +739,23 @@
+     """Read the original complete off witness; never save, stop, rotate, or mint one."""
+     from launcher.journal_lifecycle import (EVENTS, LIFECYCLE, _check_previous_actors,
+         _persistent_inventory, file_identity, UNSAVED_CRASH_KIND, UNSAVED_CRASH_RECEIPT,
+-        _crash_persistent_inventory, _unsaved_crash_receipt_matches, _unsaved_boot_scope)
++        _crash_persistent_inventory, _unsaved_crash_receipt_matches, _unsaved_boot_scope,
++        INTERRUPTED_OFF_KIND, INTERRUPTED_OFF_RECEIPT, _interrupted_off_receipt_matches)
+     owner = marker(root)
+     session = read_json(owned_path(root, '.palcraft/session.json'))
+     pointer = read_json(owned_path(root, LIFECYCLE + '/current.json'))
+     token = session.get('token', '')
+     saved_crash = session.get('phase') == 'failed' and session.get('code') == 'CLIENT_EXIT'
+-    if ((session.get('phase') != 'stopped' and not saved_crash) or not re.fullmatch(r'[a-f0-9]{32}', token)
++    interrupted_off = session.get('phase') == 'failed' and session.get('code') == 'CONNECTION_LOST'
++    if ((session.get('phase') != 'stopped' and not saved_crash and not interrupted_off) or not re.fullmatch(r'[a-f0-9]{32}', token)
+             or pointer.get('token') != token):
+         fail('GENERATED_OWNER_STOP', '正常生成数据归属需要当前同 boot 的完整正常停机见证。')
+     prefix = LIFECYCLE + '/' + token + '/'
+     scope = read_json(owned_path(root, prefix + 'scope.json'))
+-    receipt_path = owned_path(root, prefix + ('saved-crash-off-receipt.json' if saved_crash else 'normal-stop-receipt.json'))
++    receipt_path = owned_path(root, prefix + (INTERRUPTED_OFF_RECEIPT if interrupted_off else 'saved-crash-off-receipt.json' if saved_crash else 'normal-stop-receipt.json'))
+     unsaved_path = owned_path(root, prefix + UNSAVED_CRASH_RECEIPT)
+     unsaved_crash = saved_crash and unsaved_path.is_file()
++    unverified_save = unsaved_crash or interrupted_off
+     if unsaved_crash:
+         receipt_path = unsaved_path
+     if not receipt_path.is_file():
+@@ -763,7 +766,9 @@
+         scope = _unsaved_boot_scope(root, scope, before['profile'])
+     native = scope.get('native_scope', {})
+     title = scope.get('normal_title_observed', {})
+-    if unsaved_crash:
++    if interrupted_off:
++        stop_truth = _interrupted_off_receipt_matches(root, scope, session, receipt)
++    elif unsaved_crash:
+         stop_truth = _unsaved_crash_receipt_matches(root, scope, session, receipt)
+     elif saved_crash:
+         from launcher.journal_lifecycle import _saved_crash_receipt_matches
+@@ -782,7 +787,7 @@
+     required = (('process_epoch', 'world_id', 'pal_uid') if pre_enrollment
+                 else ('server_session_id', 'process_epoch', 'world_id', 'pal_uid', 'save_boot_id'))
+     if (scope.get('root') != str(root) or scope.get('root_id') != owner['id'] or scope.get('token') != token
+-            or receipt.get('schema') != 1 or receipt.get('kind') != (UNSAVED_CRASH_KIND if unsaved_crash else 'palcraft-owned-saved-crash-off-v1' if saved_crash else 'palcraft-owned-normal-stop-v1')
++            or receipt.get('schema') != 1 or receipt.get('kind') != (INTERRUPTED_OFF_KIND if interrupted_off else UNSAVED_CRASH_KIND if unsaved_crash else 'palcraft-owned-saved-crash-off-v1' if saved_crash else 'palcraft-owned-normal-stop-v1')
+             or receipt.get('root') != str(root) or receipt.get('root_id') != owner['id'] or receipt.get('token') != token
+             or receipt.get('native_scope') != native or not stop_truth
+             or any(not isinstance(native.get(key), str) or not native[key] for key in required)
+@@ -798,15 +803,15 @@
+             or any(exits[name].get('actual_wait_completed') is not True
+                    or any(exits[name].get(key) != actor.get(key) for key in ('pid', 'identity', 'role'))
+                    for name, actor in actors.items())
+-            or any(receipt.get(key) is not True for key in ((() if unsaved_crash else ('normal_save_completed',)) + (
++            or any(receipt.get(key) is not True for key in ((() if unverified_save else ('normal_save_completed',)) + (
+                    'all_owned_producers_and_consumers_stopped', 'all_this_stream_producers_and_consumers_off_before_rotation',
+                    'Saved_and_WAL_stable_after_all_actors_off')))
+-            or (not unsaved_crash and (witness.get('native_scope') != native or witness.get('after_submission') is not True
++            or (not unverified_save and (witness.get('native_scope') != native or witness.get('after_submission') is not True
+                 or witness.get('stable') is not True or not witness.get('normal_save_id')))
+-            or (unsaved_crash and (receipt.get('normal_save_completed') is not False
++            or (unverified_save and (receipt.get('normal_save_completed') is not False
+                 or receipt.get('mutations_may_be_unpersisted') is not True))):
+         fail('GENERATED_OWNER_SCOPE', '完整正常停机见证、当前进程世界身份或事件卷不一致，未采纳生成数据。')
+-    inventory = _crash_persistent_inventory if unsaved_crash else _persistent_inventory
++    inventory = _crash_persistent_inventory if unverified_save else _persistent_inventory
+     if inventory(root) != receipt.get('persistent_stat_inventory'):
+         fail('GENERATED_OWNER_SAVE', '正常停机后 Saved/WAL 已更改，未采纳旧见证。')
+     _check_previous_actors(root, scope)
+@@ -863,13 +868,14 @@
+             # Keep the actual current SID/process epoch, never an old release's identity placeholder.
+             extra_files[target] = raw
+         adopted[target] = hashlib.sha256(raw).hexdigest()
+-    receipt_key = ('unsaved_crash_off_receipt_sha256' if receipt.get('kind') == 'palcraft-owned-unsaved-crash-off-v1'
++    receipt_key = ('interrupted_off_receipt_sha256' if receipt.get('kind') == 'palcraft-owned-interrupted-off-v1'
++                   else 'unsaved_crash_off_receipt_sha256' if receipt.get('kind') == 'palcraft-owned-unsaved-crash-off-v1'
+                    else 'saved_crash_off_receipt_sha256' if receipt.get('kind') == 'palcraft-owned-saved-crash-off-v1'
+                    else 'normal_stop_receipt_sha256')
+     return adopted, {receipt_key: receipt_sha, 'targets': sorted(adopted),
+         **({'normal_save_completed': False, 'mutations_may_be_unpersisted': True,
+             'original_business_recovery': receipt['original_business_recovery']}
+-           if receipt.get('kind') == 'palcraft-owned-unsaved-crash-off-v1' else {})}
++           if receipt.get('kind') in ('palcraft-owned-unsaved-crash-off-v1', 'palcraft-owned-interrupted-off-v1') else {})}
+ 
+ 
+ def _apply(root, release, state_after, extra_files=None, fault=None, configuration_only=False):
+--- a/installer/cli.py
++++ b/installer/cli.py
+@@ -93,7 +93,7 @@
+     parser = argparse.ArgumentParser(description='PalCraft 玩家安装、个人客户端启动和排错工具。')
+     commands = parser.add_subparsers(dest='command', required=True)
+     for name in ('install', 'configure', 'update', 'rollback', 'uninstall', 'bottle-create', 'form',
+-                 'resources', 'credential-import', 'performance', 'doctor', 'start', 'promote', 'stop', 'finalize-stop', 'finalize-saved-crash', 'finalize-crash-off', 'status', 'recover', 'recover-session', 'diagnostics', '_session', '_worker', '_proxy'):
++                 'resources', 'credential-import', 'performance', 'doctor', 'start', 'promote', 'stop', 'finalize-stop', 'finalize-saved-crash', 'finalize-crash-off', 'finalize-interrupted-off', 'status', 'recover', 'recover-session', 'diagnostics', '_session', '_worker', '_proxy'):
+         sub = commands.add_parser(name)
+         sub.add_argument('--root', required=True, help='自己选择的独立安装目录')
+         if name not in ('status', 'diagnostics', '_session', '_worker', '_proxy', 'doctor'):
+@@ -132,7 +132,7 @@
+                              help='仅以 bootstrap 阶段启动本地单机 Host/Game，观察真实 UID/authority；MC/HUD/AI 和动作授权仍待完整启动')
+             sub.add_argument('--normal-stop-receipt', help='首次迁移显式使用本卷的原完整正常停机回执；后续自动读取本 boot 见证')
+             sub.add_argument('--sync-receipt', help='已有单机 bootstrap 接入完整服务时转交原保存同步回执')
+-        if name in ('finalize-stop', 'finalize-crash-off'):
++        if name in ('finalize-stop', 'finalize-crash-off', 'finalize-interrupted-off'):
+             sub.add_argument('--codec-python', help='现有标准只读保存 codec 的 Python 可执行文件；默认使用当前解释器')
+         if name == 'stop':
+             sub.add_argument('--force', action='store_true', help='仅强制结束本次个人客户端；可能丢失未保存进度')
+@@ -185,6 +185,9 @@
+         elif command == 'finalize-crash-off':
+             from launcher.journal_lifecycle import finalize_crash_off
+             result = finalize_crash_off(root, dry, codec_python=args.codec_python)
++        elif command == 'finalize-interrupted-off':
++            from launcher.journal_lifecycle import finalize_interrupted_off
++            result = finalize_interrupted_off(root, dry, codec_python=args.codec_python)
+         elif command == 'rollback':
+             result = rollback(root, dry)
+         elif command == 'uninstall':
