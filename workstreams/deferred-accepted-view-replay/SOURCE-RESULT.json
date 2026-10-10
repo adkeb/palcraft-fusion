@@ -1,0 +1,9 @@
+{
+  "source_sha256": "c1426dc918dddf85f658bce37e06c56e233979ddf3333423e7fca4e7e3040730",
+  "patch_sha256": "ce0d8a895e42b886f3d83d09de9f100bfd37642a04bdc85b905bac8873f45368",
+  "source_approved": true,
+  "syntax_exit_code": 0,
+  "single_offline_intake_case_exit_code": 0,
+  "runtime_accepted": false,
+  "verification_scope": "Real accepted view4 row/real binding used for original queue ingress only; no native actor/readiness/finalACK"
+}

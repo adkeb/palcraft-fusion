@@ -17,7 +17,9 @@
 
 [静态隐藏面提前过滤](../workstreams/static-face-early-culling) 已完成最小 Lua 补丁和一次真实数据离线比较：单块的完整 tile 贡献输出一致，构造面数减少 85.03%。与 [自有全屏窗口焦点识别](../workstreams/owned-fullscreen-focus) 一起正常安装为候选 67，原存档、角色和完整接入通过。资源入口再次真实点击后仍超时回滚，优化尚未解决资源进入；一次诊断执行时已晚于期限约 59 秒，不能当作准备阶段证据。下一次将由后台在新请求后约 90 秒自动调用一次原只读 RPC，先完成或回滚则跳过。
 
-候选 67 的真实全屏显示还发现 HUD 被游戏遮挡；原状态的 visible/focused/帧新鲜记录保留，没有用它们代替视觉通过。同一进程切到正常窗口模式后，完整工作台菜单和资源按钮恢复。[自有全屏 HUD 层级修补](../workstreams/owned-fullscreen-HUD-level) 已完成一次 Swift 编译，待合并更新与实机；[聊天操作指引布局](../workstreams/chat-guidance-layout) 将原提示移到顶部，保留指引和输入规则，正在沿原完整 MC 源构建。当前继续窗口模式的主要资源流程。
+候选 67 的真实全屏显示还发现 HUD 被游戏遮挡；原状态的 visible/focused/帧新鲜记录保留，没有用它们代替视觉通过。同一进程切到正常窗口模式后，完整工作台菜单和资源按钮恢复。[自有全屏 HUD 层级修补](../workstreams/owned-fullscreen-HUD-level) 已完成一次 Swift 编译，待合并更新与实机；[聊天操作指引布局](../workstreams/chat-guidance-layout) 将原提示移到顶部，106 个生产源一次编译生成 178 个新 class，仅一个反馈 class 变化，旧项目 class 复用为零。
+
+回滚重连之后又出现不同的界面停帧：原 MC 等待 home view4 的 ACK，已接收的事件未进入 server travel；原合法 pose/export 门停止发布，HUD 的旧帧过期。夜间设置晚于停帧约 850 秒，不能将停帧归因于降帧。后续后台 watcher 因没有新的资源请求正常超时退出，没有发诊断 RPC，也没有第二次传送。[已接收世界视图补处理](../workstreams/deferred-accepted-view-replay) 已完成最小源修和单次原队列入口案例。候选 67 已再次正常保存、返回标题、退出与全组件实际等待完成，三项修补正在合入候选 70，随后继续真实界面和资源出入。
 
 候选 62 已正常安装 [同帧对象名称复用](../workstreams/frame-name-reuse) 和 [状态解析与重复上下文检查优化](../workstreams/bootstrap-read-performance)。原身份、世界、权限及对象有效性检查保留，没有更改扫描频率；帧率收益尚未完成实际对比。
 

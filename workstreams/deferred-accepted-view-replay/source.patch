@@ -1,0 +1,29 @@
+--- a/server/features.lua
++++ b/server/features.lua
+@@ -17,10 +17,15 @@
+  end
+  local function seed_current_views(worker,c)
+   if c and c.current_player_view_rows then
++   worker._seeded_current_views=worker._seeded_current_views or{}
+    for player,row in pairs(c.current_player_view_rows())do
+-    if api.resolve(player)and c.world and row.session==c.world.session then
++    local key=row.session..':'..row.seq
++    if c.world and row.session==c.world.session
++     and(row.session~=worker.world_session or row.seq>worker.last_seq)
++     and worker._seeded_current_views[player]~=key and api.resolve(player)then
+      local ok,why=worker:observe_world(row)
+      assert(ok==true,'Current accepted player-view replay rejected: '..tostring(why))
++     worker._seeded_current_views[player]=key -- Queued once; original executor still resolves/validates it.
+     end
+    end
+   end
+@@ -189,6 +194,9 @@
+    seed_current_views(worker,c)
+    return worker
+   end,tick=function(worker,ms)
++   -- A world observer can attach before the refreshed session/controller is
++   -- resolvable. Retry its actual accepted view after that gate becomes ready.
++   seed_current_views(worker,api.companion)
+    if o.travel_input then
+     o.travel_input.poll(function(row)
+      local b=resolve(row.player)
