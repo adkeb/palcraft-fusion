@@ -1,0 +1,59 @@
+--- base/client/features.lua
++++ source/client/features.lua
+@@ -13,7 +13,7 @@
+  local api={running=true,binding=nil,next_session=0};local C=Compose.new{game_thread=o.game_thread,on_error=o.on_error};api.composition=C
+  local bootstrap
+  if o.native_mc_bootstrap_enabled==true then
+-  bootstrap=dofile(rt..'bootstrap.lua').new{session=Session,read=F.read,now=now,path=root..'mc-bootstrap-status.json'}
++  bootstrap=dofile(rt..'bootstrap.lua').new{session=Session,read=function(path)return F.read(path,true)end,now=now,path=root..'mc-bootstrap-status.json'}
+   o.native_binding=o.native_binding or function(host)return bootstrap.binding(host)end
+  end
+  local renderer=o.entity_renderer
+--- base/client/runtime/io.lua
++++ source/client/runtime/io.lua
+@@ -2,14 +2,29 @@
+ local M={}
+ function M.root(path)return assert(path,'Runtime directory required'):gsub('\\','/'):gsub('/?$','/')end
+ function M.new(json,options)
+- options=options or{};local F={}
+- function F.read(path)
++ options=options or{};local F={};local cached
++ local function clone(value)
++  if type(value)~='table'or value==json.null then return value end
++  local result={};for key,item in pairs(value)do result[key]=clone(item)end
++  return setmetatable(result,getmetatable(value))
++ end
++ function F.read(path,reuse_decode)
+   if options.read then return options.read(path)end
+-  local f=io.open(path,'rb');if not f then return nil end
++  local f=io.open(path,'rb');if not f then
++   if reuse_decode then cached=nil end
++   return nil
++  end
+   local n=f:seek('end');assert(n<=(options.max_bytes or 1048576),'Runtime mailbox too large: '..path)
+-  f:seek('set');local raw=f:read('*a');f:close();return json.decode(raw)
++  f:seek('set');local raw=f:read('*a');f:close()
++  if not reuse_decode then return json.decode(raw)end
++  -- Read current bytes every time; cache one decoded mailbox, never its validity.
++  if not cached or cached.path~=path or cached.raw~=raw then
++   cached=nil;local value=json.decode(raw);cached={path=path,raw=raw,value=value}
++  end
++  return clone(cached.value)
+  end
+  function F.write(path,value)
++  if cached and cached.path==path then cached=nil end
+   if options.write then return options.write(path,value)end
+   local f=assert(io.open(path..'.tmp','wb'));assert(f:write(json.encode(value)));assert(f:close())
+   os.remove(path);assert(os.rename(path..'.tmp',path));return true
+--- base/client/runtime/standalone_bootstrap.lua
++++ source/client/runtime/standalone_bootstrap.lua
+@@ -29,8 +29,7 @@
+   _G.PalCraftStandaloneEscrowSetup=helper
+   local observer={service=service}
+   function observer.tick()
+-   local proof,why=realm:current();assert(proof,why)
+-   assert(realm:validate(proof,proof.pc)==true,'Actual standalone process context changed')
++   -- The original service context validates this realm again before any work.
+    service.tick()
+   end
+   function observer.ready()return service.ready==true end

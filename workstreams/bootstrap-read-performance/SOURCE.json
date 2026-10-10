@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "status": "source_reviewed_not_installed",
+  "scope": [
+    "Only bootstrap reader opts into byte-identical decoded-value reuse; reads latest file bytes each call and returns independent codec-shaped copy",
+    "Other readers/custom adapters unchanged; all current lease/expiry/UID/world checks remain",
+    "Observer delegates to original service.tick which includes the same realm current/validate before work"
+  ],
+  "files": [
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/features.lua",
+      "baseline_sha256": "a769a3e6d52566bcdf814d1ac6ba71709446b276dfdecb24f345647216472e90",
+      "source_sha256": "7597b89c8f725925287729755a010ccd8a7f2419429e687ddac277ba60073d21"
+    },
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/io.lua",
+      "baseline_sha256": "2656a2c0334c4545247b50f0c81c85e125362d30dd60edfa9c81d025a0f85b69",
+      "source_sha256": "3670b1554bad551e47cfe48ddd25e55175c5b14c1379c5163fc18592e88f3c85"
+    },
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/standalone_bootstrap.lua",
+      "baseline_sha256": "ab74b353839d3297f8b9feb3305361a91516c2f1f4222506e4a59033c197322e",
+      "source_sha256": "066d1357ef4a1f17025da2b636145f74e37a490e69aea84f6854702282e6c6ef"
+    }
+  ],
+  "source_patch_sha256": "b758ef093c2f16d4c7cae6b6182b8138f3b6f4c4b29973dc3feb41135db71a5c",
+  "lua_syntax_passed": true,
+  "runtime_performance_verified": false,
+  "SDK_binary_unchanged": true,
+  "normal42_scope_preserved": true,
+  "no_cross_frame_authority_or_ready_cache": true
+}

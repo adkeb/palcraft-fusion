@@ -1,0 +1,118 @@
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/main.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/main.lua
+@@ -544,8 +544,9 @@
+  stats.scans.widgets=stats.scans.widgets+1
+  local all=FindAllOf('UserWidget')or{}
+  for _,w in ipairs(all)do
+-  if discovered(w)then
+-   local id=w:GetAddress();local n=w:GetFullName()
++  local n=live(w)and w:GetFullName()
++  if n and not n:find('Default__',1,true)then
++   local id=w:GetAddress()
+    if not dismissed_notices[id]and n:find('/Engine/Transient',1,true)and(n:match('^WBP_ModCautionDialog_ExternalCrash_C ')or n:match('^WBP_ModCautionDialog_C '))then
+     dismissed_notices[id]=w
+     w['BndEvt__WBP_ModDisclaimerDialog_WBP_CommonButton_K2Node_ComponentBoundEvent_1_OnClicked__DelegateSignature'](w)
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/local_realm.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/local_realm.lua
+@@ -1,10 +1,7 @@
+ -- One actual standalone authority context. No transport, credential or synthetic ready state.
+ local M={version=1}
+ local ZERO='00000000-0000-0000-0000-000000000000'
+-local function live(o)return o and o:IsValid()and not o:GetFullName():find('Default__',1,true)end
+ local function text(v)return type(v)=='string'and v or v:ToString()end
+-local function address(o)assert(live(o),'Live native object required');return o:GetAddress()end
+-local function same(a,b)return live(a)and live(b)and a:GetAddress()==b:GetAddress()end
+ local function root(p)
+  assert(type(p)=='string'and#p>0,'Actual owned world save root required')
+  p=p:gsub('\\','/'):gsub('/+$','')
+@@ -23,6 +20,16 @@
+  assert(utility and utility:IsValid()and guidlib and guidlib:IsValid()and system and system:IsValid()and gameplay and gameplay:IsValid(),'Actual native utility libraries required')
+  local api={generation=0,last_error=nil};local current,key;local traced={}
+  local in_frame,frame_proof,frame_error=false,nil,nil
++ local frame_names
++ local function object_name(object)
++  if not frame_names then return object:GetFullName()end
++  local id=object:GetAddress();local name=frame_names[id]
++  if not name then name=object:GetFullName();frame_names[id]=name end
++  return name
++ end
++ local function live(object)return object and object:IsValid()and not object_name(object):find('Default__',1,true)end
++ local function address(object)assert(live(object),'Live native object required');return object:GetAddress()end
++ local function same(a,b)return live(a)and live(b)and a:GetAddress()==b:GetAddress()end
+  local function trace(world,step)
+   local k=tostring(world:GetAddress())..':'..step
+   if not traced[k]then traced[k]=true;print('[PalCraft Standalone] native gate '..step..'\n')end
+@@ -54,12 +61,12 @@
+   assert(type(thread)=='function'and thread()==true,'Standalone context requires game thread')
+   local pc
+   for _,candidate in ipairs(objects('PalPlayerController'))do
+-   if candidate:IsLocalController()==true and live(candidate.Player)and candidate.Player:GetFullName():match('^PalLocalPlayer ')then
++   if candidate:IsLocalController()==true and live(candidate.Player)and object_name(candidate.Player):match('^PalLocalPlayer ')then
+     assert(not pc,'Multiple actual local Pal controllers');pc=candidate
+    end
+   end
+   assert(pc and pc:HasAuthority()==true,'Possessed standalone authority controller required')
+-  local world=pc:GetWorld();assert(live(world)and world:GetFullName():find('MainWorld',1,true),'Actual MainWorld required')
++  local world=pc:GetWorld();assert(live(world)and object_name(world):find('MainWorld',1,true),'Actual MainWorld required')
+   local controllers=objects('PalPlayerController')
+   for _,candidate in ipairs(controllers)do
+    if not same(candidate,pc)and same(candidate:GetWorld(),world)and live(candidate.NetConnection)then
+@@ -128,8 +135,8 @@
+   assert(type(thread)=='function'and thread()==true,'Standalone context requires game thread')
+   local pc,pawn,world,gs=p.pc,p.pawn,p.world,p.game_state
+   assert(live(pc)and pc:IsLocalController()==true and pc:HasAuthority()==true
+-   and live(pc.Player)and pc.Player:GetFullName():match('^PalLocalPlayer '),'Local authority controller changed')
+-  assert(live(world)and world:GetFullName():find('MainWorld',1,true)and same(pc:GetWorld(),world),'MainWorld changed')
++   and live(pc.Player)and object_name(pc.Player):match('^PalLocalPlayer '),'Local authority controller changed')
++  assert(live(world)and object_name(world):find('MainWorld',1,true)and same(pc:GetWorld(),world),'MainWorld changed')
+   assert(same(pc.Pawn,pawn)and live(pawn)and pawn:HasAuthority()==true and pawn:IsInitialized()==true
+    and same(pawn:GetWorld(),world)and same(pawn:GetController(),pc)
+    and same(pc:GetDefaultPlayerCharacter(),pawn),'Possession changed')
+@@ -200,7 +207,7 @@
+   else observed.controllers=objects('PalPlayerController')end
+   local local_pc
+   for _,candidate in ipairs(observed.controllers)do
+-   if candidate:IsLocalController()==true and live(candidate.Player)and candidate.Player:GetFullName():match('^PalLocalPlayer ')then
++   if candidate:IsLocalController()==true and live(candidate.Player)and object_name(candidate.Player):match('^PalLocalPlayer ')then
+     assert(not local_pc,'Multiple actual local Pal controllers');local_pc=candidate
+    end
+   end
+@@ -210,16 +217,16 @@
+  end
+  function api:begin_frame()
+   assert(type(thread)=='function'and thread()==true and not in_frame,'One original game-thread frame required')
+-  in_frame=true;frame_proof=nil;frame_error=nil
+- end
+- function api:end_frame()in_frame=false;frame_proof=nil;frame_error=nil end
++  in_frame=true;frame_proof=nil;frame_error=nil;frame_names={}
++ end
++ function api:end_frame()in_frame=false;frame_proof=nil;frame_error=nil;frame_names=nil end
+  function api:current()
+   if in_frame and frame_error then return nil,frame_error end
+   local rediscover=false
+   if in_frame and frame_proof then
+    local ok=pcall(still_current,frame_proof)
+    if ok then return frame_proof end
+-   frame_proof=nil;rediscover=true
++   frame_proof=nil;frame_names={};rediscover=true
+   end
+   local ok,observed,observed_key
+   if in_frame and current and not rediscover then
+@@ -228,7 +235,7 @@
+     -- The original process/loaded-save/root verifier is never cached across
+     -- frames. A permission failure rejects this frame, with no cached fallback.
+     ok,observed,observed_key=pcall(verify_owned,context)
+-   else ok,observed,observed_key=pcall(sample)end
++   else frame_names={};ok,observed,observed_key=pcall(sample)end
+   else ok,observed,observed_key=pcall(sample)end
+   if not ok then
+    local why=tostring(observed)
+@@ -259,7 +266,7 @@
+   local good,why=self:validate(proof);if not good then return false,why end
+   return live(object)and same(object:GetWorld(),proof.world),'Object belongs to another actual world'
+  end
+- function api:invalidate(reason)current=nil;key=nil;frame_proof=nil;frame_error=nil;self.last_error=reason or'standalone_context_retired'end
++ function api:invalidate(reason)current=nil;key=nil;frame_proof=nil;frame_error=nil;frame_names=in_frame and{}or nil;self.last_error=reason or'standalone_context_retired'end
+  function api:status()
+   local p,why=self:current()
+   if not p then return{authority=false,mode='standalone',reason=why,game_ready=false}end

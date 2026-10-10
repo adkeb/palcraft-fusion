@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "status": "source_reviewed_syntax_passed_not_installed",
+  "scope": [
+    "Reuse native object names only within existing callback frame",
+    "Discard memo on original frame end, rediscovery and invalidate",
+    "Read widget names once; original auth checks and scan frequencies unchanged"
+  ],
+  "files": [
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/main.lua",
+      "baseline_sha256": "5fd1ff3920f624af98b63c8732b4426a77c395e040d3a6883ea2cf7e95a57ebd",
+      "source_sha256": "f239a8931a3d5cc791d8cf9bc7eb85b1a314d6adad0988cc8218feffaf0b30db"
+    },
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/local_realm.lua",
+      "baseline_sha256": "e1a30e407d32e6dca75826a080facaa1dac113398d339847194f29f037e7b3e2",
+      "source_sha256": "2e35238d174775f30d0592da01097ae2f3b9f977955d61f9f283480c0f1aea4b"
+    }
+  ],
+  "source_patch_sha256": "bcd12a41fa352c1ae7447ae042725d5cf32566417f4dee8afaae4e88b18f2159",
+  "lua_syntax_passed": true,
+  "runtime_performance_verified": false,
+  "SDK_binary_unchanged": true,
+  "normal42_scope_preserved": true
+}
