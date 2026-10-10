@@ -4,7 +4,7 @@
 
 ## Minecraft 模块
 
-当前 MC 10.12 完整生产源以 [资源世界模块](../workstreams/survival-resource-realm) 为基线，随后合入普通聊天与 [断线窗口线程修复](../workstreams/mc-disconnect-window-thread)。本次实际编译全部 106 个生产 Java 源，生成 178 个项目 class，未复用旧项目字节码。最新 JAR 哈希与源码变化摘要见各模块 `SOURCE.json`。下面的 10.10 及更早入口属于历史构建。
+当前 MC 10.12 完整生产源以 [资源世界模块](../workstreams/survival-resource-realm) 为基线，随后合入普通聊天与 [断线窗口线程修复](../workstreams/mc-disconnect-window-thread)。本次实际编译全部 106 个生产 Java 源，生成 178 个项目 class，未复用旧项目字节码。当前瞄准和模式保持版本的全部 106 个生产源、源码归档与实际构建哈希见 [世界切换修补的完整源码](../workstreams/native-view-mode-and-region-reuse)。其他阶段的变化摘要见各模块 `SOURCE.json`。下面的 10.10 及更早入口属于历史构建。
 
 当前 10.10 提供 [完整生产源的一次构建入口](../workstreams/current-mc10-10-source-build/README.md)。它直接编译全部 100 个生产 Java 源，两个历史 debug profile 各生成 168 个新 class，选用 168 个并按原元数据组成 173 条目的 JAR；本机实际输出 SHA-256 与现用 10.10 一致，旧项目 class 复用为 0。入口不接受旧项目 JAR 或预编译输出，合法 JDK、Minecraft/Fabric 和 WebSocket 依赖仍由用户提供。下面的 10.6–10.7 入口保留用于历史重建。
 
