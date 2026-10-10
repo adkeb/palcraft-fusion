@@ -1,0 +1,63 @@
+--- a/launcher/crossover_menu_helper.py
++++ b/launcher/crossover_menu_helper.py
+@@ -91,6 +91,8 @@
+ MOUSE_COMPAT_ENV = 'PALCRAFT_MAC_MOUSE_MESSAGES'
+ MOUSE_COMPAT_VALUE = 'relative-host-warp-v1'
+ MOUSE_OWNER_ENV = 'PALCRAFT_MOUSE_OWNER_TOKEN'
++RESOURCE_TIMING_ENV = 'PALCRAFT_RESOURCE_TIMING'
++RESOURCE_TIMING_VALUE = 'aggregate'
+ 
+ 
+ def resolve_trace_mode(environment):
+@@ -111,10 +113,30 @@
+     return mode
+ 
+ 
+-def plan(root, profile, original_command, host_target, trace_mode=None, sdk_trace_mode=None):
++def resolve_resource_timing_mode(environment):
++    modes = {environment.get(RESOURCE_TIMING_ENV)}
++    try:
++        inherited = shlex.split(environment.get('CX_ENV', ''))
++    except ValueError as exc:
++        raise MenuError('The inherited CX_ENV cannot be parsed') from exc
++    for field in inherited:
++        key, separator, value = field.partition('=')
++        if key == RESOURCE_TIMING_ENV:
++            if not separator:
++                raise MenuError('PALCRAFT_RESOURCE_TIMING requires an assignment')
++            modes.add(value)
++    modes.difference_update((None, ''))
++    if modes - {RESOURCE_TIMING_VALUE}:
++        raise MenuError('PALCRAFT_RESOURCE_TIMING must be empty or aggregate')
++    return RESOURCE_TIMING_VALUE if modes else None
++
++
++def plan(root, profile, original_command, host_target, trace_mode=None, sdk_trace_mode=None,
++         resource_timing_mode=None):
+     """Pure source plan. No processes, registrations, or file mutations."""
+     trace_mode = resolve_trace_mode({TRACE_ENV: trace_mode})
+     sdk_trace_mode = resolve_sdk_trace_mode({SDK_TRACE_ENV: sdk_trace_mode})
++    resource_timing_mode = resolve_resource_timing_mode({RESOURCE_TIMING_ENV: resource_timing_mode})
+     root = Path(root).absolute()
+     if root.is_symlink() or root.resolve() != root:
+         raise MenuError('Player root must be the original physical owned root')
+@@ -163,6 +185,8 @@
+         '--wait-children', '--start', link_windows]
+     if sdk_trace_mode is not None:
+         menu_arguments[menu_arguments.index('--env') + 1] += ' ' + SDK_TRACE_ENV + '=' + sdk_trace_mode
++    if resource_timing_mode is not None:
++        menu_arguments[menu_arguments.index('--env') + 1] += ' ' + RESOURCE_TIMING_ENV + '=' + resource_timing_mode
+     trace_log = root / '.palcraft/logs' / ('client-' + (trace_mode or 'loader') + '-' + token + '.log')
+     if trace_mode is not None:
+         menu_arguments[menu_arguments.index('--debugmsg') + 1] = TRACE_DEBUGMSG if trace_mode == 'loader' else SEH_DEBUGMSG
+@@ -480,7 +504,9 @@
+     original = args.original[1:] if args.original[:1] == ['--'] else args.original
+     trace_mode = resolve_trace_mode(os.environ)
+     sdk_trace_mode = resolve_sdk_trace_mode(os.environ)
+-    spec = plan(root, profile, original, hosts[0]['target'], trace_mode=trace_mode, sdk_trace_mode=sdk_trace_mode)
++    resource_timing_mode = resolve_resource_timing_mode(os.environ)
++    spec = plan(root, profile, original, hosts[0]['target'], trace_mode=trace_mode, sdk_trace_mode=sdk_trace_mode,
++                resource_timing_mode=resource_timing_mode)
+     writers = [entry for entry in state['manifest']['files'] if entry.get('role') == 'crossover_shelllink_writer']
+     if len(writers) != 1 or writers[0].get('sha256') != WRITER_SHA256:
+         raise MenuError('The release has no unique exact native ShellLink writer role')
