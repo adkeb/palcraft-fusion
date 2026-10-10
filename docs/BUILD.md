@@ -1,8 +1,10 @@
 # 构建与资源生成
 
-仓库保留基础快照与后续源码增量。根目录下的某个旧组件不能单独代表当前整合候选；构建前先看 [当前状态](STATUS.md) 及所选 `workstreams` 的适用基线。候选 32 已在本机运行，全部当前构件的一次统一源码重建与另一用户的新环境验证仍待完成。
+仓库保留基础快照与后续源码增量。根目录下的某个旧组件不能单独代表当前整合候选；构建前先看 [当前状态](STATUS.md) 及所选 `workstreams` 的适用基线。当前测试安装是候选 65，全部当前构件的一次统一源码重建与另一用户的新环境验证仍待完成。
 
 ## Minecraft 模块
+
+当前 MC 10.12 完整生产源以 [资源世界模块](../workstreams/survival-resource-realm) 为基线，随后合入普通聊天与 [断线窗口线程修复](../workstreams/mc-disconnect-window-thread)。本次实际编译全部 106 个生产 Java 源，生成 178 个项目 class，未复用旧项目字节码。最新 JAR 哈希与源码变化摘要见各模块 `SOURCE.json`。下面的 10.10 及更早入口属于历史构建。
 
 当前 10.10 提供 [完整生产源的一次构建入口](../workstreams/current-mc10-10-source-build/README.md)。它直接编译全部 100 个生产 Java 源，两个历史 debug profile 各生成 168 个新 class，选用 168 个并按原元数据组成 173 条目的 JAR；本机实际输出 SHA-256 与现用 10.10 一致，旧项目 class 复用为 0。入口不接受旧项目 JAR 或预编译输出，合法 JDK、Minecraft/Fabric 和 WebSocket 依赖仍由用户提供。下面的 10.6–10.7 入口保留用于历史重建。
 
@@ -24,6 +26,8 @@ gradle build
 Gradle wrapper 的依赖 JAR、Minecraft/Fabric 库和游戏客户端不作为本仓库源码附件提供，使用官方依赖流程取得。
 
 ## 原生桥接
+
+候选 65 的 [聊天输入组件](../workstreams/native-chat-routing) 提供当前完整 22 成员源码集合；本次只新编 controls 单元并复用三个与基线精确对应的原对象链接。完整四单元重建仍可按下述通用入口使用所选 source-root；本次没有把单单元增量编译标作完整重建。
 
 当前输入组件提供 [四个编译单元的完整源码入口](../workstreams/current-native33-source-build/README.md)，接受自己的 source-root、Zig 与输出路径。四个项目对象已在本机全部新编，无旧对象输入；使用相同 DLL 输出文件名再链接后，`.text` 和除 `.buildid` 外所有段与候选 33 参考产物一致。时间戳与 build-id 不同，整文件哈希不同；不把代码段一致扩展为整文件一致或新构件已在游戏中运行。
 
