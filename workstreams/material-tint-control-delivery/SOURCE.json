@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "status": "source_reviewed_syntax_passed_not_installed",
+  "scope": [
+    "Deliver genuine authenticated material color replies through small control journal",
+    "Original material tick accepts reply before unchanged expiry",
+    "Keep exact request/row/index/view/source checks and real RGB"
+  ],
+  "files": [
+    {
+      "target": "PalCraft-Dev/player-tools/launcher/session_proxy.py",
+      "baseline_sha256": "89b5c7b974cd23300d8bd471197878f3510f479811f1cfd72197e8237128798d",
+      "source_sha256": "cb3d321afb56be088c378a053952d651a77a2c82b318a0dd432511570f84069a",
+      "outer_alias": "PalCraft-Player/launcher/session_proxy.py"
+    },
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/material_live_wiring.lua",
+      "baseline_sha256": "55914288d8ba8050c8499fb6c0875e808b68afe697310684e4f4617111d92803",
+      "source_sha256": "13ec2c777efab1e94b290e9498025bc179c2a39a2c636a9a12794b3b6597dd82",
+      "outer_alias": null
+    },
+    {
+      "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/records.lua",
+      "baseline_sha256": "caeb5e208c2c56e823f8a33572379a639b4e26d3b9f01a72dd96c07f831c56d9",
+      "source_sha256": "3bf68c4ef28e9b673aa8fb9d1c64f2fb83fd6066a7eac0f48796b801b3eb8ad0",
+      "outer_alias": null
+    }
+  ],
+  "patch_sha256": "c86ed4331acbf992d4dad85724afbeb18f1b41330d46827f1b8a77561ed96417",
+  "Python_and_Lua_syntax_passed": true,
+  "requires_outer_proxy_alias": true,
+  "no_Java_native_SDK_build": true,
+  "runtime_verified": false,
+  "normal42_scope_preserved": true
+}

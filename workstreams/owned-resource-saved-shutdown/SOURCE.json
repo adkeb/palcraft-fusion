@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "status": "source_reviewed_syntax_passed_installed_candidate64_runtime_pending",
+  "target": "PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/main.lua",
+  "baseline_sha256": "f239a8931a3d5cc791d8cf9bc7eb85b1a314d6adad0988cc8218feffaf0b30db",
+  "source_sha256": "3b516d5421a99c5dc875f0bb5275945d602caff9d9a2be3b62286585d3e77111",
+  "source_patch_sha256": "3bb8fa1ec0897a45d1b03dee8df8a32ad2b0f1356b304ab5194803aed8a781ed",
+  "scope": "Normal already-saved cleanup of the same owner resource/rollback scenes using each actual ticket mapping, world/session/process/owner fences; unsaved physical stop unchanged.",
+  "original_private_ticket_release_and_save_witness_preserved": true,
+  "runtime_normal_resource_shutdown_verified": false,
+  "SDK_binary_unchanged": true
+}

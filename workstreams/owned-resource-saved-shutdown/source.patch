@@ -1,0 +1,93 @@
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/main.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/main.lua
+@@ -374,22 +374,33 @@
+  for key,value in pairs(scope.native_scope)do assert(witness.native_scope[key]==value,'Save witness belongs to another native scope')end
+  return true
+ end
+-local function saved_home_cleanup_ready(server_features,proof,view)
++local function saved_owned_cleanup_ready(server_features,proof,view)
+  local slot=server_features.composition and server_features.composition.features.travel
+  local travel=slot and slot.instance
+  if not slot or(slot.phase~='disabled'and(slot.phase~='running'or not travel))then return false end
+  local source=view_state.mapping
+- if source and(source.native_overworld~=true or source.dim~='minecraft:overworld')then return false end
+  local known,count={},0
+- local function home(ticket,mapping,uid,world_session,dim,version)
++ local function owned(ticket,mapping,uid,world_session,dim,version)
+   if not ticket then return true end
+-  if uid~=proof.host_uid or not mapping or mapping.native_overworld~=true or mapping.dim~='minecraft:overworld'
++  if uid~=proof.host_uid or not mapping or ticket.released or ticket.abandoned
++   or ticket.player~=runtime_config.identity.mc_uuid
+    or mapping.world_session~=source.world_session or world_session~=mapping.world_session or dim~=mapping.dim
+    or ticket.world_session~=world_session or ticket.dim~=dim or ticket.view~=version or ticket.region_id~=mapping.region_id
+    or not ticket.realm or ticket.realm.server_session_id~=proof.server_session_id or ticket.realm.world_id~=proof.world_id
+    or ticket.realm.host_uid~=proof.host_uid or ticket.realm.process_epoch~=proof.process_epoch
+    or ticket.realm.world_address~=proof.world_address then return false end
+-  for _,key in ipairs({'X','Y','Z'})do if not mapping.origin or math.abs(mapping.origin[key]-home_origin[key])>=.001 then return false end end
++  -- Home and resource/rollback leases must match their own recorded mapping;
++  -- a successful Save does not make another owner or native realm releasable.
++  local recorded=ticket.mapping
++  if not recorded or recorded.world_session~=world_session or recorded.dim~=dim
++   or recorded.region_id~=mapping.region_id then return false end
++  for _,key in ipairs({'X','Y','Z'})do
++   local value=mapping.origin and mapping.origin[key]
++   local original=recorded.origin and recorded.origin[key]
++   if type(value)~='number'or value~=value or math.abs(value)==math.huge
++    or type(original)~='number'or original~=original or math.abs(value-original)>=.001 then return false end
++  end
++  if(mapping.y_origin or 64)~=(recorded.y_origin or 64)then return false end
+   if not known[ticket]then known[ticket]=true;count=count+1 end
+   return true
+  end
+@@ -398,15 +409,20 @@
+   if partial and partial.origin then
+    for _,key in ipairs({'X','Y','Z'})do
+     local value=partial.origin[key]
+-    if type(value)~='number'or value~=value or math.abs(value-home_origin[key])>=.001 then return false end
++    if type(value)~='number'or value~=value or math.abs(value)==math.huge then return false end
+    end
+   end
+   local function anchor(ticket,mapping,uid,world_session,dim,version)
+    if not ticket or not mapping or uid~=proof.host_uid or ticket.released or ticket.abandoned
+     or type(mapping.world_session)~='string'or#mapping.world_session==0
+     or(partial and partial.region_id and partial.region_id~=mapping.region_id)then return false end
++   if partial and partial.origin then
++    for _,key in ipairs({'X','Y','Z'})do
++     if not mapping.origin or math.abs(partial.origin[key]-mapping.origin[key])>=.001 then return false end
++    end
++   end
+    source=mapping
+-   if home(ticket,mapping,uid,world_session,dim,version)then return true end
++   if owned(ticket,mapping,uid,world_session,dim,version)then return true end
+    source=partial;return false
+   end
+   local player=travel and travel.players[proof.host_uid]
+@@ -425,16 +441,16 @@
+  end
+  if travel then
+   for uid,tx in pairs(travel.pending)do
+-   if not home(tx._ticket,tx.mapping,uid,tx.world_session,tx.dim,tx.view)then return false end
++   if not owned(tx._ticket,tx.mapping,uid,tx.world_session,tx.dim,tx.view)then return false end
+   end
+   for uid,player in pairs(travel.players)do
+-   if not home(player._ticket,player.mapping,uid,player.world_session,player.dim,player.view)then return false end
++   if not owned(player._ticket,player.mapping,uid,player.world_session,player.dim,player.view)then return false end
+   end
+  end
+  if view then
+   for _,scene in ipairs(view.recovery_scenes)do
+    local t=scene.ticket
+-   if not t or not home(t,scene.mapping,scene.pal_uid,t.world_session,t.dim,t.view)then return false end
++   if not t or not owned(t,scene.mapping,scene.pal_uid,t.world_session,t.dim,t.view)then return false end
+   end
+   if view.status().owned_server_leases~=count then return false end
+  elseif count>0 then return false end
+@@ -453,7 +469,7 @@
+   assert(proof.save_manager:IsWorldAutoSaving()==false,'Native world autosave still active')
+  end
+  if operator_paused and control_stop_ok==true then return{stop_ok=true,context_alive=ctx.context_alive,normal_saved_shutdown=true}end
+- assert(saved_home_cleanup_ready(server_features,proof,view),'Saved shutdown requires exact owned native-home scenes')
++ assert(saved_owned_cleanup_ready(server_features,proof,view),'Saved shutdown requires exact owned saved-world scenes')
+  operator_paused=true;control_stop_ok=false
+  if native_suspend then native_suspend();native_paused=true end
+  assert(server_features:stop('normal_saved_shutdown',ctx)==true,'Server feature cleanup failed')
