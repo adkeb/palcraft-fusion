@@ -1,0 +1,11 @@
+{
+  "component": "owned Lua SDK trace launch environment",
+  "source_sha256": "e070d09b064657a64540c2eb4490aa1738d928404a54aed5a16e9c4ba75d8230",
+  "baseline_sha256": "5f4db8d59e27f4e5c91b7a2ac2ea061b41b87d966a0bdc7cf92fbcf7403e23bb",
+  "revision": 2,
+  "change": "Carry optional calls process flag in the actual raw menu command explicit --env and CX_ENV. Vendor --env replaces CX_ENV default. Default normal plan is unchanged.",
+  "construction_check_passed": true,
+  "native_runtime_inheritance_verified": false,
+  "gameplay_accepted": false,
+  "private_runtime_identity_or_save_published": false
+}

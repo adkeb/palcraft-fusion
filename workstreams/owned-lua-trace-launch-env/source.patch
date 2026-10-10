@@ -1,0 +1,85 @@
+--- base/launcher/crossover_menu_helper.py
++++ source/launcher/crossover_menu_helper.py
+@@ -86,6 +86,8 @@
+ TRACE_ENV = 'PALCRAFT_WINE_TRACE'
+ TRACE_DEBUGMSG = '-all,err+all,trace+loaddll,trace+module'
+ SEH_DEBUGMSG = '-all,trace+seh,trace+loaddll'
++SDK_TRACE_ENV = 'PALCRAFT_LUA_SDK_TRACE'
++SDK_TRACE_VALUE = 'calls'
+ MOUSE_COMPAT_ENV = 'PALCRAFT_MAC_MOUSE_MESSAGES'
+ MOUSE_COMPAT_VALUE = 'relative-host-warp-v1'
+ MOUSE_OWNER_ENV = 'PALCRAFT_MOUSE_OWNER_TOKEN'
+@@ -100,9 +102,19 @@
+     return mode
+ 
+ 
+-def plan(root, profile, original_command, host_target, trace_mode=None):
++def resolve_sdk_trace_mode(environment):
++    mode = environment.get(SDK_TRACE_ENV)
++    if mode in (None, ''):
++        return None
++    if mode != SDK_TRACE_VALUE:
++        raise MenuError('PALCRAFT_LUA_SDK_TRACE must be empty or calls')
++    return mode
++
++
++def plan(root, profile, original_command, host_target, trace_mode=None, sdk_trace_mode=None):
+     """Pure source plan. No processes, registrations, or file mutations."""
+     trace_mode = resolve_trace_mode({TRACE_ENV: trace_mode})
++    sdk_trace_mode = resolve_sdk_trace_mode({SDK_TRACE_ENV: sdk_trace_mode})
+     root = Path(root).absolute()
+     if root.is_symlink() or root.resolve() != root:
+         raise MenuError('Player root must be the original physical owned root')
+@@ -149,6 +161,8 @@
+         '--enable-alt-loader', 'macdrv', '--debugmsg', '-all', '--dll', 'dwmapi=n,b',
+         '--env', 'SteamAppId=1623730 ' + MOUSE_COMPAT_ENV + '=' + MOUSE_COMPAT_VALUE + ' ' + MOUSE_OWNER_ENV + '=' + token, '--workdir', prefix[-1],
+         '--wait-children', '--start', link_windows]
++    if sdk_trace_mode is not None:
++        menu_arguments[menu_arguments.index('--env') + 1] += ' ' + SDK_TRACE_ENV + '=' + sdk_trace_mode
+     trace_log = root / '.palcraft/logs' / ('client-' + (trace_mode or 'loader') + '-' + token + '.log')
+     if trace_mode is not None:
+         menu_arguments[menu_arguments.index('--debugmsg') + 1] = TRACE_DEBUGMSG if trace_mode == 'loader' else SEH_DEBUGMSG
+@@ -173,16 +187,22 @@
+ def native_environment(environment, trace_mode=None, owner_token=None):
+     """Carry the validated normal Wine options through the vendor CX_ENV path."""
+     trace_mode = resolve_trace_mode({TRACE_ENV: trace_mode})
++    sdk_trace_mode = resolve_sdk_trace_mode(environment)
+     result = dict(environment)
+     try:
+         inherited = shlex.split(result.get('CX_ENV', ''))
+     except ValueError as exc:
+         raise MenuError('The inherited CX_ENV cannot be parsed') from exc
+     assignments = []
++    sdk_trace_inherited = False
+     for field in inherited:
+-        key, separator, _ = field.partition('=')
++        key, separator, value = field.partition('=')
+         if not separator or not key or '\0' in field or '\r' in field or '\n' in field:
+             raise MenuError('The inherited CX_ENV contains an unsupported assignment')
++        if sdk_trace_mode == SDK_TRACE_VALUE and key == SDK_TRACE_ENV:
++            if value != SDK_TRACE_VALUE:
++                raise MenuError('The inherited CX_ENV conflicts with PALCRAFT_LUA_SDK_TRACE=calls')
++            sdk_trace_inherited = True
+         if key not in ('SteamAppId', 'WINEDLLOVERRIDES', MOUSE_COMPAT_ENV, MOUSE_OWNER_ENV):
+             assignments.append(field)
+     # bin/wine clears WINEDLLOVERRIDES before applying its CX_ENV assignments.
+@@ -191,6 +211,9 @@
+         if not re.fullmatch('[a-f0-9]{32}', owner_token):
+             raise MenuError('Mouse owner token must be the original validated host token')
+         assignments.append(MOUSE_OWNER_ENV + '=' + owner_token)
++    # Carry this process-only opt-in through the same vendor environment path.
++    if sdk_trace_mode == SDK_TRACE_VALUE and not sdk_trace_inherited:
++        assignments.append(SDK_TRACE_ENV + '=' + SDK_TRACE_VALUE)
+     result['CX_ENV'] = shlex.join(assignments)
+     result['CX_DEBUGMSG'] = (TRACE_DEBUGMSG if trace_mode == 'loader' else
+                             SEH_DEBUGMSG if trace_mode == 'seh' else '-all')
+@@ -456,7 +479,8 @@
+     owned_path(root, hosts[0]['target'])
+     original = args.original[1:] if args.original[:1] == ['--'] else args.original
+     trace_mode = resolve_trace_mode(os.environ)
+-    spec = plan(root, profile, original, hosts[0]['target'], trace_mode=trace_mode)
++    sdk_trace_mode = resolve_sdk_trace_mode(os.environ)
++    spec = plan(root, profile, original, hosts[0]['target'], trace_mode=trace_mode, sdk_trace_mode=sdk_trace_mode)
+     writers = [entry for entry in state['manifest']['files'] if entry.get('role') == 'crossover_shelllink_writer']
+     if len(writers) != 1 or writers[0].get('sha256') != WRITER_SHA256:
+         raise MenuError('The release has no unique exact native ShellLink writer role')
