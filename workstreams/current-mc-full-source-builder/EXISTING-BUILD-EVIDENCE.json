@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "evidence_kind": "existing_specific_full_source_build_not_this_CLI_execution",
+  "production_sources": 106,
+  "excluded_test_sources": 6,
+  "fresh_generated_project_classes": 178,
+  "only_changed_project_classes": [
+    "dev/rehan/passthrough/client/ClientInput.class",
+    "dev/rehan/passthrough/client/GuideProjection.class"
+  ],
+  "other_generated_project_classes_equal_previous_baseline": 176,
+  "actual_existing_compiler_wait_exit_codes": [
+    0,
+    0,
+    0
+  ],
+  "old_project_class_reuse": 0,
+  "existing_JAR_sha256": "290cb7fd9f324b7a6faab4048f3e7acc6d0154519010572315b476e42fed2c1d",
+  "existing_complete_source_archive_sha256": "8ae5323604af48a7ca3062acc1b5d2d971015bdaf50a6ced29b179c20d660dea",
+  "existing_JDK_version": "25.0.4.1",
+  "Minecraft_version": "26.3",
+  "this_portable_CLI_executed": false,
+  "this_portable_CLI_output_JAR_byte_equality_verified": false,
+  "new_environment_or_complete_player_acceptance_verified": false
+}
