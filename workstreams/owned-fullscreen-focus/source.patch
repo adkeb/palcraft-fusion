@@ -1,0 +1,14 @@
+--- a/mac/hud_overlay.swift
++++ b/mac/hud_overlay.swift
+@@ -558,7 +558,10 @@
+         let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+             as? [[String: Any]] ?? []
+         let win = windows.first {
+-            guard ($0[kCGWindowLayer as String] as? Int ?? 0) == 0,
++            // CrossOver's owned Pal window uses layer 26 while fullscreen.
++            let layer = $0[kCGWindowLayer as String] as? Int ?? 0
++            guard layer == 0 || (layer == 26 &&
++                  ($0[kCGWindowOwnerName as String] as? String) == "Palworld-Win64-Shipping.exe"),
+                   let owner = ($0[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value else { return false }
+             if self.groupRequired {
+                 guard self.groupAlive, let group = self.foregroundGroup,
