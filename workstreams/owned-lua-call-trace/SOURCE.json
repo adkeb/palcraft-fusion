@@ -1,0 +1,29 @@
+{
+  "status": "source reviewed and forwarding checks passed; runtime not verified",
+  "process_environment": {
+    "PALCRAFT_LUA_SDK_TRACE": "calls"
+  },
+  "default": "No tracing module or UFunction wrapper is loaded when the flag is unset.",
+  "purpose": "Record owned UFunction call names, source lines and per-Lua-VM heap KiB before/after normal calls.",
+  "source_sha256": {
+    "client/main.lua": "a160da1bae3895713f556e669b7d8d43865abb50bbe9b600fac1e2d2e2fae7e0",
+    "client/runtime/sdk_call_trace.lua": "6f70126a08175f8ae738b5dd37425252f09a82b563c0a91101817efd581f5353"
+  },
+  "checks": [
+    "Lua syntax",
+    "One call and caller argument evaluation",
+    "Multiple/nil/zero return values",
+    "Original errors propagate",
+    "Metadata failure preserves original result",
+    "Owned caller scope and actual queued-operation dispatcher",
+    "Count-only heap reading"
+  ],
+  "limits": [
+    "Only this owned Lua VM UFunction boundary",
+    "Early calls before lazy metatable registration may be untraced",
+    "Tail calls can erase source information",
+    "Heap delta includes instrumentation and garbage collection"
+  ],
+  "gameplay_ready": false,
+  "root_cause_fixed": false
+}

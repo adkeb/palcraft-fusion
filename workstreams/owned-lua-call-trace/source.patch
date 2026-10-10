@@ -1,0 +1,99 @@
+--- a/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/main.lua
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/main.lua
+@@ -3,6 +3,11 @@
+ local dir=assert(debug.getinfo(1,'S').source:match('^@(.*[/\\])'))
+ local Paths=dofile(dir..'runtime/paths.lua');Paths.assert_role(dir,'client')
+ local J=dofile(dir..'json.lua')
++local sdk_trace
++if os.getenv('PALCRAFT_LUA_SDK_TRACE')=='calls'then
++ sdk_trace=dofile(dir..'runtime/sdk_call_trace.lua').new{owned_dirs={dir,
++  Paths.join('BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/')}}
++end
+ local ROOT=Paths.bridge
+ local O={X=-308099.9282280116,Y=187800.81696803804,Z=3480.330899345611}
+ local origin=io.open(ROOT..'world-origin.json','rb');if origin then O=J.decode(origin:read('*a'));origin:close()end
+@@ -577,6 +582,7 @@
+    end
+   end
+ end
++if sdk_trace then sdk_trace.operation_dispatcher=poll_client_operation end
+ local function run()
+  if operator_paused then
+   local now=os.time()*1000
+@@ -710,6 +716,7 @@
+ tick=function()
+  local start=os.clock()
+  local ok,e=pcall(function()
++  if sdk_trace then pcall(sdk_trace.tick)end
+   if standalone then standalone.realm:begin_frame()end
+   return run()
+  end)
+--- /dev/null
++++ b/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/sdk_call_trace.lua
+@@ -0,0 +1,66 @@
++-- Optional owned Lua -> UFunction diagnostics. No forced GC or argument logging.
++local M={}
++function M.new(o)
++ if os.getenv('PALCRAFT_LUA_SDK_TRACE')~='calls'then return nil end
++ local registry=debug.getregistry()
++ local key='__PalCraftOwnedSDKCallTrace'
++ if registry[key]then return registry[key]end
++ local prefixes={}
++ for _,p in ipairs(assert(o.owned_dirs))do
++  prefixes[#prefixes+1]=p:gsub('\\','/'):lower():gsub('/+$','')..'/'
++ end
++ local api={installed=false};local seq=0
++ local function owned(source)
++  if type(source)~='string'or source:sub(1,1)~='@'then return false end
++  local path=source:sub(2):gsub('\\','/'):lower()
++  for _,p in ipairs(prefixes)do if path:sub(1,#p)==p then return true end end
++  return false
++ end
++ local function heap()
++  local ok,n=pcall(collectgarbage,'count')
++  return ok and type(n)=='number'and n or nil
++ end
++ local function number(n)return n and string.format('%.3f',n)or'unavailable'end
++ local function emit(phase,id,name,source,line,n,before)
++  print(('[PalCraft SDK] %s seq=%d function=%q source=%q line=%d heap_kib=%s delta_kib=%s\n')
++   :format(phase,id,name,source,line or-1,number(n),number(n and before and n-before)))
++ end
++ local function returned(id,name,source,line,before,...)
++  pcall(emit,'return',id,name,source,line,heap(),before)
++  return ... -- Preserve zero/multiple returns and nil positions without a result table.
++ end
++ function api.tick()
++  if api.installed then return true end
++  -- SDK UFunction::construct lazily registers this exact luaL metatable.
++  local mt=rawget(registry,'UFunction')
++  if type(mt)~='table'or type(rawget(mt,'__call'))~='function'then return false end
++  local original=mt.__call
++  mt.__call=function(fn,...)
++   local site=debug.getinfo(2,'Sl')
++   local accepted=site and owned(site.source)
++   if site and site.source=='PalCraft operation'and api.operation_dispatcher then
++    -- The real file-queue dispatcher remains on stack while its existing pcall runs.
++    local level=3
++    while not accepted do
++     local parent=debug.getinfo(level,'f');if not parent then break end
++     accepted=parent.func==api.operation_dispatcher;level=level+1
++    end
++   end
++   if not accepted then return original(fn,...)end
++   seq=seq+1;local id=seq
++   local ok,name=pcall(function()return fn:GetFullName()end)
++   if not ok or type(name)~='string'then name='<metadata-unavailable>'end
++   local before=heap()
++   pcall(emit,'enter',id,name,site.source,site.currentline,before)
++   -- The original call is evaluated once, directly; its errors propagate unchanged.
++   return returned(id,name,site.source,site.currentline,before,original(fn,...))
++  end
++  api.installed=true
++  pcall(print,'[PalCraft SDK] trace installed metatable=UFunction scope=owned-Scripts heap=count-only\n')
++  return true
++ end
++ registry[key]=api
++ api.tick() -- If absent, only the existing normal callback tries again.
++ return api
++end
++return M
