@@ -1,0 +1,31 @@
+--- a/client/chunk_geometry.lua
++++ b/client/chunk_geometry.lua
+@@ -159,12 +159,26 @@
+    if options.visuals~=false and block.fluid and block.fluid~=false and not is_null(block.fluid)and block.fluid.empty~=true and block.fluid.kind~='none'then
+     fluid_entry={at=block.at,fluid=block.fluid,block=block};result.fluids[#result.fluids+1]=fluid_entry
+    end
+-   local groups,why,detail,fluid_pages
+-   if options.visuals==false then groups={}else groups,why,detail,fluid_pages=options.geometry.geometry(block.id,block.state,x,y,z,{block=block,partial_tick=0})end
++   local groups,why,detail,fluid_pages;local early_culled=0
++   local geometry_options={block=block,partial_tick=0}
++   if block.chunk_visual=='static'and not block.chunk_rigid_model and not fluid_entry then
++    -- Use the same MC face decision before the original model oracle builds
++    -- discarded vertices/material groups. Animated bodies and exact fluids
++    -- retain their existing geometry path; non-cull faces never call this.
++    geometry_options.occluded=function(direction,d)
++     local neighbor=d and lookup(chunk.dimension,x+d[1],y+d[2],z+d[3])
++     local omit=hidden(block,neighbor,direction)
++     if omit then early_culled=early_culled+1 end
++     return omit
++    end
++   end
++   if options.visuals==false then groups={}else groups,why,detail,fluid_pages=options.geometry.geometry(block.id,block.state,x,y,z,geometry_options)end
+    if fluid_entry then fluid_entry.visual_pages=fluid_pages==true end
+    if not groups then
+     result.fallbacks[#result.fallbacks+1]={at=block.at,id=block.id,state=block.state,reason=why or'missing_geometry',detail=detail,block=block}
+    else
++    result.stats.input_faces=result.stats.input_faces+early_culled
++    result.stats.culled_faces=result.stats.culled_faces+early_culled
+     local dynamic=options.visuals~=false and block.chunk_visual~='static'and((block.dynamic and not is_null(block.dynamic))or(block.block_entity and not is_null(block.block_entity)))
+     for _,g in ipairs(groups)do
+      if g.animation_clip and not is_null(g.animation_clip)then dynamic=true end
