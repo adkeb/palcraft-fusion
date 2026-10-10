@@ -1,0 +1,7 @@
+{
+  "source_sha256": "a78b929dac513d9f98f87a8a16ea3a963cec5fe65192bde6b80596c2ff5b9540",
+  "patch_sha256": "ec2aabc0bae730ed607d5073529468c466621d4038d8a7be077971215962a4c4",
+  "runtime_accepted": false,
+  "compiled": false,
+  "source_only_local": true
+}

@@ -1,0 +1,17 @@
+--- a/mac/hud_overlay.swift
++++ b/mac/hud_overlay.swift
+@@ -635,6 +635,14 @@
+         if next, let bounds = win?[kCGWindowBounds as String] as? [String: CGFloat],
+            let x = bounds["X"], let y = bounds["Y"], let w = bounds["Width"], let h = bounds["Height"],
+            w > 0, h > titleHeight, let screen = NSScreen.screens.first {
++            // Place the eligible HUD above its owned fullscreen game; keep windowed floating behavior.
++            let gameLayer = win?[kCGWindowLayer as String] as? Int ?? 0
++            let hudLevel: NSWindow.Level = gameLayer == 26 ? NSWindow.Level(rawValue: gameLayer + 1) : .floating
++            if panel.level != hudLevel {
++                panel.level = hudLevel
++                requireReceivedAfter = now
++                clear()
++            }
+             let rect = NSRect(x: x, y: screen.frame.maxY - y - h, width: w, height: h - titleHeight)
+             if panel.frame != rect {
+                 panel.setFrame(rect, display: true)
