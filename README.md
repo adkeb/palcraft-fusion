@@ -6,9 +6,9 @@
 
 ## 当前状态
 
-2026-10-10，实机开发环境为 macOS、CrossOver、Steam 离线单机与本地 Minecraft 后端。已连续完成 F5 切换、走动转向、挖放拾取、正常合成、箱子存取、炉子烧炼及原启动器保存重进，重进后背包和箱内物品保留。
+2026-10-11，实机开发环境为 macOS、CrossOver、Steam 离线单机与本地 Minecraft 后端。已连续完成 F5 切换、走动转向、挖放拾取、正常合成、箱子存取、炉子烧炼及原启动器保存重进，重进后背包和箱内物品保留。
 
-当前候选 64 的资源世界主流程仍待跑通；一次聊天操作后发生 Pal 冻结与次生 MC 窗口线程崩溃，修复正在合入。完整 42 项要求保留，尚未通过整体验收。
+候选 70 已实际显示完整全屏 MC HUD，聊天、同世界保存重进和库存保留已有实机结果。资源世界仍未进入：本轮请求因历史区域容量被拒并正常回滚；[区域复用、形态保持和瞄准修补](workstreams/native-view-mode-and-region-reuse) 已完成源码与编译，正在合入下一次正常更新。完整 42 项要求保留，尚未通过整体验收。
 
 查看 [当前状态和验收范围](docs/STATUS.md)、[构建说明](docs/BUILD.md) 和 [Standalone 安装源码说明](player-standalone/README.zh-CN.md)。[实验发布包](https://github.com/adkeb/palcraft-fusion/releases) 提供部分已公开组件；完整玩家版仍待完成。
 
