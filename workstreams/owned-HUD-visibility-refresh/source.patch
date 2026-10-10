@@ -1,0 +1,35 @@
+--- a/source/mac/hud_overlay.swift
++++ b/source/mac/hud_overlay.swift
+@@ -210,6 +210,7 @@
+     private var lastMouseWarp: (token: String, epoch: String, generation: Int, sequence: Int, scope: Int)?
+     private let powerEnvironment: [String: String]
+     private var shown: DecodedHUD?
++    private var lastVisibilityRefresh = -Double.infinity
+     private var eligible = false, focused = false
+     private var requireReceivedAfter = 0.0
+     private var frames = 0, transitionDrops = 0, lastStatus = 0.0
+@@ -493,8 +494,14 @@
+             }
+         }
+         guard let frame = shown, now - frame.received + frame.sourceAge <= maxAge else { clear(); return }
+-        // Foreground changes can cover an already-visible owned HUD; restore its order for this fresh frame.
+-        if panel.frame.width > 0 && panel.frame.height > 0 { panel.orderFrontRegardless() }
++        // Order-in alone does not prove visibility; refresh this owned fresh surface without activation.
++        if panel.frame.width > 0 && panel.frame.height > 0 {
++            if panel.isVisible && !panel.occlusionState.contains(.visible) && now - lastVisibilityRefresh >= 1 {
++                lastVisibilityRefresh = now
++                panel.orderOut(nil)
++            }
++            panel.orderFrontRegardless()
++        }
+     }
+     private func json(_ name: String) -> [String: Any]? {
+         guard let bytes = try? Data(contentsOf: root.appendingPathComponent(name)) else { return nil }
+@@ -663,6 +670,7 @@
+             let frameAge = shown.map { now - $0.received + $0.sourceAge } ?? -1
+             let status: [String: Any] = [
+                 "frames": frames, "visible": panel.isVisible, "focused": focused, "frame_age": frameAge, "unix": unix,
++                "occlusion_visible": panel.occlusionState.contains(.visible), "on_active_space": panel.isOnActiveSpace,
+                 "display_fps": displayFPS,
+                 "connected": s.connected, "connection_generation": s.generation, "reconnects": s.reconnects,
+                 "packets": s.packets, "decoded": s.decoded, "dropped_batch": s.skipped, "dropped_mailbox": s.coalesced,
