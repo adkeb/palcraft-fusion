@@ -1,0 +1,11 @@
+--- base/client/main.lua
++++ source/client/main.lua
+@@ -6,7 +6,7 @@
+ local sdk_trace
+ if os.getenv('PALCRAFT_LUA_SDK_TRACE')=='calls'then
+  sdk_trace=dofile(dir..'runtime/sdk_call_trace.lua').new{owned_dirs={dir,
+-  Paths.join('BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/')}}
++  Paths.join('BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts')}}
+ end
+ local ROOT=Paths.bridge
+ local O={X=-308099.9282280116,Y=187800.81696803804,Z=3480.330899345611}
