@@ -1,0 +1,36 @@
+{
+  "implementation": "snapshot_field_dictionary_v1",
+  "files": [
+    {
+      "path": "client/palcraft-collisions.lua",
+      "sha256": "91a03d307e1f3b55295269e14d6a6686ac54adf16ad00fb2baa6007673e7f328"
+    },
+    {
+      "path": "client/snapshot_dictionary.lua",
+      "sha256": "11b953ef70e3ebf65f41baadc3e479b343d4935971b3595614db0e0721dc66ef"
+    },
+    {
+      "path": "client/snapshot_transport.lua",
+      "sha256": "33042c1623ed92913e64cad178c9e64228d044a14a05b94a4c9cbdc66c046fcb"
+    },
+    {
+      "path": "launcher/run_session_proxy.py",
+      "sha256": "f1f0d5b17e84d97f875cdc5176bdd589d6b0a876cbb19cec2beb1dfce77ee24e"
+    },
+    {
+      "path": "launcher/runtime.py",
+      "sha256": "f1da8118ac27987418be9b0e2ab226e46d7691ccd5ee369cf651c1ef976f56da"
+    },
+    {
+      "path": "launcher/session_proxy.py",
+      "sha256": "ad02ed794b79a4667561fbe4da1c8c42c500215a30e9e4cc15b88930aab7c65f"
+    },
+    {
+      "path": "launcher/snapshot_transport.py",
+      "sha256": "a84c50ccd2139eb59761c0f7318155b21625e5a1799a553045b9727d65613fa5"
+    }
+  ],
+  "Python_syntax_exit": 0,
+  "Lua_syntax_exit": 0,
+  "runtime_resource_entry_accepted": false
+}
