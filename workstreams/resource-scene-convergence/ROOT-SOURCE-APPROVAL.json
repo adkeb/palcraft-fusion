@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "approved_utc": "2026-10-11T15:32:32.151857+00:00",
+  "approved": true,
+  "handoff_sha256": "d2904b61f405a48918d0c633a86442a164e9e717801dbff7c12836501180f39f",
+  "source_sha256": "efa563fc6c6eabea7ccf465e5f711b42e3da940047773053e2daefe2086a8628",
+  "patch_read_completely": true,
+  "original_snapshot_consumption_and_queue_progress_read": true,
+  "sole_recorded_lua_syntax_actual_wait_zero": true,
+  "new_compile_required": false,
+  "runtime_accepted": false,
+  "normal_package_composition_authorized": true,
+  "network_push": false
+}

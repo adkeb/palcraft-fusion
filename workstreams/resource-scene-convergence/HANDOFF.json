@@ -1,0 +1,26 @@
+{
+  "candidate": 159,
+  "source_manifest": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current159-resource-play-convergence-source/SOURCE-FREEZE.json",
+  "implementation_complete": true,
+  "change": "Wait to start/resume the original tile builder while an actual un-swapped snapshot intersects this section or its one-cell face-neighbor halo. The original snapshot queues keep consuming BEGIN/BODY/END and swapping complete validated logical state; then original native prepare/commit uses the final actual revision. Existing active handles remain owned and visible while waiting.",
+  "preserved": [
+    "complete81 required region",
+    "all world rows and whole-row validation",
+    "original END/reducer receipt/native coverage checks",
+    "collision/visual atomic native commit",
+    "same view/session/generation fences",
+    "original ACK",
+    "original budgets/timeouts",
+    "vanilla material costs"
+  ],
+  "not_changed": [
+    "MC Java",
+    "other155 Lua",
+    "normal cold bootstrap/escrow/teardown",
+    "deployment",
+    "SDK/DLL"
+  ],
+  "validation": "One cached Lua5.4.8 luac -p, nice19 serial, PID68972 actual wait0; no source execution, new fixture, matrix or runtime sampling.",
+  "next_build": "No new MC or native compile; one canonical client Lua replacement in normal package.",
+  "runtime_verified": false
+}

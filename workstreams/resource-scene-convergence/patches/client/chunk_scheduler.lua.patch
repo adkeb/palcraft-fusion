@@ -1,0 +1,33 @@
+--- a/client/chunk_scheduler.lua
++++ b/client/chunk_scheduler.lua
+@@ -6,8 +6,9 @@
+ local function key(dim,cx,cy,cz)return #dim..':'..dim..':'..cx..':'..cy..':'..cz end
+ local function count(t)local n=0;for _ in pairs(t)do n=n+1 end;return n end
+ local function empty_handles()return{visual={},collision={},special={}}end
+-local function intersects_chunk(ch,b,size)
+- return ch.at[1]<b[4]and ch.at[1]+size>b[1]and ch.at[2]<b[5]and ch.at[2]+size>b[2]and ch.at[3]<b[6]and ch.at[3]+size>b[3]
++local function intersects_chunk(ch,b,size,halo)
++ local h=halo or 0
++ return ch.at[1]-h<b[4]and ch.at[1]+size+h>b[1]and ch.at[2]-h<b[5]and ch.at[2]+size+h>b[2]and ch.at[3]-h<b[6]and ch.at[3]+size+h>b[3]
+ end
+ local function remember_block(ch,index,value)
+  -- Stable numeric positions bound sparse END/late-bootstrap work without a
+@@ -565,7 +566,17 @@
+  if ch.snapshot_invalid_revision and ch.revision<=ch.snapshot_invalid_revision then self:_discard(job);ch.job=nil;return false end
+  ch.snapshot_invalid_revision=nil
+  if ch.error then return false end
+- if not job then if next(ch.dirty)==nil then return false end;job=self:_new_job(ch)end
++ if not job and next(ch.dirty)==nil then return false end
++ if not job or job.phase=='build'then
++  -- An open BODY or unpublished END will replace this section's source (or
++  -- its face neighbor). Readiness already waits for it. Keep the actual old
++  -- scene and spend work on snapshot consumption before building a revision
++  -- that would be discarded at that END's logical publication.
++  for _,s in pairs(self.snapshots)do
++   if not s.swapped and not s.invalidated and s.dim==ch.dimension and intersects_chunk(ch,s.bounds,self.size,1)then return true end
++  end
++ end
++ if not job then job=self:_new_job(ch)end
+  if job.phase=='build'then
+   local ok,value,tiles=coroutine.resume(job.co);assert(ok,value)
+   job.last_yield=coroutine.status(job.co)=='dead'and'assembled'or tostring(value)

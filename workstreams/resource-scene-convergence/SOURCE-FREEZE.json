@@ -1,0 +1,27 @@
+{
+  "candidate": 159,
+  "scope": "source-only",
+  "frozen": true,
+  "implementation_units": 1,
+  "replaced": 1,
+  "added": 0,
+  "java_changes": 0,
+  "source": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current159-resource-play-convergence-source/frozen-source/client/chunk_scheduler.lua",
+    "bytes": 53778,
+    "sha256": "efa563fc6c6eabea7ccf465e5f711b42e3da940047773053e2daefe2086a8628",
+    "baseline_path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current159-resource-play-convergence-source/baseline155/client/chunk_scheduler.lua",
+    "baseline_sha256": "a32c9e5bd4b699c94841eb2f4ebfb409aa1dba4386415cf07659981f2aef77fa",
+    "patch_path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current159-resource-play-convergence-source/patches/client/chunk_scheduler.lua.patch",
+    "patch_sha256": "b1c9cd9336395696241406c3c77a8545e43771711d3bb283196f35a71d42a363",
+    "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/chunk_scheduler.lua"
+  },
+  "syntax": {
+    "receipt": "syntax-receipt.json",
+    "receipt_sha256": "34c80f0f6c490362e9b15dd7de2a13c917869b2e0a0a50aba394ea65d6b71423",
+    "pid": 68972,
+    "actual_wait_exit": 0
+  },
+  "runtime_verified": false,
+  "packaged_or_deployed": false
+}
