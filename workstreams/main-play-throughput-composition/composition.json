@@ -1,0 +1,18 @@
+{
+  "version": "0.4.0-mac-standalone.103-main-play-throughput",
+  "merged_collisions_sha256": "ffa571509f096674c6db383155adf81d2de86e2fa75ac71e41bc096a583950da",
+  "snapshot_transport_encoding": "snapshot_palette_v1",
+  "source_workstreams": [
+    "snapshot-END-budget",
+    "snapshot-palette-transport",
+    "projectile-full-chain",
+    "native-model-resolution",
+    "managed-developer-console"
+  ],
+  "MC_full_source_count": 106,
+  "MC_project_classes": 180,
+  "payload_entries": 8472,
+  "cumulative_source_mappings": 80,
+  "outer_tool_mirrors": 21,
+  "full42_or_gameplay_accepted": false
+}
