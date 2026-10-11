@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "approved": true,
+  "approved_utc": "2026-10-11T23:04:04.270432+00:00",
+  "HF": "bbe3e3fc17fe31296f5615a16884c914771beea80fa5d04eb51cdf2a83f54094",
+  "handoff_sha256": "bbe3e3fc17fe31296f5615a16884c914771beea80fa5d04eb51cdf2a83f54094",
+  "Root_complete_paired_patch_and_active_models_collision_ledger_read": true,
+  "real_END_coverage_same_owner_initial_ticket_and_server_bounds_intersection_reviewed": true,
+  "whole_resource_ready_activate_ACK_contract_unchanged": true,
+  "original_two_Lua_syntax_wait_zero": true,
+  "normal_package_composition_authorized": true,
+  "runtime_accepted": false,
+  "network_push": false
+}

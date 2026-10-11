@@ -1,0 +1,26 @@
+--- baseline178/client/companion_chunk_bridge.lua
++++ frozen-source/client/companion_chunk_bridge.lua
+@@ -596,12 +596,12 @@
+ end
+ -- Continuous play consumes the old actual active scene while a new revision is
+ -- private/prepared. This is not preparation readiness and releases no ACK.
+-function Bridge:committed_scene(ticket)
++function Bridge:committed_scene(ticket,end_committed_only)
+  local views=self.views;local region=ticket and ticket.region
+  if not self.installed or self.error or views.closed or not region or region.retiring or region.refs<1
+   or views.tickets[ticket.id]~=ticket or ticket.released or ticket.generation~=views.generation
+   or ticket.world_session~=self.world.session or views.session~=self.world.session
+-  or views.regions[ticket.region_id]~=region or not ticket.child.active then return end
++  or views.regions[ticket.region_id]~=region or(not end_committed_only and not ticket.child.active)then return end
+  local proof=views:readiness(ticket);local fence=proof.fence
+  if not proof.coverage_complete or type(fence)~='table'or fence.world_session~=ticket.world_session
+   or fence.dim~=ticket.dim or fence.view~=ticket.view or fence.mapping~=ticket.region_id then return end
+@@ -623,7 +623,7 @@
+  end
+  return{world_session=ticket.world_session,dim=ticket.dim,view=ticket.view,region_id=ticket.region_id,
+   generation=views.generation,session_generation=ticket.session_generation,fence=G.clone(fence),
+-  covered_bounds=G.clone(b),source='owned_active_native_scene'}
++  covered_bounds=G.clone(b),source=end_committed_only and'owned_END_native_scene'or'owned_active_native_scene'}
+ end
+ function Bridge:activate(ticket)
+  assert(self:readiness(ticket).ready,'Replacement view/legacy retirement not ready')

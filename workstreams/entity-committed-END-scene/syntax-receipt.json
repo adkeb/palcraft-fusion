@@ -1,0 +1,29 @@
+{
+  "scope": "one syntax invocation for two changed Lua units; no source execution",
+  "pid": 12943,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/frozen-source/client/companion_chunk_bridge.lua",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/frozen-source/server/runtime/standalone_views.lua"
+  ],
+  "started_utc": "2026-10-11T23:00:47.091699+00:00",
+  "finished_utc": "2026-10-11T23:00:47.098894+00:00",
+  "actual_wait_exit": 0,
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "sources": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/frozen-source/client/companion_chunk_bridge.lua",
+      "sha256": "95bb3582ec9fba3f9c7298c9672e942a67d25d9dc4ffed0ec3fa489f9958285d"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/frozen-source/server/runtime/standalone_views.lua",
+      "sha256": "772f421595ed05bc24ec92ff3907c7985925950a262b987d0cc1652a6780cfe2"
+    }
+  ],
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

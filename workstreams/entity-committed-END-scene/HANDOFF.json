@@ -1,0 +1,60 @@
+{
+  "candidate": 181,
+  "scope": "source-only",
+  "status": "two necessary NPC scene-provider Lua connections frozen; one syntax invocation passed; not executed/deployed",
+  "source_freeze": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/SOURCE-FREEZE.json",
+    "sha256": "d85c035c7e3781336042c2032470ef7f98e34dd25e8acc56d5e1b7e7f72e3c7b"
+  },
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/frozen-source/client/companion_chunk_bridge.lua",
+      "sha256": "95bb3582ec9fba3f9c7298c9672e942a67d25d9dc4ffed0ec3fa489f9958285d",
+      "bytes": 42182,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/baseline178/client/companion_chunk_bridge.lua",
+      "baseline_sha256": "e8b3704947bfabfebed8c3d4ad259b7652b8d67a97f82e1d9fb43dec770de817",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/patches/client/companion_chunk_bridge.lua.patch",
+      "patch_sha256": "6de32002e8318ae092ec61d38b9070ceb81b9d02cf5ec9656bbfb3c53bd55390",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/companion_chunk_bridge.lua"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/frozen-source/server/runtime/standalone_views.lua",
+      "sha256": "772f421595ed05bc24ec92ff3907c7985925950a262b987d0cc1652a6780cfe2",
+      "bytes": 12177,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/baseline178/server/runtime/standalone_views.lua",
+      "baseline_sha256": "eff11f625813d2ecea87afc1ff8a75a80c9f56ac6ca4d7ac8e4a9a6dc1b227d2",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/patches/server/runtime/standalone_views.lua.patch",
+      "patch_sha256": "498dd5d28845b1c7c354ea5b493ba2f05e5c5283cce0224f039aab400a7e23b7",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/runtime/standalone_views.lua"
+    }
+  ],
+  "actual_evidence": {
+    "pins": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/evidence/original-pins.json",
+    "pins_sha256": "f2fcc95391fdf9f11eb3e34abe6cced0144ff05f64ea78693334788efb37ae4f",
+    "observation": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/evidence/source-gap-observation.json",
+    "observation_sha256": "b13dd1fb2c076f0ad22d8a95f1738f730b4ee7ac9e5f75f028fd9de03e2bdb64"
+  },
+  "implementation": [
+    "The original completed/ACK-consumed entity_views caller and previously activated owned server logical lease remain mandatory. Existing strict whole-window readiness/reactivation and default committed_scene remain.",
+    "If that larger ticket has no strict committed scene, use only this same real current worker initial ticket with exact player/world/dimension/view/region/renderer generation/session generation. The bridge requires original owned ticket and current facade/world, genuine complete END coverage and current fence, and its existing actual active native models/collision ledgers.",
+    "The explicit END-only NPC reader may read committed actual active handles while the ticket itself awaits background whole-window preparation. It returns no ready/activation/ACK result and never treats hidden-prepared native rows as active.",
+    "Clip this real END scene to the original server required_bounds; empty intersections publish nothing. Original NPC coordinates, actor Realm/native guard, Setup/Spawn/food/damage paths, full resource preparation and whole-window ACK are unchanged."
+  ],
+  "syntax": {
+    "receipt": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current181-entity-main-play-source/syntax-receipt.json",
+    "receipt_sha256": "15a555f025733b2f35dc43965d5dd1c7abf7e91edaa1265e451d804865c4b84e",
+    "pid": 12943,
+    "actual_wait_exit": 0
+  },
+  "integration": {
+    "replaced": 2,
+    "added": 0,
+    "java_changes": 0,
+    "native_dll_changes": 0,
+    "requires_compile": false,
+    "next_package": 182,
+    "root_final_approval_required": true
+  },
+  "runtime_verified": false,
+  "actual_new_entity_Setup_spawn_or_battle_accepted": false
+}
