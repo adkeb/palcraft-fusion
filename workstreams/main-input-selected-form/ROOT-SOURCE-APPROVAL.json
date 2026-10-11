@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "approved": true,
+  "approved_utc": "2026-10-11T21:39:35.933582+00:00",
+  "HF": "4073f3a6a61c092e8ab05d6244ddac5f5a140d1141c4e995eb73569e248222d5",
+  "handoff_sha256": "4073f3a6a61c092e8ab05d6244ddac5f5a140d1141c4e995eb73569e248222d5",
+  "Root_complete_paired_patch_read": true,
+  "temporary_transport_action_release_and_real_teardown_off_contract_reviewed": true,
+  "original_four_TU_compile_and_link_actual_waits_zero": true,
+  "original_two_Lua_syntax_actual_wait_zero": true,
+  "actual_new_DLL_sha256": "15295b4c23904db7e03aff42943647f81d5707ce98ef09dc0580e20484b8251f",
+  "normal_package_composition_authorized": true,
+  "peer_review_pending": true,
+  "runtime_accepted": false,
+  "network_push": false
+}

@@ -1,0 +1,11 @@
+--- baseline176/server/features.lua
++++ frozen-source/server/features.lua
+@@ -105,7 +105,7 @@
+   end,factory=function()
+    if o.exchange then
+     local options={};for k,v in pairs(o.exchange)do options[k]=v end;options.json=J;options.readers=R
+-    options.resolve=api.resolve
++    options.resolve=api.resolve;options.local_realm=o.local_realm
+     options.bindings_read=function()return F.read(auth..'bindings-public.json')end
+     return load('exchange').new(options)
+    end

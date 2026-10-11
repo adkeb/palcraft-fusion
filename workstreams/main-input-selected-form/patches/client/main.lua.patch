@@ -1,0 +1,48 @@
+--- baseline176/client/main.lua
++++ frozen-source/client/main.lua
+@@ -285,6 +285,10 @@
+  os.remove(ROOT..name);assert(os.rename(ROOT..name..'.tmp',ROOT..name))
+  view_state.watermark=watermark
+ end
++local function clear_form_choice()
++ -- The existing local native API changes only selection, not UObject state.
++ if native_form_off then native_form_off()end
++end
+ local function reset(reason,known_dead)
+  local proof
+  if standalone and not known_dead then
+@@ -299,6 +303,9 @@
+   end
+  end
+  if known_dead then assert(standalone and standalone.realm:known_dead(last_native_proof)==true,'Original native world death not verified')end
++ local lost_form=not known_dead and form.active and(not live(form.pc)or not live(form.pawn)or not live(form.camera)
++  or(proof and(form.pc:GetAddress()~=proof.pc:GetAddress()or form.pawn:GetAddress()~=proof.pawn:GetAddress())))
++ if known_dead or lost_form or reason=='world_changed'or reason=='controller_or_pawn_lost'then clear_form_choice()end
+  local alive=not known_dead and collisions and collisions.context_alive and collisions.context_alive()==true or false
+  client_view.reset(reason,alive)
+  if known_dead then form.abandon(reason)
+@@ -385,7 +392,7 @@
+   assert(view.status().owned_server_leases==0,'Server still owns shared scene references')
+   server_features.retained_travel_handoff=nil;server_features.retained_travel_scenes=nil
+  end
+- client_view.reset('operator_stop',ctx.context_alive);form.stop('operator_stop')
++ clear_form_choice();client_view.reset('operator_stop',ctx.context_alive);form.stop('operator_stop')
+  -- Preserve the existing owner order: legacy visuals precede shared chunk cleanup.
+  if collisions then collisions.stop(ctx.context_alive)end
+  assert(features:stop('operator_stop',ctx)==true,'Client feature cleanup failed')
+@@ -521,6 +528,7 @@
+   assert(view.status().owned_server_leases==0,'Server still owns shared scene references')
+   server_features.retained_travel_handoff=nil;server_features.retained_travel_scenes=nil
+  end
++ clear_form_choice()
+  client_view.reset('normal_saved_shutdown',ctx.context_alive)
+  if known_dead then form.abandon('normal_saved_shutdown')else form.stop('normal_saved_shutdown')end
+  -- Preserve the existing owner order: legacy visuals precede shared chunk cleanup.
+@@ -736,6 +744,7 @@
+  stage('features',started);started=os.clock()
+  local before=form.active
+  if not view_state.held then form.tick(pc,actions_allowed and input or blocked_input,now)end
++ if before and not form.active and form.last_exit=='possession_changed'then clear_form_choice()end
+  if form.active~=before or now>=next_ui then next_ui=now+5000;widgets()end
+  stage('form',started);started=os.clock()
+  -- The newly updated camera actor is the render target. Reading the camera

@@ -1,0 +1,18 @@
+--- baseline176/server/exchange_v3.lua
++++ frozen-source/server/exchange_v3.lua
+@@ -204,7 +204,14 @@
+    if standalone then
+     assert(bound.pal_uid==binding.pal_uid and bound.world_id==config.runtime_scope.world_directory,'Current standalone identity/world differs')
+     local actual=Authority.read(bound.pc,config.runtime_scope.world_directory)
+-    assert(actual.server_session_id==bound.server_session_id,'Current standalone authority session changed')
++    -- The authenticated resolver uses the actual realm's lifetime session;
++    -- Engine ServerSessionId is a separate observation, not that lease identity.
++    local realm=assert(o.local_realm,'Current verified standalone realm required')
++    local proof=assert(realm:current(),'Current standalone realm unavailable')
++    assert(realm:validate(proof,bound.pc)==true and proof.server_session_id==bound.server_session_id
++     and proof.world_id==bound.world_id and proof.host_uid==bound.pal_uid
++     and live(proof.game_state)and proof.game_state:GetFullName()==actual.game_state_object,
++     'Current standalone authority session changed')
+    end
+    if bound.pal_uid~=q.player_uid then return migrated_request(q,bound)end
+   else local players=assert(read(ROOT..'players.json'));assert(players[q.mc_uid]==q.player_uid,'MC/Pal binding mismatch')end

@@ -1,0 +1,41 @@
+{
+  "candidate": 179,
+  "scope": "source-only",
+  "frozen": true,
+  "implementation_units": 2,
+  "replaced": 2,
+  "added": 0,
+  "java_changes": 0,
+  "native_dll_changes": 0,
+  "baseline": "exact176 inherited165 server/features.lua and151 server/exchange_v3.lua; original MC full157 production sources/artifacts unchanged",
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current179-exchange-main-play-source/frozen-source/server/features.lua",
+      "sha256": "6f564664db94b73ab055eef49e73e4bc61185e4b6aea9803e274096738f92fd9",
+      "bytes": 21820,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current179-exchange-main-play-source/baseline176/server/features.lua",
+      "baseline_sha256": "7b06d198a29366badda9c6aba3c9ae3ba2568545865bae1a6ea6160c621d5d1c",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current179-exchange-main-play-source/patches/server/features.lua.patch",
+      "patch_sha256": "b83f0974545be9de6b6f0cbec9b9fd0a36f0365408cfaa2fa63acc57f9c8ad0c",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/features.lua"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current179-exchange-main-play-source/frozen-source/server/exchange_v3.lua",
+      "sha256": "7b97b80d74f3a8aaf4a2b85791ed4ac98ff5e78c339a9f7f0ca1f0fc44b3a4e3",
+      "bytes": 23597,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current179-exchange-main-play-source/baseline176/server/exchange_v3.lua",
+      "baseline_sha256": "67d7dfbdc0713d6041eeb047a0c03f366b8e16a08b17be2f4cf8a7610ef5f360",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current179-exchange-main-play-source/patches/server/exchange_v3.lua.patch",
+      "patch_sha256": "58b9e830b8e35b5e145db3781fe30c93f1acddf52b7680b5a2605aec2154aa84",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/exchange_v3.lua"
+    }
+  ],
+  "syntax": {
+    "receipt": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current179-exchange-main-play-source/syntax-receipt.json",
+    "receipt_sha256": "be9d9deb44d07048831988a88bbca157c91330f515d2fd07fe22d237dbc5de17",
+    "pid": 6048,
+    "actual_wait_exit": 0
+  },
+  "runtime_verified": false,
+  "packaged_or_deployed": false
+}

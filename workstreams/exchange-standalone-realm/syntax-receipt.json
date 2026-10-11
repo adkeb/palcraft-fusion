@@ -1,0 +1,29 @@
+{
+  "scope": "one syntax invocation for two changed Lua units; no source execution",
+  "pid": 6048,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current179-exchange-main-play-source/frozen-source/server/features.lua",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current179-exchange-main-play-source/frozen-source/server/exchange_v3.lua"
+  ],
+  "started_utc": "2026-10-11T21:41:05.686984+00:00",
+  "finished_utc": "2026-10-11T21:41:05.692840+00:00",
+  "actual_wait_exit": 0,
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "sources": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current179-exchange-main-play-source/frozen-source/server/features.lua",
+      "sha256": "6f564664db94b73ab055eef49e73e4bc61185e4b6aea9803e274096738f92fd9"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current179-exchange-main-play-source/frozen-source/server/exchange_v3.lua",
+      "sha256": "7b97b80d74f3a8aaf4a2b85791ed4ac98ff5e78c339a9f7f0ca1f0fc44b3a4e3"
+    }
+  ],
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

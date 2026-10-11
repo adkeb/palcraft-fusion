@@ -1,0 +1,356 @@
+{
+  "schema": 1,
+  "candidate": 177,
+  "scope": "one authorized cached offline full production renderer build",
+  "ok": true,
+  "source_freeze_sha256": "e1fab07872f59ffc8817854aafa080ab121dbd199ed7d068236a03e292308c95",
+  "compiler": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/zig-aarch64-macos-0.15.2/zig",
+  "compiler_sha256": "c65cd34917923f575448cc0603dd7c2326da0af0e5c323043d090662dcdf351c",
+  "source_root": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native",
+  "source_pins": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/launcher/windows_paths.hpp",
+      "sha256": "275db22fc6617ec1fbee10a581f83831e001c00a03ebb20cef491b69fcb58504",
+      "bytes": 4639
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/compositor.cpp",
+      "sha256": "2c7b33dc51136f218bb99f5e5548d90ba7d24664c7f872d99f718822fe742fb1",
+      "bytes": 11434
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/compositor.h",
+      "sha256": "8a65d27bc601fe2f7d31b0b7cbbc505a71fa229a9522c74ae712a8853f62eb95",
+      "bytes": 1949
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/controls.cpp",
+      "sha256": "0300411e3a4a0a3516368aab6b9bb92ad174bc62b96235018b79752359d8738d",
+      "bytes": 27025
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/controls.h",
+      "sha256": "9e3b8ba5911f13a60ef6c6be44f70b757ff95cf45e803367d974367fc5bf59ef",
+      "bytes": 260
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/form_requests.h",
+      "sha256": "caeef016b8fc59f9e97d6fd3a12fe9fd7a3a9eb6d3d73b6a24e069357b5750a1",
+      "bytes": 1068
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/host_mouse_warp.h",
+      "sha256": "399bf43a1d5efac08bba152fceaae7d1eaf496e8607bd1436e69c3c4083fdf27",
+      "bytes": 1884
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/input_transport.h",
+      "sha256": "0b40df23c3c6904bee40ad15ed4c2c9da0d3d63198bd70a9b681f06d50a11306",
+      "bytes": 765
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/mouse_message_compat.h",
+      "sha256": "551a1fa0488a69a437ee871e48a868272c605540e72a8fd0a68a55f9d4746ce5",
+      "bytes": 4392
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/palcraft.cpp",
+      "sha256": "2017fbb7248e5304f5f1499ae86b98bf33594eea7e06008805310bfe6e8d08de",
+      "bytes": 14665
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/sdk/reshade.hpp",
+      "sha256": "cf3cd150920ea310b4b1e2e4f11ab8d7221a9fc18755f4891a026563311b524c",
+      "bytes": 19416
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/sdk/reshade_api.hpp",
+      "sha256": "8d83ec8a620c48da7a20d975bd27b3345b24d3f0d5b78ae4c4fe633d61b804eb",
+      "bytes": 58030
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/sdk/reshade_api_device.hpp",
+      "sha256": "a716c44b6fbb064dbbb0826687728f21aa71ed45e13564e4dc1cdf36da5bdfa0",
+      "bytes": 87997
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/sdk/reshade_api_format.hpp",
+      "sha256": "68caa17fef712043e810ab88770c15af009aa3c7693e5c115ddc324f2d0809a7",
+      "bytes": 18134
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/sdk/reshade_api_pipeline.hpp",
+      "sha256": "5bda8e07260c2c60f0fd18a78b11782aed8f69e5d24b5757874614caafdf416f",
+      "bytes": 49493
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/sdk/reshade_api_resource.hpp",
+      "sha256": "32cdafe6d783813f3ac72ad43e426638d8d0fef56bcb558fad218a14cfb75ee3",
+      "bytes": 28761
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/sdk/reshade_events.hpp",
+      "sha256": "2717f56e2bd89af6d708c9c316353d6581c5a41d4526629fadba51d13be57a89",
+      "bytes": 124513
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/sdk/reshade_overlay.hpp",
+      "sha256": "ed914b12fbc41ed038287b0163c0bc934772afcff2c22392044c6008adc5ae79",
+      "bytes": 95106
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/ws.cpp",
+      "sha256": "5498383e2ffc76798957a27b468be45371a8c3b37a3ecb017be3a1831902c2f7",
+      "bytes": 5279
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/ws.h",
+      "sha256": "0082ca2024b3d25b10f9c7110592e6aad5e050d52ba435ae0be8e5a436b497e8",
+      "bytes": 1156
+    }
+  ],
+  "four_translation_units_compiler_invoked": [
+    "palcraft",
+    "controls",
+    "ws",
+    "compositor"
+  ],
+  "records": [
+    {
+      "stage": "palcraft",
+      "argv": [
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/zig-aarch64-macos-0.15.2/zig",
+        "c++",
+        "-target",
+        "x86_64-windows-gnu",
+        "-std=c++17",
+        "-O2",
+        "-DNOMINMAX",
+        "-Wall",
+        "-Wextra",
+        "-Wno-unknown-attributes",
+        "-fno-lto",
+        "-I/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/sdk",
+        "-c",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/palcraft.cpp",
+        "-o",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/objects/palcraft.obj"
+      ],
+      "actual_Popen_pid": 5922,
+      "actual_wait_completed": true,
+      "actual_exit_code": 0,
+      "started_utc": "2026-10-11T21:34:56.166851+00:00",
+      "elapsed_seconds": 1.273146583,
+      "stdout": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/logs/palcraft.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/logs/palcraft.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "stage": "controls",
+      "argv": [
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/zig-aarch64-macos-0.15.2/zig",
+        "c++",
+        "-target",
+        "x86_64-windows-gnu",
+        "-std=c++17",
+        "-O2",
+        "-DNOMINMAX",
+        "-Wall",
+        "-Wextra",
+        "-Wno-unknown-attributes",
+        "-fno-lto",
+        "-I/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/sdk",
+        "-c",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/controls.cpp",
+        "-o",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/objects/controls.obj"
+      ],
+      "actual_Popen_pid": 5934,
+      "actual_wait_completed": true,
+      "actual_exit_code": 0,
+      "started_utc": "2026-10-11T21:34:57.440407+00:00",
+      "elapsed_seconds": 1.0383243329999998,
+      "stdout": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/logs/controls.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/logs/controls.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "stage": "ws",
+      "argv": [
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/zig-aarch64-macos-0.15.2/zig",
+        "c++",
+        "-target",
+        "x86_64-windows-gnu",
+        "-std=c++17",
+        "-O2",
+        "-DNOMINMAX",
+        "-Wall",
+        "-Wextra",
+        "-Wno-unknown-attributes",
+        "-fno-lto",
+        "-I/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/sdk",
+        "-c",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/ws.cpp",
+        "-o",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/objects/ws.obj"
+      ],
+      "actual_Popen_pid": 5942,
+      "actual_wait_completed": true,
+      "actual_exit_code": 0,
+      "started_utc": "2026-10-11T21:34:58.479169+00:00",
+      "elapsed_seconds": 0.9272122920000001,
+      "stdout": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/logs/ws.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/logs/ws.stderr",
+      "stderr_sha256": "c328d46db6fbb2d57db41212c12b7a60bc730a831a63269571c4da436f13a8bc"
+    },
+    {
+      "stage": "compositor",
+      "argv": [
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/zig-aarch64-macos-0.15.2/zig",
+        "c++",
+        "-target",
+        "x86_64-windows-gnu",
+        "-std=c++17",
+        "-O2",
+        "-DNOMINMAX",
+        "-Wall",
+        "-Wextra",
+        "-Wno-unknown-attributes",
+        "-fno-lto",
+        "-I/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/sdk",
+        "-c",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/native/render/compositor.cpp",
+        "-o",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/objects/compositor.obj"
+      ],
+      "actual_Popen_pid": 5944,
+      "actual_wait_completed": true,
+      "actual_exit_code": 0,
+      "started_utc": "2026-10-11T21:34:59.406817+00:00",
+      "elapsed_seconds": 0.7495318339999999,
+      "stdout": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/logs/compositor.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/logs/compositor.stderr",
+      "stderr_sha256": "f0259b09d53e7bfa306ebe847bf045b3786819e3e03c55c3fa20b28ab4f725de"
+    },
+    {
+      "stage": "link",
+      "argv": [
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/zig-aarch64-macos-0.15.2/zig",
+        "c++",
+        "-target",
+        "x86_64-windows-gnu",
+        "-shared",
+        "-fno-lto",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/objects/palcraft.obj",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/objects/controls.obj",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/objects/ws.obj",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/objects/compositor.obj",
+        "-o",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/PalCraftRender-v16-portable-operator.dll",
+        "-lws2_32",
+        "-luser32",
+        "-ld3d11",
+        "-ldxgi"
+      ],
+      "actual_Popen_pid": 5946,
+      "actual_wait_completed": true,
+      "actual_exit_code": 0,
+      "started_utc": "2026-10-11T21:35:00.156848+00:00",
+      "elapsed_seconds": 0.19020741699999988,
+      "stdout": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/logs/link.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/logs/link.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "fresh_objects": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/objects/palcraft.obj",
+      "sha256": "ef2088263c25c984ba40aebfeb71826f659db9c3b40516cf91566fd55307d704"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/objects/controls.obj",
+      "sha256": "90b1db735f4027efb976fa8599c832d9d4e57f24c7617b4f2f0f105c45f0d3b8"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/objects/ws.obj",
+      "sha256": "d5d4dff05f4fb7245a4ae12a993b076f4d7484b749d13de0d218c54614600de6"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/objects/compositor.obj",
+      "sha256": "4eb8c2e4ae864d16fb29130b249d755986b299055e69cf6339e2561b98bb35fb"
+    }
+  ],
+  "existing_project_object_or_DLL_link_inputs": [],
+  "project_object_reuse": false,
+  "standard_dependency_cache_seeded_from": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current92-native-authority-life-build/native/build-cache/global",
+  "cache_writes_only_in_new177": true,
+  "empty_local_cache": true,
+  "worker_concurrency": 1,
+  "nice": 19,
+  "output": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/PalCraftRender-v16-portable-operator.dll",
+  "output_sha256": "15295b4c23904db7e03aff42943647f81d5707ce98ef09dc0580e20484b8251f",
+  "output_bytes": 493056,
+  "target": "payload/PalCraft-Client/Pal/Binaries/Win64/PalCraftRender-v16-portable-operator.dll",
+  "baseline_DLL_sha256": "cb169f9243554e3ad5a31e9fd563bf70a1f5ef3fc8b1ac3fecb168d3aa31919b",
+  "pe": {
+    "format": "PE32+ DLL",
+    "machine": "AMD64",
+    "exports": [
+      "DESCRIPTION",
+      "NAME",
+      "palcraft_commit_camera",
+      "palcraft_form_off",
+      "palcraft_form_on",
+      "palcraft_resume_actions",
+      "palcraft_suspend_actions"
+    ],
+    "imports": [
+      "WS2_32.dll",
+      "USER32.dll",
+      "api-ms-win-crt-private-l1-1-0.dll",
+      "api-ms-win-crt-runtime-l1-1-0.dll",
+      "api-ms-win-crt-stdio-l1-1-0.dll",
+      "api-ms-win-crt-string-l1-1-0.dll",
+      "api-ms-win-crt-time-l1-1-0.dll",
+      "KERNEL32.dll",
+      "api-ms-win-crt-heap-l1-1-0.dll",
+      "api-ms-win-crt-convert-l1-1-0.dll",
+      "api-ms-win-crt-locale-l1-1-0.dll"
+    ]
+  },
+  "baseline_pe": {
+    "format": "PE32+ DLL",
+    "machine": "AMD64",
+    "exports": [
+      "DESCRIPTION",
+      "NAME",
+      "palcraft_commit_camera",
+      "palcraft_form_off",
+      "palcraft_form_on",
+      "palcraft_resume_actions",
+      "palcraft_suspend_actions"
+    ],
+    "imports": [
+      "WS2_32.dll",
+      "USER32.dll",
+      "api-ms-win-crt-private-l1-1-0.dll",
+      "api-ms-win-crt-runtime-l1-1-0.dll",
+      "api-ms-win-crt-stdio-l1-1-0.dll",
+      "api-ms-win-crt-string-l1-1-0.dll",
+      "api-ms-win-crt-time-l1-1-0.dll",
+      "KERNEL32.dll",
+      "api-ms-win-crt-heap-l1-1-0.dll",
+      "api-ms-win-crt-convert-l1-1-0.dll",
+      "api-ms-win-crt-locale-l1-1-0.dll"
+    ]
+  },
+  "original_exports_import_modules_and_80byte_input_ABI_preserved": true,
+  "network_or_download": false,
+  "executed_or_installed": false,
+  "runtime_verified": false
+}

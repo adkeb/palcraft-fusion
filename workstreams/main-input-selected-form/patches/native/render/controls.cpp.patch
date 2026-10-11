@@ -1,0 +1,38 @@
+--- baseline176/native/render/controls.cpp
++++ frozen-source/native/render/controls.cpp
+@@ -184,17 +184,24 @@
+ void controls_feedback(const std::string &s){menu=build&&s.find("\"screen\":true")!=std::string::npos;feedbackAt=GetTickCount64();}
+ double controls_viewport_aspect(){return viewportWidth&&viewportHeight?double(viewportWidth)/viewportHeight:16.0/9.0;}
+ void controls_suspend_actions(bool paused){actionsSuspended=paused;}
+-void controls_request_form(bool on){formRequests.submit(on);}
++void controls_request_form(bool on){
++ // This existing local off request also closes a real Realm/pose lifetime.
++ // Clear the choice now even if transport generation changes before take().
++ if(!on)set_build_mode(false);
++ formRequests.submit(on);
++}
+ void controls_tick(WsClient &ws,bool active){
+  const auto tick=GetTickCount64();DWORD pid=0;HWND h=GetForegroundWindow();GetWindowThreadProcessId(h,&pid);
+- bool live=active&&ws.connected()&&pid==GetCurrentProcessId()&&platformFocused()&&!actionsSuspended;
++ static int generation=-1;bool newConnection=ws.connected()&&ws.generation()!=generation;
++ // A transport boundary releases actions/leases, not the user's F5 choice.
++ bool live=active&&ws.connected()&&!newConnection&&pid==GetCurrentProcessId()&&platformFocused()&&!actionsSuspended;
++ if(!live)ClipCursor(nullptr);
+  if(live&&!accepts)mouseAfter=tick+40;accepts=live;
+  if(live&&h!=window){
+   if(window&&original&&IsWindow(window))SetWindowLongPtrW(window,GWLP_WNDPROC,reinterpret_cast<LONG_PTR>(original));
+   window=h;original=reinterpret_cast<WNDPROC>(SetWindowLongPtrW(h,GWLP_WNDPROC,reinterpret_cast<LONG_PTR>(hook)));
+  }
+  static ULONGLONG viewportAt=0;if(window&&tick-viewportAt>=100){viewportAt=tick;RECT r{};if(GetClientRect(window,&r)){viewportWidth=static_cast<uint32_t>(r.right-r.left);viewportHeight=static_cast<uint32_t>(r.bottom-r.top);}}
+- static int generation=-1;bool newConnection=ws.connected()&&ws.generation()!=generation;
+  // Diagnostic state only; no new log, transport, timer or mode writer.
+  struct BuildOffObservation{const char*reason="none";ULONGLONG tick=0;int generationBefore=-1,generationAfter=-1;
+   bool active=false,connected=false,suspended=false,f5=false,esc=false;int requested=-1;};
+@@ -207,7 +214,6 @@
+    observedBuildOff=true;
+   }
+  };
+- if(!ws.connected()||newConnection||(!active&&actionsSuspended.load()))observeBuildMode(false,!ws.connected()?"websocket_disconnected":(newConnection?"connection_generation_changed":"camera_inactive"));
+  if(newConnection)generation=ws.generation();
+  f5MessageGeneration=ws.connected()?generation:-1;
+  formRequests.observed_generation(generation);

@@ -1,0 +1,13 @@
+--- baseline176/client/form.lua
++++ frozen-source/client/form.lua
+@@ -131,7 +131,9 @@
+ end
+ function M.tick(pc,input,now_ms)
+  now_ms=now_ms or os.clock()*1000
+- if M.active and(not same(pc,M.pc)or not same(pc.Pawn,M.pawn)or not live(M.camera))then leave('possession_changed')end
++ if M.active and(not same(pc,M.pc)or not same(pc.Pawn,M.pawn)or not live(M.camera))then
++  leave('possession_changed');return false
++ end
+  local input_fresh=fresh(input)
+  -- Mode is the producer's persistent choice; freshness only grants actions.
+  -- An unchanged/torn/paused input sample cannot manufacture a mode-off edge.

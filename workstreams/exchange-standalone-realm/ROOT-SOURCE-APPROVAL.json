@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "approved": true,
+  "approved_utc": "2026-10-11T21:44:32.656141+00:00",
+  "HF": "2d4e6cc3babd99f769d3674eda51928c8176523023581ca70933cbbdc5affae8",
+  "handoff_sha256": "2d4e6cc3babd99f769d3674eda51928c8176523023581ca70933cbbdc5affae8",
+  "Root_complete_paired_patch_read": true,
+  "original_standalone_authority_read_and_real_Realm_PC_game_state_session_contract_reviewed": true,
+  "original_two_Lua_syntax_actual_wait_zero": true,
+  "original_transaction_and_paid_refund_routes_preserved": true,
+  "normal_package_composition_authorized": true,
+  "runtime_accepted": false,
+  "network_push": false
+}

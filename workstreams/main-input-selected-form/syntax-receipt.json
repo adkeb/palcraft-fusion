@@ -1,0 +1,29 @@
+{
+  "scope": "one invocation for2 changed Lua; C++ requires following full production build",
+  "pid": 5877,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/client/main.lua",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/client/form.lua"
+  ],
+  "actual_wait_exit": 0,
+  "started_utc": "2026-10-11T21:33:45.058401+00:00",
+  "finished_utc": "2026-10-11T21:33:45.065351+00:00",
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "sources": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/client/main.lua",
+      "sha256": "68bdfc75ab052bb16ed5c909e465fc889f1fcd07c2f5ddb94409d2bbd9c985e9"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/frozen-source/client/form.lua",
+      "sha256": "cdb9f59a803193f7751c2a5f5a89ab91a464a892e0a23ff12226e9c28193800e"
+    }
+  ],
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

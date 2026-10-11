@@ -1,0 +1,47 @@
+{
+  "candidate": 177,
+  "reviewer": "/root/review_main169",
+  "scope": "one complete paired small diff and original input/local-off/teardown contracts plus existing actual full production build receipt; no DLL loading",
+  "recommend_source_and_artifact_approval": true,
+  "findings": [],
+  "source_freeze_sha256": "e1fab07872f59ffc8817854aafa080ab121dbd199ed7d068236a03e292308c95",
+  "handoff_json_sha256": "4073f3a6a61c092e8ab05d6244ddac5f5a140d1141c4e995eb73569e248222d5",
+  "hf_json_sha256": "7c71b47883e30385fa66185cf9453619932ae080a977725bac0bdf8af613ab7d",
+  "source_sha256": {
+    "native/render/controls.cpp": "0300411e3a4a0a3516368aab6b9bb92ad174bc62b96235018b79752359d8738d",
+    "client/main.lua": "68bdfc75ab052bb16ed5c909e465fc889f1fcd07c2f5ddb94409d2bbd9c985e9",
+    "client/form.lua": "cdb9f59a803193f7751c2a5f5a89ab91a464a892e0a23ff12226e9c28193800e"
+  },
+  "all_source_baseline_patch_pins_and_complete_diffs_match": true,
+  "all_fortysix_hf_file_hashes_and_bytes_match": true,
+  "contracts_reviewed": [
+    "Transport/frame boundaries retain selection while the original current owner/focus/authorization/stale gates remain. A new connection is ineligible for actions and original key/action/movement/mouse release paths remain.",
+    "The existing local off API synchronously clears only atomic build/menu selection; queued on requests retain their original generation and authorization gate. The local off path performs no UObject operation.",
+    "The Lua counterpart invokes local off on explicit stop/saved shutdown or real world/controller/possession/camera loss. The known-dead branch short-circuits old form UObject reads and retains original lifetime verification/abandon behavior.",
+    "form.tick returns after a real possession/camera-loss leave, so the same callback cannot re-enter before the paired local off. Persistent selection during temporary input/authorization waits remains."
+  ],
+  "existing_lua_syntax": {
+    "receipt_sha256": "e27f9f24135aa72db7c79618fbb11617cbf8755615df031062518c5fe3e57e85",
+    "pid": 5877,
+    "actual_wait_exit": 0,
+    "both_receipt_source_pins_match": true,
+    "reviewer_repeated_parse": false
+  },
+  "existing_native_build": {
+    "receipt_sha256": "bd14633a8075cd5b7ac376643977698465a470a5d9d796402b8e193746426110",
+    "actual_four_translation_units": ["palcraft", "controls", "ws", "compositor"],
+    "actual_stage_pids": [5922, 5934, 5942, 5944, 5946],
+    "actual_waits_completed": [true, true, true, true, true],
+    "actual_exit_codes": [0, 0, 0, 0, 0],
+    "all_four_fresh_object_hashes_match": true,
+    "old_project_object_or_DLL_link_inputs": [],
+    "artifact_actual_sha256": "15295b4c23904db7e03aff42943647f81d5707ce98ef09dc0580e20484b8251f",
+    "artifact_actual_bytes": 493056,
+    "artifact_matches_handoff_and_build_receipt": true,
+    "original_seven_exports_import_modules_and_80byte_ABI_preserved_in_receipt": true,
+    "reviewer_build_repeated": false,
+    "reviewer_DLL_loaded": false
+  },
+  "runtime_mode_food_or_combat_accepted": false,
+  "root_package_and_runtime_responsibility_preserved": true
+}
