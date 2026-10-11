@@ -1,0 +1,147 @@
+--- baseline172/server/entities.lua
++++ frozen-source/server/entities.lua
+@@ -113,24 +113,86 @@
+   if e.cp and live(e.cp)then M.by_parameter[e.cp:GetAddress()]=nil end
+   if live(e.handle)then manager:DespawnCharacterByHandle(e.handle,nil)end
+  end
++ local function awaiting(e,phase,reason)
++  e.phase=phase;e.pending_reason=reason;e.initialization_stalled=now()-e.requested>=10
++  return false -- The real handle remains owned; elapsed time is not native readiness.
++ end
++ local function pal_ai_class(class)
++  local seen={}
++  for _=1,64 do
++   if not live(class)then return false end
++   local at=class:GetAddress();if seen[at]then return false end;seen[at]=true
++   if class:GetFullName()=='Class /Script/Pal.PalAIController'then return true end
++   class=class:GetSuperStruct()
++  end
++  return false
++ end
+  local function configure(e)
+-  local a=e.handle:TryGetIndividualActor();if not live(a)then return false end
++  local a=e.handle:TryGetIndividualActor();if not live(a)then return awaiting(e,'awaiting_native_actor')end
+   current_authority(a)
+-  assert(a:HasAuthority(),'Spawned body lacks server authority')
+-  if not a:IsInitialized()then return false end
+-  local cp,ip=parameter(a);if numeric(cp:GetMaxHP())<=0 then return false end
++  assert(a:HasAuthority()and a:IsA('/Script/Pal.PalCharacter')and not a:IsA('/Script/Pal.PalPlayerCharacter'),
++   'Spawned body lacks its actual non-player authority')
++  -- Guard the actual actor/component before activation can initialize or damage it.
++  e.actor=a;M.by_actor[a:GetAddress()]=e
++  local cp=a:GetCharacterParameterComponent()
++  if live(cp)then e.cp=cp;M.by_parameter[cp:GetAddress()]=e end
++  local movement=a.CharacterMovement
++  if not live(movement)then return awaiting(e,'awaiting_native_movement')end
++  movement:DisableMovement();a:SetActorEnableCollision(false)
++  if not e.activation_requested then e.activation_requested=true;a:SetActiveActor(true)end
+   local controller=a:GetController()
+-  if live(controller)then assert(controller:IsA('/Script/Pal.PalAIController'),'Body controller is not a Pal AI controller');controller:SetActiveAI(false)end
+-  a.CharacterMovement:DisableMovement()
+-  ip:SetUncapturable(true);ip:SetDisableNaturalHealing(FName('PalCraftMCBody'),true);ip:SetDisableNaturalUpdate(FName('PalCraftMCBody'),true)
+-  ip:SetCanTargetFromAI(true)
+-  e.actor,e.cp,e.ip=a,cp,ip;e.native_id=id_for(a);M.by_actor[a:GetAddress()]=e;M.by_parameter[cp:GetAddress()]=e
++  if live(controller)then
++   current_authority(controller);assert(controller:HasAuthority(),'Body controller lacks authority')
++   if not controller:IsA('/Script/Pal.PalAIController')then
++    M.errors[e.id]='body_controller_is_not_pal_ai';return awaiting(e,'native_controller_type_error')
++   end
++   controller:SetActiveAI(false)
++  end
++  if not a:IsInitialized()then return awaiting(e,'awaiting_native_initialization')end
++  if not live(cp)then return awaiting(e,'awaiting_native_parameters','character_component_unavailable')end
++  local ip=cp:GetIndividualParameter()
++  if not live(ip)then return awaiting(e,'awaiting_native_parameters','individual_parameter_unavailable')end
++  if numeric(cp:GetMaxHP())<=0 then return awaiting(e,'awaiting_native_parameters','max_hp_not_initialized')end
++  e.cp,e.ip=cp,ip
+   if not e.guard_registered then e.original_hp=numeric(cp:GetHP());e.guard_registered=true end
+-  a:SetActiveActor(true);controller=a:GetController()
+-  if not live(controller)then e.phase='awaiting_native_controller';return false end
+-  assert(controller:IsA('/Script/Pal.PalAIController'),'Body controller is not a Pal AI controller')
+-  controller:SetActiveAI(false);a.CharacterMovement:DisableMovement()
+-  if e.phase~='active'then M.confirmed.spawns=M.confirmed.spawns+1 end;e.phase='active'
++  if not e.parameters_configured then
++   ip:SetUncapturable(true);ip:SetDisableNaturalHealing(FName('PalCraftMCBody'),true);ip:SetDisableNaturalUpdate(FName('PalCraftMCBody'),true)
++   ip:SetCanTargetFromAI(true);e.parameters_configured=true
++   local individual=e.handle:GetIndividualID()
++   e.native_id='pal:'..guid(individual.PlayerUId)..'/'..guid(individual.InstanceId)
++  end
++  if not live(controller)and not e.controller_requested then
++   -- Use this real actor's default class. Never invent/overwrite a controller
++   -- class or retry an attempted native creation after an uncertain result.
++   local class=unwrap(a.AIControllerClass);local from_actor=pal_ai_class(class)
++   if not from_actor then
++    local cdo=a:GetClass():GetCDO()
++    class=cdo and cdo:IsValid()and unwrap(cdo.AIControllerClass)or nil
++   end
++   if not pal_ai_class(class)then return awaiting(e,'awaiting_native_controller','default_pal_controller_class_unavailable')end
++   e.controller_requested=true
++   local ok,why=pcall(function()
++    if from_actor then a:SpawnDefaultController()
++    else utility:SpawnControllerAndPossess(class,a)end
++   end)
++   if not ok then
++    e.controller_error=tostring(why);M.errors[e.id]=e.controller_error
++    return awaiting(e,'native_controller_call_uncertain',e.controller_error)
++   end
++   controller=a:GetController()
++  end
++  if not live(controller)then return awaiting(e,'awaiting_native_controller',e.controller_error)end
++  current_authority(controller);assert(controller:HasAuthority(),'Body controller lacks authority')
++  if not controller:IsA('/Script/Pal.PalAIController')then
++   M.errors[e.id]='body_controller_is_not_pal_ai';return awaiting(e,'native_controller_type_error')
++  end
++  local possessed=controller.Pawn
++  if not live(possessed)or possessed:GetAddress()~=a:GetAddress()then
++   return awaiting(e,'awaiting_native_controller','controller_has_not_possessed_body')
++  end
++  controller:SetActiveAI(false);movement:DisableMovement();e.controller=controller
++  if e.phase~='active'then M.confirmed.spawns=M.confirmed.spawns+1 end
++  e.phase='active';e.pending_reason=nil;e.initialization_stalled=false
+   return true
+  end
+  local native_frames
+@@ -165,7 +227,7 @@
+  local function update_body(e,r,scene)
+   e.state=r;e.scene=scene;e.missing=0
+   if not e.actor or not live(e.actor)or e.phase~='active'then
+-   if not configure(e)then assert(now()-e.requested<10,'Native actor spawn timed out');return end
++   if not configure(e)then return end
+   end
+   local p=world(r,scene);local half=e.actor.CapsuleComponent:GetScaledCapsuleHalfHeight();p.Z=p.Z+half
+   e.actor:K2_SetActorLocation(p,false,{},true);e.actor:K2_SetActorRotation({Pitch=0,Yaw=-90-r.yaw,Roll=0},false)
+@@ -335,7 +397,9 @@
+   local cp=unwrap(context);if not live(cp)then return end
+   local owner=cp:GetOwner();if not live(owner)or not owner:HasAuthority()then return end
+   current_authority(owner)
+-  local result=unwrap(damage_param);local body=M.by_parameter[cp:GetAddress()]
++  local result=unwrap(damage_param);local body=M.by_parameter[cp:GetAddress()]or M.by_actor[owner:GetAddress()]
++  -- Activation may create the component synchronously after by_actor registration.
++  if body then M.by_parameter[cp:GetAddress()]=body;body.cp=cp end
+   M.damage_serial=(M.damage_serial or 0)+1
+   local attacker_body=live(result.Attacker)and M.by_actor[result.Attacker:GetAddress()]
+   if not body and attacker_body then
+@@ -505,6 +569,14 @@
+      end
+      for id,e in pairs(M.bodies)do if not wanted[id]then e.missing=(e.missing or 0)+1;if not M.scenes[e.scene.region_id]or e.missing>2 then remove(e);M.bodies[id]=nil end end end
+     end
++    -- Native construction is asynchronous and must progress even when MC has
++    -- no new entity revision. This observes the same handle; never another Spawn.
++    if not changed then
++     for _,e in pairs(M.bodies)do if e.phase~='active'then
++      local scene=M.scenes[e.scene.region_id]
++      if scene and e.state.dimension==scene.dim and covered(e.state,scene)then update_body(e,e.state,scene)end
++     end end
++    end
+     -- A ticket/connection can retire while the MC revision is unchanged. Reconcile
+     -- only the visual projections against the current committed scenes on this same tick.
+     local projected={}
+@@ -554,7 +626,7 @@
+   return handles,pending,verify
+  end
+  function M.status()
+-  local n=0;local bodies=J.array();for id,e in pairs(M.bodies)do n=n+1;bodies[#bodies+1]={id=id,phase=e.phase,species=e.species,actor_name=e.actor and live(e.actor)and e.actor:GetFullName()or nil,render='native_pal_surrogate_pending_mc_model'}end
++  local n=0;local bodies=J.array();for id,e in pairs(M.bodies)do n=n+1;bodies[#bodies+1]={id=id,phase=e.phase,species=e.species,actor_name=e.actor and live(e.actor)and e.actor:GetFullName()or nil,pending_reason=e.pending_reason,initialization_stalled=e.initialization_stalled==true,controller_creation_attempted=e.controller_requested==true,render='native_pal_surrogate_pending_mc_model'}end
+   local projectile_count=0;for _ in pairs(M.projectiles)do projectile_count=projectile_count+1 end
+   return {v=1,t='entity_status',authority='pal_server',running=M.running,phase=M.phase,session=session,epoch=epoch,
+    bodies=n,mappings=bodies,projectile_projections=projectile_count,projectile_body_spawns=0,errors=M.errors,confirmed=M.confirmed,pending={mc_models_and_animations=true,native_spawn_and_hooks=M.confirmed.spawns==0,native_despawn_confirmation=M.cleanup_pending or 0},

@@ -1,0 +1,76 @@
+{
+  "candidate": 173,
+  "scope": "source-only",
+  "status": "single implementation source frozen; one syntax invocation passed; not deployed",
+  "source_freeze": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/SOURCE-FREEZE.json",
+    "sha256": "aeaac963190271849b12e1dc751e3b06fc1734c6082056adf645f60b4658bb02"
+  },
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/frozen-source/server/entities.lua",
+      "sha256": "663e6f383c228f22beb6a0b96626ff27a2c8f7ec33298fd94dfc591dadc6991c",
+      "bytes": 42228,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/baseline172/server/entities.lua",
+      "baseline_sha256": "87e759cff6adf706ce755e7b5876118657b2d3c23168c15fbd09ffc36de08656",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/patches/server/entities.lua.patch",
+      "patch_sha256": "3510f85b3bee244671fdb9136156a2d372362b60bf904a5430ca6a5db656565a",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/entities.lua"
+    }
+  ],
+  "actual_evidence": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current172-native-main-flow/actual172-normal-food-main-server-features.raw.json",
+    "source_proven_failure": "Spawn handle/actor exists, but optional IndividualParameter asserts before activation, and10second controller wait asserts whole M.tick into runningfalse, causing feature stop to close player-vitals/paid food. Real172 Boars waited for controller; DreamDemon lacked IndividualParameter.",
+    "created": 3,
+    "setup_actual_bool": true,
+    "spawns_confirmed": 0,
+    "native_frame_uncertain": 0,
+    "food_native_route": "PalItemUseProcessor:UseItemToCharacter_ServerInternal",
+    "food_confirmed": 0
+  },
+  "implementation": [
+    "Register each actual handle body, then by_actor as soon as the real non-player authority actor appears. Register actual CP in by_parameter before activation. Native HP-stage also resolves that same guarded actor if the component was created synchronously during activation.",
+    "Perform original SetActiveActor once while guarded. CP/IP/initialization/movement/maxHP temporarily missing remain explicit individual pending;10seconds marks initialization_stalled and never declares success or stops player service.",
+    "Read actual actor default AIControllerClass; only a real PalAIController class ancestry qualifies. Existing Pawn:SpawnDefaultController is attempted once. If the actual class CDO supplies the original default class, existing PalUtility:SpawnControllerAndPossess may use that class without writing AIControllerClass. Both are small existing normal SDK calls, not unsafe Setup/Spawn wrappers.",
+    "Before marking active, require actual live controller, current same world/authority, PalAIController type and real controller.Pawn==this actor. Keep original AI disable, movement/MC body updates and HP-stage/death/drop protection. Missing default class or native controller-call failure stays tracked individually and no second controller or body creation is automatically attempted.",
+    "Pending configure continues on the same handle in the existing tick even when MC revision is unchanged, within the same current committed scene.",
+    "Real authority, HP guard and native-hook failures retain original explicit fatal behavior. Original actual-player scan/vitals, food processor/payment/receipts and damage/death/drop routes are unchanged."
+  ],
+  "cached_call_evidence": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/evidence/cached-controller-API.txt",
+      "sha256": "02b6d45db540b1d17bd480158db8b1b75d8285292aa595332476a2f53e401680"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/evidence/cached-PalUtility-SpawnController.txt",
+      "sha256": "ff4ac877e7eebf48324f014453ae858f7f3466359d3534d9b464be29ba076044"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/evidence/cached-GetCDO.txt",
+      "sha256": "f34af5c351507d6e34ebc37b120c0bce065c703fbf7071f0108dfae44783e4c9"
+    }
+  ],
+  "runtime_boundaries": [
+    "Actual default PalAIControllerClass must be present on that actor or its real class CDO; no class name/template is invented.",
+    "An actual initialized/possessing controller, native battle hit/death/drop and ordinary paid food remain main-play verification, not syntax acceptance."
+  ],
+  "syntax": {
+    "pid": 2358,
+    "actual_wait_exit": 0,
+    "receipt": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/syntax-receipt.json",
+    "sha256": "0824cfa82ea884342dabc10a26957017e47a6900cc45ebca94579e7d000d7907",
+    "source_executed": false
+  },
+  "integration": {
+    "replaced": 1,
+    "added": 0,
+    "java_changes": 0,
+    "native_dll_changes": 0,
+    "requires_compile": false,
+    "next_package": 174,
+    "reviewer": "/root/review_main169",
+    "root_final_approval_required": true
+  },
+  "runtime_verified": false,
+  "food_or_combat_verified": false
+}

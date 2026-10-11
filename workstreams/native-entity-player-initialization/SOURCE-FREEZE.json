@@ -1,0 +1,31 @@
+{
+  "candidate": 173,
+  "scope": "source-only",
+  "frozen": true,
+  "implementation_units": 1,
+  "replaced": 1,
+  "added": 0,
+  "java_changes": 0,
+  "native_dll_changes": 0,
+  "baseline": "exact172 server/entities.lua;169 facade/171 client/166 continuous scenes/163 throughput/168 mode unchanged",
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/frozen-source/server/entities.lua",
+      "sha256": "663e6f383c228f22beb6a0b96626ff27a2c8f7ec33298fd94dfc591dadc6991c",
+      "bytes": 42228,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/baseline172/server/entities.lua",
+      "baseline_sha256": "87e759cff6adf706ce755e7b5876118657b2d3c23168c15fbd09ffc36de08656",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/patches/server/entities.lua.patch",
+      "patch_sha256": "3510f85b3bee244671fdb9136156a2d372362b60bf904a5430ca6a5db656565a",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/entities.lua"
+    }
+  ],
+  "syntax": {
+    "receipt": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/syntax-receipt.json",
+    "receipt_sha256": "0824cfa82ea884342dabc10a26957017e47a6900cc45ebca94579e7d000d7907",
+    "pid": 2358,
+    "actual_wait_exit": 0
+  },
+  "runtime_verified": false,
+  "packaged_or_deployed": false
+}

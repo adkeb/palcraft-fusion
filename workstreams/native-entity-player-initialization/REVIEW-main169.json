@@ -1,0 +1,39 @@
+{
+  "candidate": 173,
+  "reviewer": "/root/review_main169",
+  "scope": "one complete real diff and original controller initialization, guard and food/vitals call contracts; source only",
+  "recommend_source_approval": true,
+  "findings": [],
+  "source_sha256": "663e6f383c228f22beb6a0b96626ff27a2c8f7ec33298fd94dfc591dadc6991c",
+  "source_bytes": 42228,
+  "baseline_sha256": "87e759cff6adf706ce755e7b5876118657b2d3c23168c15fbd09ffc36de08656",
+  "patch_sha256": "3510f85b3bee244671fdb9136156a2d372362b60bf904a5430ca6a5db656565a",
+  "complete_diff_lines": 147,
+  "source_freeze_sha256": "aeaac963190271849b12e1dc751e3b06fc1734c6082056adf645f60b4658bb02",
+  "handoff_json_sha256": "d9940379b5b49c9950cb8b3ade7c408854b51c526427bb5066045b54580c1286",
+  "hf_json_sha256": "830d23d4f76d1644f6e62c23b964d038f0579c1e85eb41a627592d5c013e3c11",
+  "all_source_baseline_patch_hashes_match_freeze": true,
+  "stored_patch_equals_actual_complete_diff": true,
+  "all_ten_hf_file_hashes_and_bytes_match": true,
+  "contracts_reviewed": [
+    "The actual non-player authoritative actor is registered in by_actor and its available CP in by_parameter before SetActiveActor. The HP-stage fallback resolves that same guarded actor when activation synchronously creates the CP.",
+    "The actual actor AIControllerClass or actual class GetCDO AIControllerClass must have PalAIController ancestry. Controller creation uses the original zero-argument Pawn.SpawnDefaultController or PalUtility.SpawnControllerAndPossess(class, actor), once per real handle, without inventing or overwriting a class.",
+    "Active publication requires the actual initialized actor/parameters and current same-world authoritative PalAIController with Controller.Pawn equal to that actor. Pending conditions and uncertain controller calls stay attached to their individual body.",
+    "Unchanged-revision ticks advance the same pending handles only within current committed coverage. Pending no longer throws the former ten-second whole-feature timeout, so the subsequent original player scan and food processor/index paths remain available.",
+    "Original HP guard, native damage/death/drop authority, stale-world cleanup and explicit fatal native-hook/world failures are retained."
+  ],
+  "cached_call_evidence_read": [
+    "evidence/cached-controller-API.txt",
+    "evidence/cached-PalUtility-SpawnController.txt",
+    "evidence/cached-GetCDO.txt"
+  ],
+  "existing_syntax": {
+    "receipt_sha256": "0824cfa82ea884342dabc10a26957017e47a6900cc45ebca94579e7d000d7907",
+    "pid": 2358,
+    "actual_wait_exit": 0,
+    "receipt_source_hash_matches": true,
+    "reviewer_repeated_parse": false
+  },
+  "runtime_controller_food_or_combat_accepted": false,
+  "root_package_and_runtime_responsibility_preserved": true
+}
