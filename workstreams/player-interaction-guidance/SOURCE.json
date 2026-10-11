@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "baseline": "Full MC integration10.20 source",
+  "files": [
+    {
+      "source": "source/mc/src/client/java/dev/rehan/passthrough/client/PlayFeedback.java",
+      "sha256": "378cdf99726250068083c27fc8c2e461119b24d33f8f40852e30828546bb1dc7"
+    },
+    {
+      "source": "source/mc/src/client/java/dev/rehan/passthrough/client/PlacementGuide.java",
+      "sha256": "0856b3cbbb8cd9a496c639b61309627d0eff302347122938c1983206f85d24c9"
+    }
+  ],
+  "source_reviewed": true,
+  "compile_pending": true,
+  "runtime_accepted": false
+}
