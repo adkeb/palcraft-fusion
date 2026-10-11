@@ -1,0 +1,70 @@
+{
+  "candidate": 165,
+  "scope": "source-only",
+  "frozen": true,
+  "baseline": "exact164, retaining161 player/food and163 scopedEND sources",
+  "implementation_units": 5,
+  "replaced": 5,
+  "added": 0,
+  "java_or_native_changes": 0,
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/frozen-source/client/models.lua",
+      "bytes": 24288,
+      "sha256": "5d1d78cac34484530f41107291f55d10baca6f8cb399713a79502abe232458ec",
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/baseline164/client/models.lua",
+      "baseline_sha256": "c35675a2f6792cc7a16ebb5bc74016747b16e829bb3a7261475aff453d072fbd",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/patches/client/models.lua.patch",
+      "patch_sha256": "6e65aef72c500161dfb6df9627c9194372b280a6542b6b495951773667f4fce9",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/models.lua"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/frozen-source/client/chunk_collision.lua",
+      "bytes": 10171,
+      "sha256": "dd5bce701db3af4c3da92e0ac92f46abb469c227da329d3dbbee94a0532c270b",
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/baseline164/client/chunk_collision.lua",
+      "baseline_sha256": "1268c57d1c26ab1c35cbdbc3df3e7ad0917921eb1f431538fa24d1aa9e2a6da2",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/patches/client/chunk_collision.lua.patch",
+      "patch_sha256": "eac4d56005b635ed1405e85122ae94b3b0a3069595517f62850fff7c98244d31",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/chunk_collision.lua"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/frozen-source/client/companion_chunk_bridge.lua",
+      "bytes": 42088,
+      "sha256": "e8b3704947bfabfebed8c3d4ad259b7652b8d67a97f82e1d9fb43dec770de817",
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/baseline164/client/companion_chunk_bridge.lua",
+      "baseline_sha256": "43c49be52ea61c81a413aa54512bbd8b756803d2af1fb5b70c2a740471499dc2",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/patches/client/companion_chunk_bridge.lua.patch",
+      "patch_sha256": "ad44cbac5511e34f5a9345bdcc94709e30e0d76b74a8502353ca36ac6da03c83",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/companion_chunk_bridge.lua"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/frozen-source/server/runtime/standalone_views.lua",
+      "bytes": 10203,
+      "sha256": "842d70634964d1430d8300ea2172e344d0f7b3b58ae19eda5aee7641a0387c8a",
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/baseline164/server/runtime/standalone_views.lua",
+      "baseline_sha256": "25ed99cbcbd5ee0192ac770d97a43a04ae7212e9ad618cf06380c2496f4b72b5",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/patches/server/runtime/standalone_views.lua.patch",
+      "patch_sha256": "c23ad8df685b778c12c73ee497d3fbf1108e25911bd4fc669b1cbad0de0f0820",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/runtime/standalone_views.lua"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/frozen-source/server/features.lua",
+      "bytes": 21786,
+      "sha256": "7b06d198a29366badda9c6aba3c9ae3ba2568545865bae1a6ea6160c621d5d1c",
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/baseline164/server/features.lua",
+      "baseline_sha256": "ca9c1fa40e6a6e3db4d61b42a95529181495bd3f394f2634a4b818e39015f3b0",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/patches/server/features.lua.patch",
+      "patch_sha256": "112e78dca7ebb09bc8fa0b20359a65f4c6f67edda2265560fa00adaeaa3de691",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/features.lua"
+    }
+  ],
+  "syntax": {
+    "receipt": "syntax-receipt.json",
+    "receipt_sha256": "c68480f3dd5948ca75b3946053784efbbaa17f4ea09c1dfe21252d8bcc373e3e",
+    "pid": 83710,
+    "actual_wait_exit": 0
+  },
+  "runtime_verified": false,
+  "packaged_or_deployed": false
+}

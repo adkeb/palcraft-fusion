@@ -1,0 +1,36 @@
+--- a/server/features.lua
++++ b/server/features.lua
+@@ -166,18 +166,28 @@
+       and v.view==player.view and v.waiting_ack==false and P.same_binding(v.native_binding,b)then confirmed=v;break end
+     end
+     if confirmed then
+-     local proof=travel.options.view.readiness(tx._ticket)
+-     if P.ready(proof,P.request(tx,'server'),'server')then
++     local backend=travel.options.view;local committed;local continuous=type(backend.committed_scene)=='function'
++     if continuous then committed=backend.committed_scene(tx._ticket)
++     else
++      local proof=backend.readiness(tx._ticket)
++      if P.ready(proof,P.request(tx,'server'),'server')then committed=proof end
++     end
++     if committed and(not continuous or(type(committed.fence)=='table'and committed.world_session==player.world_session
++      and committed.dim==player.dim and committed.view==player.view and committed.region_id==player.mapping.region_id
++      and committed.generation==tx._ticket.generation and committed.session_generation==b.generation
++      and committed.fence.world_session==player.world_session and committed.fence.dim==player.dim
++      and committed.fence.view==player.view and committed.fence.mapping==player.mapping.region_id
++      and P.bounds(committed.covered_bounds)))then
+       local id=player.mapping.region_id;local scene=grouped[id]
+       if not scene then
+-       scene={region_id=id,dim=player.dim,origin=P.copy(player.mapping.origin),bounds=P.copy(proof.covered_bounds),
++       scene={region_id=id,dim=player.dim,origin=P.copy(player.mapping.origin),bounds=P.copy(committed.covered_bounds),
+         region_bounds=P.copy(player.mapping.region_bounds),players={},centers={},coverages={}}
+        grouped[id]=scene;result[#result+1]=scene
+       end
+       scene.players[#scene.players+1]={mc_uuid=b.mc_uuid,pal_uid=uid,session_id=b.session_id,generation=b.generation,
+-       mc_epoch=b.mc_epoch,world_session=player.world_session,view=player.view,bounds=P.copy(proof.covered_bounds)}
++       mc_epoch=b.mc_epoch,world_session=player.world_session,view=player.view,bounds=P.copy(committed.covered_bounds)}
+       scene.centers[#scene.centers+1]=b.pc.Pawn:K2_GetActorLocation()
+-      scene.coverages[#scene.coverages+1]=P.copy(proof.covered_bounds)
++      scene.coverages[#scene.coverages+1]=P.copy(committed.covered_bounds)
+      end
+     end
+    end

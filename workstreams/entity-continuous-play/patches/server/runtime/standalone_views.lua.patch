@@ -1,0 +1,15 @@
+--- a/server/runtime/standalone_views.lua
++++ b/server/runtime/standalone_views.lua
+@@ -96,6 +96,12 @@
+   t.worker.companion.set_view(t.dim,t.player)
+   return true
+  end
++ function api.committed_scene(t)
++  thread();local native=get_native(t);if not native then return end
++  local bridge=t.worker and t.worker.chunks and t.worker.chunks.bridge
++  if not bridge or type(bridge.committed_scene)~='function'then return end
++  return bridge:committed_scene(native)
++ end
+  local function forget(t)
+   for i=#api.recovery_scenes,1,-1 do if api.recovery_scenes[i].ticket==t then table.remove(api.recovery_scenes,i)end end
+  end

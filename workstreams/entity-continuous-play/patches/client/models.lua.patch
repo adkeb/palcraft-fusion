@@ -1,0 +1,21 @@
+--- a/client/models.lua
++++ b/client/models.lua
+@@ -310,6 +310,18 @@
+  assert(h.generation==generation and h.world==world_context,'Stale model generation/context')
+  assert(not state or h.state==state,'Model handle is not '..tostring(state))
+ end
++-- A committed-scene reader uses the original registered active models. Cached
++-- actual wrappers were resolved during commit; never enumerate UObjects here.
++function M.is_active(selected)
++ for _,h in ipairs(list(selected))do
++  local state=model_states[h.actor]
++  if handles[h.actor]~=h or h.state~='active'or h.generation~=generation or h.world~=world_context
++   or not state or state.native_id==nil then return false end
++  local ok,object=pcall(bound_model_object,state,state.root)
++  if not ok or not object then return false end
++ end
++ return true
++end
+ local function actor_objects(fresh,old)
+  local wanted={}
+  for _,h in ipairs(fresh)do wanted[h.actor]=true end

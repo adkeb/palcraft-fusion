@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "approved_utc": "2026-10-11T17:55:05.389015+00:00",
+  "approved": true,
+  "HF": "cf182e97bb5815932a56da4bcb09e83311238582c498db23cf76ce2da4d1a2ce",
+  "handoff_sha256": "cf182e97bb5815932a56da4bcb09e83311238582c498db23cf76ce2da4d1a2ce",
+  "sources": {
+    "client/chunk_collision.lua": "dd5bce701db3af4c3da92e0ac92f46abb469c227da329d3dbbee94a0532c270b",
+    "client/companion_chunk_bridge.lua": "e8b3704947bfabfebed8c3d4ad259b7652b8d67a97f82e1d9fb43dec770de817",
+    "client/models.lua": "5d1d78cac34484530f41107291f55d10baca6f8cb399713a79502abe232458ec",
+    "server/features.lua": "7b06d198a29366badda9c6aba3c9ae3ba2568545865bae1a6ea6160c621d5d1c",
+    "server/runtime/standalone_views.lua": "842d70634964d1430d8300ea2172e344d0f7b3b58ae19eda5aee7641a0387c8a"
+  },
+  "five_complete_patches_read": true,
+  "existing_helpers_and_actual_native_active_lease_registration_read": true,
+  "requires_original_activation_complete_END_actual_native_handle_ownership_and_current_fence": true,
+  "does_not_release_new_preparation_ACK_or_claim_new_revision_ready": true,
+  "original_recorded_five_source_syntax_actual_wait_zero": true,
+  "normal_package_composition_authorized": true,
+  "java_or_native_compile_required": false,
+  "runtime_accepted": false,
+  "network_push": false
+}

@@ -1,0 +1,40 @@
+--- a/client/companion_chunk_bridge.lua
++++ b/client/companion_chunk_bridge.lua
+@@ -594,6 +594,37 @@
+  if self.world.needs_resync then proof.errors[#proof.errors+1]='authoritative_world_resync_required'end
+  proof.ready=proof.ready and #proof.errors==0;return proof
+ end
++-- Continuous play consumes the old actual active scene while a new revision is
++-- private/prepared. This is not preparation readiness and releases no ACK.
++function Bridge:committed_scene(ticket)
++ local views=self.views;local region=ticket and ticket.region
++ if not self.installed or self.error or views.closed or not region or region.retiring or region.refs<1
++  or views.tickets[ticket.id]~=ticket or ticket.released or ticket.generation~=views.generation
++  or ticket.world_session~=self.world.session or views.session~=self.world.session
++  or views.regions[ticket.region_id]~=region or not ticket.child.active then return end
++ local proof=views:readiness(ticket);local fence=proof.fence
++ if not proof.coverage_complete or type(fence)~='table'or fence.world_session~=ticket.world_session
++  or fence.dim~=ticket.dim or fence.view~=ticket.view or fence.mapping~=ticket.region_id then return end
++ local b=ticket.required_bounds;local child=region.scheduler;local collision=self.options.collision
++ if type(self.models.is_active)~='function'or not collision or type(collision.is_active)~='function'then return end
++ for _,ch in pairs(child.chunks)do
++  if ch.dimension==ticket.dim and intersects({ch.at[1],ch.at[2],ch.at[3],ch.at[1]+child.size,ch.at[2]+child.size,ch.at[3]+child.size},b)then
++   if ch.removed then return end
++   local packet,active=ch.packet,ch.active
++   if packet or active then
++    if not packet or not active or packet.generation~=views.generation or packet.world_session~=ticket.world_session
++     or packet.region_id~=ticket.region_id or G.stable(packet.fence)~=G.stable(fence)then return end
++    for _,h in ipairs(active.special or{})do if h.kind~='dynamic'or not h.native then return end end
++    if not self.models.is_active(model_list(active))or not collision.is_active(active.collision)then return end
++   end
++   -- A newly queued section with no committed packet leaves the preceding
++   -- genuinely END-covered empty native space intact until its first commit.
++  end
++ end
++ return{world_session=ticket.world_session,dim=ticket.dim,view=ticket.view,region_id=ticket.region_id,
++  generation=views.generation,session_generation=ticket.session_generation,fence=G.clone(fence),
++  covered_bounds=G.clone(b),source='owned_active_native_scene'}
++end
+ function Bridge:activate(ticket)
+  assert(self:readiness(ticket).ready,'Replacement view/legacy retirement not ready')
+  self.views:activate(ticket);return true

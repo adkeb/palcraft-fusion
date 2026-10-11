@@ -1,0 +1,19 @@
+--- a/client/chunk_collision.lua
++++ b/client/chunk_collision.lua
+@@ -140,6 +140,16 @@
+   end
+   state.handles={};state.context=nil;state.generation=generation;state.needs_abandon=true;state.functions=nil
+  end
++ -- Actual active native registrations, revoked by the original release/reset.
++ -- This reads the same ledger as preflight without creating a native request.
++ function A.is_active(selected)
++  if state.needs_abandon or lifetime.abandoned or state.native_epoch~=lifetime.epoch then return false end
++  for _,h in ipairs(selected or{})do
++   if state.handles[h.actor]~=h or h.state~='active'or h.generation~=state.generation
++    or h.native_epoch~=state.native_epoch or h.context~=state.context or h.native_registered~=true then return false end
++  end
++  return true
++ end
+  function A.status()local n=0;for _ in pairs(state.handles)do n=n+1 end;return{version=2,generation=state.generation,native_epoch=state.native_epoch,
+   context=state.context,bookkeeping_context=lifetime.context,abandoned=lifetime.abandoned==true,retained_actors=n}end
+  return A

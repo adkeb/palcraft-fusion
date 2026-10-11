@@ -1,0 +1,34 @@
+{
+  "scope": "one necessary five-source syntax batch",
+  "compiled_only_not_executed": true,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/frozen-source/client/models.lua",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/frozen-source/client/chunk_collision.lua",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/frozen-source/client/companion_chunk_bridge.lua",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/frozen-source/server/runtime/standalone_views.lua",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/frozen-source/server/features.lua"
+  ],
+  "cwd": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source",
+  "pid": 83710,
+  "started_utc": "2026-10-11T17:51:35.210199+00:00",
+  "actual_wait_exit": 0,
+  "elapsed_seconds": 0.015699834000000003,
+  "stdout": "",
+  "stderr": "",
+  "source_sha256": [
+    "5d1d78cac34484530f41107291f55d10baca6f8cb399713a79502abe232458ec",
+    "dd5bce701db3af4c3da92e0ac92f46abb469c227da329d3dbbee94a0532c270b",
+    "e8b3704947bfabfebed8c3d4ad259b7652b8d67a97f82e1d9fb43dec770de817",
+    "842d70634964d1430d8300ea2172e344d0f7b3b58ae19eda5aee7641a0387c8a",
+    "7b06d198a29366badda9c6aba3c9ae3ba2568545865bae1a6ea6160c621d5d1c"
+  ],
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "nice": 19,
+  "concurrency": 1,
+  "runtime_actions": false
+}

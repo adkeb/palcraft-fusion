@@ -1,0 +1,22 @@
+{
+  "candidate": 165,
+  "source_manifest": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current165-entity-continuous-play-source/SOURCE-FREEZE.json",
+  "implementation_complete": true,
+  "continuous_scene": "Original get_native validates current Realm/worker/lease. Bridge query requires an actual activated ticket, current region fence, genuine completed END coverage, and its currently committed packets/registered active Models/collision handles. New dirty/job/revision work leaves that old committed scene usable; no pending packet establishes a scene. Released/reset/retiring/stale scenes return no source.",
+  "ownership": "Models query uses original handle map/generation and already-cached actual component/actor owner wrappers; no FindAllOf or native request. Collision query uses original active registration/epoch/context ledger; original release/reset revoke it.",
+  "entity_mapping": "Within original completed transaction/current MC finalACK/identity gate, entity_views consumes this actual committed coverage. It does not consume tx.final coordinate echo or alter P.ready, queues, native commit flags or ACK. Other backends without the getter retain original P.ready branch.",
+  "native_home": "Native Pal ground remains original physical environment. The query reuses genuine END-covered MC shape/empty-space coverage and actual committed handles; it does not fabricate an MC ground cube or expand bounds.",
+  "preserved": [
+    "161 food/player source implementation",
+    "163 and159 scheduler/world implementation unchanged",
+    "original full81/required bounds/END/native prepare and atomiccommit/ACK/timeouts/material rules",
+    "normal body/configure/MC identity/vanilla damage/native opaque combat/death/drop paths",
+    "no publicRPC/timer/probe/globalUObject scan"
+  ],
+  "validation": {
+    "one_syntax_pid": 83710,
+    "actual_wait_exit": 0,
+    "runtime_verified": false,
+    "java_or_native_compile_needed": false
+  }
+}
