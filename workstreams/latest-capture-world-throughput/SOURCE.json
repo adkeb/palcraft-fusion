@@ -1,0 +1,28 @@
+{
+  "files": [
+    {
+      "path": "client/capture/capture_mailbox.lua",
+      "sha256": "0fbe668863ffc839950efb44ec76b44230986feb6a60b310cb1bef05a76f7c96"
+    },
+    {
+      "path": "client/native_visual_pipeline.lua",
+      "sha256": "dc4d8941f2fd688a434f9a7d9c408732cf3a0a37139fbf1f291347933a8ca45f"
+    },
+    {
+      "path": "launcher/capture_mailbox.py",
+      "sha256": "0dfb9d38a08e8e3d3f7e424dd0b9db623820a0f21080310a127940a3cbebed34"
+    },
+    {
+      "path": "launcher/session_proxy.py",
+      "sha256": "770ffea7eaf1f30a8dab76da3ba1ab1343ba66024879293f848beb24edb45753"
+    },
+    {
+      "path": "mc/src/main/java/dev/rehan/passthrough/WorldCompatibility.java",
+      "sha256": "b10d6ff330db5bb394d735c77b61ea9fa9a5e8b16e76fb8bc1a95ac9dbfabc23"
+    }
+  ],
+  "paired_syntax_exit": 0,
+  "fresh_MC109_build_exit": 0,
+  "MC_classes": 197,
+  "runtime_resource_accepted": false
+}

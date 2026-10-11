@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.rehan.passthrough.world.WorldDeltaBuffer;
 import dev.rehan.passthrough.world.WorldStateCodec;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,6 +41,10 @@ public final class WorldCompatibility {
     private static final String OVERWORLD = "minecraft:overworld";
     // A block entity's 16 KiB update tag is duplicated by legacy geometry, then escaped by the transport wrapper.
     private static final int BATCH_OPS = 32;
+    private static final int SNAPSHOT_BATCH_OPS = 256;
+    // Raw JSON may double when escaped into the Fabric event; the checked session envelope fits in 1 KiB.
+    private static final int SNAPSHOT_BATCH_BYTES = (Math.min(BridgePayload.MAX_JSON_CHARACTERS,
+        BridgePayload.MAX_PACKET_BYTES) - 1024) / 2;
     private static final int DELTAS_PER_TICK = 2048;
     private static final int SNAPSHOT_CELLS_PER_TICK = 4096;
     private static final int SNAPSHOT_OPS_PER_TICK = 256;
@@ -319,10 +324,14 @@ public final class WorldCompatibility {
     }
 
     private static JsonObject envelope(String dimension) {
+        return envelope(dimension, ++sequence);
+    }
+
+    private static JsonObject envelope(String dimension, long eventSequence) {
         JsonObject result = new JsonObject();
         // Kept first for the existing server journal's blocks prefix filter.
         result.addProperty("t", "blocks"); result.addProperty("v", PROTOCOL_VERSION);
-        result.addProperty("session", session); result.addProperty("seq", ++sequence);
+        result.addProperty("session", session); result.addProperty("seq", eventSequence);
         result.addProperty("tick", server == null ? 0 : server.getTickCount()); result.addProperty("dim", dimension);
         result.add("set", new JsonArray()); result.add("clear", new JsonArray()); result.add("geometry", new JsonArray());
         return result;
@@ -340,6 +349,25 @@ public final class WorldCompatibility {
             if (solid) message.getAsJsonArray("geometry").add(block);
         }
         emittedOps += operations.size(); Passthrough.events.accept(message.toString());
+    }
+
+    private static int snapshotBatchBytes(String dimension, String requestId) {
+        // Measure an empty row without consuming a sequence; reserve the longest possible long and the LF.
+        JsonObject message = envelope(dimension, Long.MIN_VALUE); message.add("ops", new JsonArray());
+        if (requestId != null) message.addProperty("request_id", requestId);
+        return message.toString().getBytes(StandardCharsets.UTF_8).length + 1;
+    }
+
+    private static int snapshotOpBytes(String dimension, JsonObject block) {
+        int blockBytes = block.toString().getBytes(StandardCharsets.UTF_8).length;
+        int bytes = blockBytes + 1; // Include a comma even for the first ops entry.
+        if (dimension.equals(OVERWORLD)) {
+            // set/clear flatten the coordinates; geometry duplicates each solid op unchanged.
+            bytes += block.getAsJsonArray("at").toString().getBytes(StandardCharsets.UTF_8).length - 1;
+            if (block.get("op").getAsString().equals("upsert") && block.get("solid").getAsBoolean())
+                bytes += blockBytes + 1;
+        }
+        return bytes;
     }
 
     private static void emitLifecycle(String dimension, JsonObject event) {
@@ -466,12 +494,24 @@ public final class WorldCompatibility {
             }
             if (!job.begun) { job.begun = true; emitLifecycle(job.dimension, job.event("snapshot_begin")); }
             JsonArray batch = new JsonArray();
+            int emptyBatchBytes = snapshotBatchBytes(job.dimension, job.requestId), batchBytes = emptyBatchBytes;
             while (!job.complete() && cells < SNAPSHOT_CELLS_PER_TICK && operations < SNAPSHOT_OPS_PER_TICK
-                    && batch.size() < BATCH_OPS && System.nanoTime() < deadline) {
-                BlockPos pos = new BlockPos(job.x, job.y, job.z); cells++; job.advance();
-                if (!WorldStateCodec.mirrored(chunk.getBlockState(pos), dimension(job.level).equals(OVERWORLD) && Nether.isGround(pos))) continue;
+                    && batch.size() < SNAPSHOT_BATCH_OPS && System.nanoTime() < deadline) {
+                BlockPos pos = new BlockPos(job.x, job.y, job.z); cells++;
+                if (!WorldStateCodec.mirrored(chunk.getBlockState(pos), dimension(job.level).equals(OVERWORLD) && Nether.isGround(pos))) {
+                    job.advance(); continue;
+                }
                 JsonObject block = capture(job.level, pos); block.addProperty("snapshot", job.id);
-                batch.add(block); operations++;
+                int blockBytes = snapshotOpBytes(job.dimension, block);
+                if (emptyBatchBytes + blockBytes > SNAPSHOT_BATCH_BYTES) {
+                    if (!batch.isEmpty()) emitOps(job.dimension, batch, job.requestId);
+                    snapshots.addFirst(job);
+                    throw new IllegalStateException("Snapshot operation exceeds bridge wire byte limit");
+                }
+                if (batchBytes + blockBytes > SNAPSHOT_BATCH_BYTES) {
+                    emitOps(job.dimension, batch, job.requestId); batch = new JsonArray(); batchBytes = emptyBatchBytes;
+                }
+                batch.add(block); batchBytes += blockBytes; operations++; job.advance();
                 if (chunk.getBlockState(pos).is(Blocks.MOVING_PISTON)) moving.add(position(job.level, pos));
             }
             if (!batch.isEmpty()) emitOps(job.dimension, batch,job.requestId);

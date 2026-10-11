@@ -40,7 +40,7 @@
     "src/main/java/dev/rehan/passthrough/TravelAckValidator.java": "cc628fe1e4dced7f0c72c1f49bd2187c68158e46e0b6542d633ff523a27a5bcf",
     "src/main/java/dev/rehan/passthrough/TravelRebaseValidator.java": "a68ae58ec1438dd45f9592d022c8a7a36b9cf8fa9dcbd8c518073486affe9046",
     "src/main/java/dev/rehan/passthrough/WorldBridge.java": "b826343c929bac1a91b15f9eae23f97599699f60bd4244f5143602482ff8d678",
-    "src/main/java/dev/rehan/passthrough/WorldCompatibility.java": "dbbeb421fa41e7ca225877cd8cd9954286fac7d192b9ec599230bbf352ab67ba",
+    "src/main/java/dev/rehan/passthrough/WorldCompatibility.java": "b10d6ff330db5bb394d735c77b61ea9fa9a5e8b16e76fb8bc1a95ac9dbfabc23",
     "src/main/java/dev/rehan/passthrough/mixin/LevelMixin.java": "77cf9e3528b7d8f2f990f381047fa04792eae01349c0f49a8ab660fb3ea2b5fb",
     "src/main/java/dev/rehan/passthrough/mixin/MobAccessor.java": "98f6ecbbbd474013677e59899255b677a9cb52909c3ab924a39be8419f12f58e",
     "src/main/java/dev/rehan/passthrough/mixin/MobMixin.java": "3a67869cb9b69743fb003148a3f66849eb2309495464954ee600626dbda5b3d9",
