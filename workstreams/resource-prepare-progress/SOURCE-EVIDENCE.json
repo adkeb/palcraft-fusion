@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "source/client/companion_chunk_bridge.lua",
+      "sha256": "cb64410d8792400486bcc4dec56c8a1e477c4f087108aef1de31f52267fd9fe7"
+    },
+    {
+      "path": "source/client/travel/protocol.lua",
+      "sha256": "ec8138f7b9c15ee31fbcdd3dbadb606fadb2c665291c3e9114e15abd8fa1c300"
+    },
+    {
+      "path": "source/client/travel.lua",
+      "sha256": "6f2b72c1c71d37bc0768ad3b2ffb8cded51303692cd96daf7a55d4427c35f96e"
+    },
+    {
+      "path": "source/server/travel/protocol.lua",
+      "sha256": "ec8138f7b9c15ee31fbcdd3dbadb606fadb2c665291c3e9114e15abd8fa1c300"
+    }
+  ],
+  "source_reviewed": true,
+  "one_syntax_parse_passed": true,
+  "runtime_accepted": false,
+  "original_region_and_components_preserved": true
+}

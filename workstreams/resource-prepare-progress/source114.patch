@@ -1,0 +1,218 @@
+--- a/client/companion_chunk_bridge.lua
++++ b/client/companion_chunk_bridge.lua
+@@ -311,13 +311,45 @@
+   -- replacement world explicitly; never erase it just because MC reattached.
+   self.error='world_session_changed_requires_staged_rebind';return false,self.error
+  end
+- local dimension=row.dim or'minecraft:overworld'
+- for _,op in ipairs(row.ops or{})do if not op.snapshot then self.latest[block_key(dimension,op.at)]=row.seq or self.world.seq end;if checkpoint then checkpoint()end end
++ local dimension=row.dim or'minecraft:overworld';local body_tickets={}
++ -- Private metadata candidates; no counter changes until the whole native route succeeds.
++ if row.v==2 and row.session==self.world.session and row.seq==self.world.seq and not self.world.needs_resync then
++  for _,t in pairs(self.views.tickets)do
++   local p=t._companion_body_rows
++   if p and not t.released and t.world_session==row.session and t.dim==dimension
++    and t.generation==self.views.generation and p.world_generation==self.world.generation
++    and row.seq>p.last_seq then body_tickets[#body_tickets+1]={ticket=t,progress=p}end
++   if checkpoint then checkpoint()end
++  end
++ end
++ for _,op in ipairs(row.ops or{})do
++  if not op.snapshot then self.latest[block_key(dimension,op.at)]=row.seq or self.world.seq
++  else
++   local s=self.world.snapshots[op.snapshot]
++   if s and not s.ending and s.session==row.session and s.generation==self.world.generation and s.dim==dimension then
++    for _,c in ipairs(body_tickets)do
++     local t=c.ticket
++     if s.player==t.player and t.player and op.at and inside(op.at,t.required_bounds)then c.body=true;c.snapshot=op.snapshot;c.begin_seq=s.begin_seq end
++    end
++   end
++  end
++  if checkpoint then checkpoint()end
++ end
+  for _,e in ipairs(row.lifecycle or{})do if e.op=='block_event'then
+   local event={};for k,v in pairs(e)do event[k]=v end;event.dim=row.dim;event.session=row.session
+   self.block_events[block_key(dimension,event.at)]=event
+  end end
+  local ok,why=self.views:ingest(self:_transform(row,checkpoint),checkpoint);if ok==false and why~='stale'then self.error=why;return false,why end
++ -- Publication has returned successfully on the original flow. No offset, partial
++ -- decoder work, rejected/duplicate row or other player's snapshot is progress.
++ if ok==true and not self.error and not self.world.needs_resync and row.session==self.world.session and row.seq==self.world.seq then
++  for _,c in ipairs(body_tickets)do
++   local t,p=c.ticket,c.progress;local stage=c.snapshot and c.ticket.region.scheduler.snapshots[c.snapshot]
++   if c.body and stage and stage.dim==t.dim and stage.player==t.player and stage.begin_seq==c.begin_seq and self.views.tickets[t.id]==t and not t.released and t._companion_body_rows==p
++    and t.generation==self.views.generation and p.world_generation==self.world.generation
++    and t.region.scheduler.last_seq==row.seq and row.seq>p.last_seq then p.rows=p.rows+1;p.last_seq=row.seq end
++  end
++ end
+  self.stats.rows=self.stats.rows+1;return true
+ end
+ function Bridge:on_row(row,accepted,reason,checkpoint)
+@@ -342,6 +374,7 @@
+    and(not r.player or not req.player or r.player==req.player)then receipts[#receipts+1]=G.clone(r)end
+  end
+  ticket._companion_bootstrap={session_id=req.session_id,mc_epoch=req.mc_epoch,base_seq=self.world.seq,scanned=0,completed=false}
++ ticket._companion_body_rows={session_id=req.session_id,mc_epoch=req.mc_epoch,world_generation=self.world.generation,base_seq=self.world.seq,last_seq=self.world.seq,rows=0}
+  self.bootstrap[#self.bootstrap+1]={ticket=ticket,phase='world',column_index=1,cell_index=1,seen={},scanned=0,
+   base_seq=self.world.seq,receipts=receipts,receipt_index=1,world_generation=self.world.generation,world_session=req.world_session}
+  return ticket
+@@ -529,6 +562,13 @@
+   progress.region_id=ticket.region_id;progress.generation=ticket.generation
+   progress.session_generation=ticket.session_generation;progress.player=ticket.player;proof.companion_bootstrap=progress
+  end
++ if ticket._companion_body_rows and ticket._companion_body_rows.world_generation==self.world.generation
++  and ticket.world_session==self.world.session and self.views.tickets[ticket.id]==ticket and not ticket.released then
++  local p=G.clone(ticket._companion_body_rows)
++  p.ticket_id=ticket.id;p.world_session=ticket.world_session;p.dim=ticket.dim;p.view=ticket.view
++  p.region_id=ticket.region_id;p.generation=ticket.generation;p.player=ticket.player;p.session_generation=ticket.session_generation
++  proof.companion_body_rows=p
++ end
+  if self.error then proof.errors[#proof.errors+1]=self.error end
+  for _,job in ipairs(self.bootstrap)do
+   if job.late_region==ticket.region then proof.snapshots_pending=proof.snapshots_pending+1;proof.ready=false
+--- a/client/travel.lua
++++ b/client/travel.lua
+@@ -44,11 +44,11 @@
+  if self.options.on_reset then assert(self.options.on_reset(reason,context_alive~=false)==true,'travel_reset_hook_failed')end
+  return true
+ end
+-function Client:_abort(reason)
++function Client:_abort(reason,proof)
+  local tx=self.tx;tx.error=reason
+  -- A committed server move must remain frozen for forward recovery; dropping the target scene is unsafe.
+- if tx._committed or tx._applied then tx.phase='recovery_required';self:_send('client_abort',{error=reason});return end
+- tx.phase='error';self:_send('client_abort',{error=reason})
++ if tx._committed or tx._applied then tx.phase='recovery_required';self:_send('client_abort',{error=reason,proof=proof});return end
++ tx.phase='error';self:_send('client_abort',{error=reason,proof=proof})
+  if tx._lock then self.actor.release(tx._lock);tx._lock=nil end
+  if tx._ticket then self:_ticket_release(tx._ticket,true);tx._ticket=nil end
+  if self.options.on_error then assert(self.options.on_error(self:status())==true,'travel_error_hook_failed')end
+@@ -120,7 +120,7 @@
+  local req=self.P.request(tx,'client');req.generation=tx._ticket.generation
+  local proof=self.options.view.readiness(tx._ticket);local ready,why=self.P.ready(proof,req,'client');tx.waiting=why
+  if not tx._committed then self.P.initial_prepare_lease(tx,proof,req,self.now,self.config.prepare_timeout_ms,'client')end
+- if self.now>=tx.deadline then return self:_abort(tx._committed and'client_replication_timeout'or'client_prepare_timeout')end
++ if self.now>=tx.deadline then return self:_abort(tx._committed and'client_replication_timeout'or'client_prepare_timeout',proof)end
+  if ready then tx.proof=self.P.copy(proof)end
+  if not ready then
+   if tx._committed then return self:_abort(why)end
+--- a/client/travel/protocol.lua
++++ b/client/travel/protocol.lua
+@@ -128,9 +128,25 @@
+    or bootstrap.session_generation~=req.session_generation or not integer(bootstrap.session_generation)or bootstrap.session_generation<1
+    or(proof.session_generation~=nil and proof.session_generation~=req.session_generation)
+    or not integer(bootstrap.base_seq)or bootstrap.base_seq< -1
+-   or not integer(bootstrap.total)or bootstrap.total<0 or not integer(bootstrap.scanned)or bootstrap.scanned<0
+-   or bootstrap.scanned>bootstrap.total or type(bootstrap.completed)~='boolean'
+-   or(bootstrap.completed and bootstrap.scanned~=bootstrap.total)then return false end
++   or not integer(bootstrap.scanned)or bootstrap.scanned<0
++   or(bootstrap.total~=nil and(not integer(bootstrap.total)or bootstrap.total<0 or bootstrap.scanned>bootstrap.total))
++   or type(bootstrap.completed)~='boolean'
++   or(bootstrap.completed and(not integer(bootstrap.total)or bootstrap.scanned~=bootstrap.total))then return false end
++ end
++ local body=proof.companion_body_rows
++ if body~=nil then
++  local ticket=tx._ticket and(tx._ticket.native or tx._ticket);local routed=ticket and ticket._companion_body_rows
++  if type(body)~='table'or type(routed)~='table'or body.ticket_id~=ticket.id
++   or body.world_session~=req.world_session or body.dim~=req.dim or body.view~=req.view
++   or body.region_id~=req.mapping.region_id or body.generation~=req.generation
++   or body.player~=req.player or not uuid(body.player)
++   or body.session_id~=req.session_id or not uuid(body.session_id)or body.mc_epoch~=req.mc_epoch
++   or body.session_generation~=req.session_generation
++   or not integer(body.world_generation)or body.world_generation<1 or body.world_generation~=routed.world_generation
++   or not integer(body.base_seq)or body.base_seq< -1 or body.base_seq~=routed.base_seq
++   or not integer(body.rows)or body.rows<0 or body.rows~=routed.rows
++   or not integer(body.last_seq)or body.last_seq<body.base_seq or body.last_seq~=routed.last_seq
++   or body.rows>body.last_seq-body.base_seq then return false end
+  end
+  local bootstrap_pending=false
+  for _,err in pairs(proof.errors)do
+@@ -146,11 +162,18 @@
+  if bootstrap and(not bootstrap.completed)~=bootstrap_pending
+   or bootstrap_pending and proof.snapshots_pending<1 then return false end
+  local sample={revision=proof.revision,snapshots=proof.snapshots_pending,collision=proof.collision_pending,
+-  visual=mode=='client'and proof.visual_pending or 0,coverage=proof.coverage_complete==true,bootstrap=M.copy(bootstrap)}
++  visual=mode=='client'and proof.visual_pending or 0,coverage=proof.coverage_complete==true,bootstrap=M.copy(bootstrap),
++  body=body and{ticket_id=body.ticket_id,world_generation=body.world_generation,base_seq=body.base_seq,rows=body.rows,last_seq=body.last_seq}}
+  local old=tx._initial_prepare_progress
+  if old and old.bootstrap and bootstrap and(old.bootstrap.ticket_id~=bootstrap.ticket_id
+-  or old.bootstrap.base_seq~=bootstrap.base_seq or old.bootstrap.total~=bootstrap.total
++  or old.bootstrap.base_seq~=bootstrap.base_seq
++  or(old.bootstrap.total~=nil and old.bootstrap.total~=bootstrap.total)
++  or(old.bootstrap.total==nil and bootstrap.total~=nil and not bootstrap.completed)
+   or bootstrap.scanned<old.bootstrap.scanned or old.bootstrap.completed and not bootstrap.completed)then return false end
++ if old and old.body and(not body or old.body.ticket_id~=body.ticket_id or old.body.world_generation~=body.world_generation
++  or old.body.base_seq~=body.base_seq or body.rows<old.body.rows or body.last_seq<old.body.last_seq)then return false end
++ local body_advanced=body and((not old or not old.body)and body.rows>0
++  or old and old.body and body.rows>old.body.rows and body.last_seq>old.body.last_seq)
+  local bootstrap_advanced=old and old.bootstrap and bootstrap and(bootstrap.scanned>old.bootstrap.scanned
+   or bootstrap.completed and not old.bootstrap.completed)
+  local progress=not old and(sample.revision>0 or sample.snapshots>0 or sample.collision>0 or sample.visual>0 or sample.coverage)
+@@ -160,6 +183,7 @@
+   progress=bootstrap_advanced
+   if not old or not old.bootstrap then tx._initial_prepare_progress_at=nil end
+  elseif bootstrap_advanced then progress=true end
++ if body_advanced then progress=true end
+  if progress then tx._initial_prepare_progress_at=now end
+  tx._initial_prepare_progress=sample
+  if now<tx.deadline then return false end
+--- a/server/travel/protocol.lua
++++ b/server/travel/protocol.lua
+@@ -128,9 +128,25 @@
+    or bootstrap.session_generation~=req.session_generation or not integer(bootstrap.session_generation)or bootstrap.session_generation<1
+    or(proof.session_generation~=nil and proof.session_generation~=req.session_generation)
+    or not integer(bootstrap.base_seq)or bootstrap.base_seq< -1
+-   or not integer(bootstrap.total)or bootstrap.total<0 or not integer(bootstrap.scanned)or bootstrap.scanned<0
+-   or bootstrap.scanned>bootstrap.total or type(bootstrap.completed)~='boolean'
+-   or(bootstrap.completed and bootstrap.scanned~=bootstrap.total)then return false end
++   or not integer(bootstrap.scanned)or bootstrap.scanned<0
++   or(bootstrap.total~=nil and(not integer(bootstrap.total)or bootstrap.total<0 or bootstrap.scanned>bootstrap.total))
++   or type(bootstrap.completed)~='boolean'
++   or(bootstrap.completed and(not integer(bootstrap.total)or bootstrap.scanned~=bootstrap.total))then return false end
++ end
++ local body=proof.companion_body_rows
++ if body~=nil then
++  local ticket=tx._ticket and(tx._ticket.native or tx._ticket);local routed=ticket and ticket._companion_body_rows
++  if type(body)~='table'or type(routed)~='table'or body.ticket_id~=ticket.id
++   or body.world_session~=req.world_session or body.dim~=req.dim or body.view~=req.view
++   or body.region_id~=req.mapping.region_id or body.generation~=req.generation
++   or body.player~=req.player or not uuid(body.player)
++   or body.session_id~=req.session_id or not uuid(body.session_id)or body.mc_epoch~=req.mc_epoch
++   or body.session_generation~=req.session_generation
++   or not integer(body.world_generation)or body.world_generation<1 or body.world_generation~=routed.world_generation
++   or not integer(body.base_seq)or body.base_seq< -1 or body.base_seq~=routed.base_seq
++   or not integer(body.rows)or body.rows<0 or body.rows~=routed.rows
++   or not integer(body.last_seq)or body.last_seq<body.base_seq or body.last_seq~=routed.last_seq
++   or body.rows>body.last_seq-body.base_seq then return false end
+  end
+  local bootstrap_pending=false
+  for _,err in pairs(proof.errors)do
+@@ -146,11 +162,18 @@
+  if bootstrap and(not bootstrap.completed)~=bootstrap_pending
+   or bootstrap_pending and proof.snapshots_pending<1 then return false end
+  local sample={revision=proof.revision,snapshots=proof.snapshots_pending,collision=proof.collision_pending,
+-  visual=mode=='client'and proof.visual_pending or 0,coverage=proof.coverage_complete==true,bootstrap=M.copy(bootstrap)}
++  visual=mode=='client'and proof.visual_pending or 0,coverage=proof.coverage_complete==true,bootstrap=M.copy(bootstrap),
++  body=body and{ticket_id=body.ticket_id,world_generation=body.world_generation,base_seq=body.base_seq,rows=body.rows,last_seq=body.last_seq}}
+  local old=tx._initial_prepare_progress
+  if old and old.bootstrap and bootstrap and(old.bootstrap.ticket_id~=bootstrap.ticket_id
+-  or old.bootstrap.base_seq~=bootstrap.base_seq or old.bootstrap.total~=bootstrap.total
++  or old.bootstrap.base_seq~=bootstrap.base_seq
++  or(old.bootstrap.total~=nil and old.bootstrap.total~=bootstrap.total)
++  or(old.bootstrap.total==nil and bootstrap.total~=nil and not bootstrap.completed)
+   or bootstrap.scanned<old.bootstrap.scanned or old.bootstrap.completed and not bootstrap.completed)then return false end
++ if old and old.body and(not body or old.body.ticket_id~=body.ticket_id or old.body.world_generation~=body.world_generation
++  or old.body.base_seq~=body.base_seq or body.rows<old.body.rows or body.last_seq<old.body.last_seq)then return false end
++ local body_advanced=body and((not old or not old.body)and body.rows>0
++  or old and old.body and body.rows>old.body.rows and body.last_seq>old.body.last_seq)
+  local bootstrap_advanced=old and old.bootstrap and bootstrap and(bootstrap.scanned>old.bootstrap.scanned
+   or bootstrap.completed and not old.bootstrap.completed)
+  local progress=not old and(sample.revision>0 or sample.snapshots>0 or sample.collision>0 or sample.visual>0 or sample.coverage)
+@@ -160,6 +183,7 @@
+   progress=bootstrap_advanced
+   if not old or not old.bootstrap then tx._initial_prepare_progress_at=nil end
+  elseif bootstrap_advanced then progress=true end
++ if body_advanced then progress=true end
+  if progress then tx._initial_prepare_progress_at=now end
+  tx._initial_prepare_progress=sample
+  if now<tx.deadline then return false end

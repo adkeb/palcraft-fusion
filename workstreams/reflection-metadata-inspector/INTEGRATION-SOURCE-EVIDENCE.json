@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "source/integration/client-op.lua",
+      "sha256": "9e7d8ae75a94c10fa76c8b0898bcbd31be9782ca46975f915df7391645da8fe1",
+      "bytes": 3319
+    },
+    {
+      "path": "source/integration/inspect_once.lua",
+      "sha256": "f26d54c6b0b8aa6e550c587abfedf7b7bdb3460ef673f7bccf600d97dc62a06f",
+      "bytes": 4686
+    },
+    {
+      "path": "source/integration/reflection_inspector.lua",
+      "sha256": "9422023bdc6327c60a014b0f571c8de0297346115ea64cfdc27c1d855858a352",
+      "bytes": 6719
+    },
+    {
+      "path": "source/integration/reflection_metadata_handles.lua",
+      "sha256": "422dfb1b37bf195ec056de889f5b82b292e6228ab21a38bd0f966038814ba485",
+      "bytes": 1037
+    },
+    {
+      "path": "source/integration/entities-owner-export.patch",
+      "sha256": "85f832b5ccabf01de0732258fe7a97ccb80035fe674adf7884d76f16396b9d67",
+      "bytes": 1565
+    }
+  ],
+  "paired_inspector_sha256": "9422023bdc6327c60a014b0f571c8de0297346115ea64cfdc27c1d855858a352",
+  "source_reviewed": true,
+  "once_baseline_runtime_authorized": true,
+  "runtime_result_not_yet_known": false,
+  "entity_owner_export_current112_applied": false,
+  "target_calls_authorized": false,
+  "actual_pod_observation": {
+    "method": "K2_GetActorLocation",
+    "inspected": true,
+    "layout_valid": true,
+    "parms_size": 24,
+    "num_parms": 1,
+    "return_offset": 0,
+    "return_size": 24,
+    "return_alignment": 8,
+    "target_called": false
+  },
+  "actual_outer_result": {
+    "ok": false,
+    "operation_call_succeeded": true,
+    "error": "JSON: unsupported table metatable"
+  },
+  "large_function_metadata_still_pending": true,
+  "owner_source_contract": "Exact objects from original registered entity closure/current realm, metadata only; worldless database allowed.",
+  "adapter_updated_for_next115": true
+}
