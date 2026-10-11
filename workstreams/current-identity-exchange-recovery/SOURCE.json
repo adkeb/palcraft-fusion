@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "baseline": "candidate143 exchange and full109 MC integration10.21",
+  "files": [
+    {
+      "source": "source/server/exchange_v3.lua",
+      "sha256": "67d7dfbdc0713d6041eeb047a0c03f366b8e16a08b17be2f4cf8a7610ef5f360"
+    },
+    {
+      "source": "source/server/exchange_store.lua",
+      "sha256": "6352b3a16afc3003494e1ef13d07373daa67e74ec863e58fad73925f81ea6e4f"
+    },
+    {
+      "source": "source/server/features.lua",
+      "sha256": "8236dfad8be3fd3fa41d6c70dd5f659312d3e469e03808a4d08852d045643b15"
+    },
+    {
+      "source": "source/mc/src/main/java/dev/rehan/passthrough/ResourceExchange.java",
+      "sha256": "0bf273a040a89acedae5b8b873fa219ec422239de643173083b5ebf4bb15cd60"
+    },
+    {
+      "source": "source/mcp/exchange_v3.py",
+      "sha256": "23cabe5beab8dc237e6f98265d17f085b5227891d860e48b251233d94ba20924"
+    },
+    {
+      "source": "source/mcp/escrow_credit.py",
+      "sha256": "41dabc687c5ad77e56afd8b94c8b1550e623bcb5268ca2f81db5c6daff3f809c"
+    }
+  ],
+  "source_reviewed": true,
+  "Lua_and_Python_syntax_checked": true,
+  "Java_full_production_compile_pending": true,
+  "runtime_accepted": false
+}
