@@ -35,7 +35,7 @@
     "src/main/java/dev/rehan/passthrough/PalFoodBridge.java": "8210f518c6495959eb52f53d3afc678d55e2dcf9183b4ec4aef1008b2698929e",
     "src/main/java/dev/rehan/passthrough/Passthrough.java": "e8486622657a09c64065c81af03976d8831c7b42bd7be7a6f0e968e0f89a36c6",
     "src/main/java/dev/rehan/passthrough/ProxyTargetGoal.java": "210e1d4d3819eddf7a33824ee4ab4d41c45c6072dfb3b54270dd7c13e9837298",
-    "src/main/java/dev/rehan/passthrough/ResourceExchange.java": "ee3956fab93e34ce144d34f7bcec92e4f39c83c97c57c9b1a3359f4c217c62c6",
+    "src/main/java/dev/rehan/passthrough/ResourceExchange.java": "0bf273a040a89acedae5b8b873fa219ec422239de643173083b5ebf4bb15cd60",
     "src/main/java/dev/rehan/passthrough/SurvivalRealm.java": "b285e1d55ce82dd80387d7010702ed0e79fec82c0198c93414b0b3c9bd4c197d",
     "src/main/java/dev/rehan/passthrough/TravelAckValidator.java": "cc628fe1e4dced7f0c72c1f49bd2187c68158e46e0b6542d633ff523a27a5bcf",
     "src/main/java/dev/rehan/passthrough/TravelRebaseValidator.java": "a68ae58ec1438dd45f9592d022c8a7a36b9cf8fa9dcbd8c518073486affe9046",

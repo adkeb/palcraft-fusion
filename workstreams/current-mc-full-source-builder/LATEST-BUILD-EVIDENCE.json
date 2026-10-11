@@ -1,11 +1,11 @@
 {
-  "current": "MC integration10.21 player-guidance",
+  "current": "MC integration10.22 exchange-recovery",
   "compile_sources": 109,
   "project_classes": 197,
   "real_jvm_pids": [
-    56491,
-    56501,
-    56502
+    62950,
+    62963,
+    62964
   ],
   "actual_wait_exit_codes": [
     0,
@@ -15,11 +15,10 @@
   "single_production_javac": true,
   "old_project_class_reuse": false,
   "changed_source_members": [
-    "src/client/java/dev/rehan/passthrough/client/PlayFeedback.java",
-    "src/client/java/dev/rehan/passthrough/client/PlacementGuide.java"
+    "src/main/java/dev/rehan/passthrough/ResourceExchange.java"
   ],
-  "jar_sha256": "0b644e73786dc1e0c5bf29879becbc0bae5979490820ec583777e67be18cf77b",
-  "fresh_source_zip_sha256": "c98c149b4fa3d25d4f5122b570109d4d9d133100dae8674ffca3a6b5f7175532",
+  "jar_sha256": "3257f95c625966abfc3d538fc7bfd9e44e01288ad48610c9489dc88d9bb5605e",
+  "fresh_source_zip_sha256": "f4b020066b226a7f3f33cfb2a6add53241f6f1f1e136b4caa58512ae08984c7f",
   "portable_builder_run_this_pass": false,
-  "main_gameplay_accepted": false
+  "runtime_exchange_or_refund_accepted": false
 }

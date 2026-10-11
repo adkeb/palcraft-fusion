@@ -6,6 +6,7 @@ import java.security.MessageDigest;
 import java.nio.file.*;
 import java.util.*;
 import java.util.function.Consumer;
+import dev.rehan.passthrough.session.BridgeSessions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
 import net.minecraft.resources.Identifier;
@@ -40,15 +41,24 @@ public final class ResourceExchange {
                 if (amount == 0) { beginBalance(server, player, reply); return; }
                 if (!MATERIALS.containsKey(material) || amount < 1 || amount > 64) throw new IllegalArgumentException("兑换数量无效");
                 if (balance != null) throw new IllegalStateException("材料余额正在确认，请稍后重试");
-                JsonObject identities = ExchangeJournal.read(ROOT.resolve("players.json"));
-                if (!identities.has(player.toString())) throw new IllegalStateException("尚未绑定帕鲁角色");
-                coordinator(server).begin(player, identities.get(player.toString()).getAsString(),
+                coordinator(server).begin(player, palPlayer(server, player),
                     server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().toString(),
                     material, MATERIALS.get(material), toMc, amount, reply);
             } catch (Exception e) { reply.accept(ExchangeRecovery.error(e.getMessage())); }
         });
     }
     public static void balances(UUID player, Consumer<JsonObject> reply) { request(player, "", true, 0, reply); }
+    private static String palPlayer(MinecraftServer server, UUID uuid) throws Exception {
+        if (BridgeSessions.strict()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+            var identity = player == null ? null : BridgeSessions.identity(player);
+            if (identity == null) throw new IllegalStateException("当前帕鲁角色会话尚未认证");
+            return identity.palUid();
+        }
+        JsonObject identities = ExchangeJournal.read(ROOT.resolve("players.json"));
+        if (!identities.has(uuid.toString())) throw new IllegalStateException("尚未绑定帕鲁角色");
+        return identities.get(uuid.toString()).getAsString();
+    }
     private static JsonObject mcCounts(ServerPlayer player) {
         JsonObject counts = new JsonObject();
         if (player != null) for (var entry : MATERIALS.entrySet()) counts.addProperty(entry.getKey(), count(player, entry.getValue()));
@@ -60,10 +70,9 @@ public final class ResourceExchange {
         if (balance != null) { reply.accept(ExchangeRecovery.error("材料余额正在确认")); return; }
         ServerPlayer player = server.getPlayerList().getPlayer(uuid);
         if (player == null) throw new IllegalStateException("角色未连接");
-        JsonObject identities = ExchangeJournal.read(ROOT.resolve("players.json"));
-        if (!identities.has(uuid.toString())) throw new IllegalStateException("尚未绑定帕鲁角色");
+        String palUid = palPlayer(server, uuid);
         JsonObject row = new JsonObject(); row.addProperty("protocol", 3); row.addProperty("id", UUID.randomUUID().toString());
-        row.addProperty("mc_uid", uuid.toString()); row.addProperty("player_uid", identities.get(uuid.toString()).getAsString());
+        row.addProperty("mc_uid", uuid.toString()); row.addProperty("player_uid", palUid);
         row.addProperty("mc_world", server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().toString());
         row.addProperty("action", "snapshot"); row.addProperty("item", ""); row.addProperty("count", 0);
         row.addProperty("fingerprint", ExchangeRecovery.fingerprint(row));
