@@ -1,0 +1,38 @@
+--- baseline174/server/entities.lua
++++ frozen-source/server/entities.lua
+@@ -127,6 +127,15 @@
+   end
+   return false
+  end
++ -- ClassProperty already returns a UClass UObject (including a null wrapper),
++ -- not a hook RemoteUnrealParam. Never call the generic parameter get() here.
++ local function optional_pal_class(read_class)
++  local ok,class=pcall(function()
++   local value=read_class()
++   if pal_ai_class(value)then return value end
++  end)
++  return ok and class or nil
++ end
+  local function configure(e)
+   local a=e.handle:TryGetIndividualActor();if not live(a)then return awaiting(e,'awaiting_native_actor')end
+   current_authority(a)
+@@ -164,12 +173,14 @@
+   if not live(controller)and not e.controller_requested then
+    -- Use this real actor's default class. Never invent/overwrite a controller
+    -- class or retry an attempted native creation after an uncertain result.
+-   local class=unwrap(a.AIControllerClass);local from_actor=pal_ai_class(class)
++   local class=optional_pal_class(function()return a.AIControllerClass end);local from_actor=class~=nil
+    if not from_actor then
+-    local cdo=a:GetClass():GetCDO()
+-    class=cdo and cdo:IsValid()and unwrap(cdo.AIControllerClass)or nil
+-   end
+-   if not pal_ai_class(class)then return awaiting(e,'awaiting_native_controller','default_pal_controller_class_unavailable')end
++    class=optional_pal_class(function()
++     local cdo=a:GetClass():GetCDO()
++     if cdo and cdo:IsValid()then return cdo.AIControllerClass end
++    end)
++   end
++   if not class then return awaiting(e,'awaiting_native_controller','default_pal_controller_class_unavailable')end
+    e.controller_requested=true
+    local ok,why=pcall(function()
+     if from_actor then a:SpawnDefaultController()

@@ -1,0 +1,32 @@
+{
+  "candidate": 175,
+  "reviewer": "/root/review_main169",
+  "scope": "one complete real diff and cached optional ClassProperty/UClass contract; source only",
+  "recommend_source_approval": true,
+  "findings": [],
+  "source_sha256": "3b6147367672033b1ab1d0f7590eeae348fb9f6dc3bb4f2c985128981c5824b1",
+  "source_bytes": 42640,
+  "baseline_sha256": "663e6f383c228f22beb6a0b96626ff27a2c8f7ec33298fd94dfc591dadc6991c",
+  "patch_sha256": "1b5bb5a84e1fa225a32a92a3f30650f5cbf22e0e6451fb51166c67a7b4706f16",
+  "complete_diff_lines": 38,
+  "source_freeze_sha256": "4b4e2226caa3c4e60b6634c072e8d0b96aa123925f7bc5d28206e902d2a8fa74",
+  "handoff_json_sha256": "30b6e7e04612df6fda508479ee5f6863873981cf90f174878f2018ca604247b1",
+  "hf_json_sha256": "d3146a0d1d49bdb9a31f944451c4c3124e566f54b63bdbaa4c96da43a7aead92",
+  "all_source_baseline_patch_hashes_match_freeze": true,
+  "stored_patch_equals_actual_complete_diff": true,
+  "all_seven_hf_file_hashes_and_bytes_match": true,
+  "contracts_reviewed": [
+    "The optional actor and real class CDO AIControllerClass values are read directly and validated with the existing live/PalAIController ancestry checks; neither property goes through RemoteUnrealParam get().",
+    "The narrow pcall encloses optional property/CDO retrieval and existing class ancestry validation. Nil/null/missing/non-Pal classes yield no class and remain tracked awaiting_native_controller, without a controller-success claim.",
+    "Actual world/authority/HP guards remain outside that optional read. Generic native-hook unwrap, guarded activation, one controller attempt, original controller APIs, same-handle progression and player/food paths are unchanged."
+  ],
+  "existing_syntax": {
+    "receipt_sha256": "8d8e6c092c2d9953916489fd36651ca2f8977861363d7eb58847076cdcb605db",
+    "pid": 4359,
+    "actual_wait_exit": 0,
+    "receipt_source_hash_matches": true,
+    "reviewer_repeated_parse": false
+  },
+  "runtime_controller_food_or_combat_accepted": false,
+  "root_package_and_runtime_responsibility_preserved": true
+}

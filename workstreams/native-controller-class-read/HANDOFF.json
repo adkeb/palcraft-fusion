@@ -1,0 +1,57 @@
+{
+  "candidate": 175,
+  "scope": "source-only",
+  "status": "one narrow ClassProperty read correction frozen; syntax passed; no runtime execution/deployment",
+  "source_freeze": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current175-native-controller-main-play-source/SOURCE-FREEZE.json",
+    "sha256": "4b4e2226caa3c4e60b6634c072e8d0b96aa123925f7bc5d28206e902d2a8fa74"
+  },
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current175-native-controller-main-play-source/frozen-source/server/entities.lua",
+      "sha256": "3b6147367672033b1ab1d0f7590eeae348fb9f6dc3bb4f2c985128981c5824b1",
+      "bytes": 42640,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current175-native-controller-main-play-source/baseline174/server/entities.lua",
+      "baseline_sha256": "663e6f383c228f22beb6a0b96626ff27a2c8f7ec33298fd94dfc591dadc6991c",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current175-native-controller-main-play-source/patches/server/entities.lua.patch",
+      "patch_sha256": "1b5bb5a84e1fa225a32a92a3f30650f5cbf22e0e6451fb51166c67a7b4706f16",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/entities.lua"
+    }
+  ],
+  "actual_failure": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current174-native-main-flow/actual174-single-real-F5-server-features.raw.json",
+    "source_route": "entities.lua:10 unwrap:get() on nullptr UObject whileconfigure reads a.AIControllerClass at167; whole entity service stopped before controller creation.",
+    "native_frames_created": 2,
+    "native_frames_uncertain": 0,
+    "controller_creation_attempted": false,
+    "confirmed_spawns": 0
+  },
+  "implementation": [
+    "Read a.AIControllerClass directly as the actual UE4SS reflected UClass value. Do not use the hook RemoteUnrealParam unwrap/get path for this property.",
+    "Narrow optional-read pcall includes existing IsValid/class ancestry verification only. Nil/null/non-Pal classes or getter errors return no class and use the real owning actor class CDO fallback.",
+    "Read CDO.AIControllerClass directly too; validate it in the same narrow optional helper. If both absent, retain the original tracked awaiting_native_controller body, without creating or claiming a controller.",
+    "Original world/authority/HP/hook guard checks remain outside this optional read and retain their existing explicit failures. Food, player scan/vitals, C19 Setup/Spawn and duplicate/uncertain-call prohibitions remain unchanged."
+  ],
+  "cached_contract_sources": [
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/ue4ss-sdk62/source/UE4SS/src/LuaType/LuaUClass.cpp",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/ue4ss-sdk62/source/UE4SS/src/LuaType/LuaXObjectProperty.cpp"
+  ],
+  "syntax": {
+    "pid": 4359,
+    "actual_wait_exit": 0,
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current175-native-controller-main-play-source/syntax-receipt.json",
+    "sha256": "8d8e6c092c2d9953916489fd36651ca2f8977861363d7eb58847076cdcb605db",
+    "source_executed": false
+  },
+  "integration": {
+    "replaced": 1,
+    "added": 0,
+    "java_changes": 0,
+    "native_dll_changes": 0,
+    "requires_compile": false,
+    "reviewer": "/root/review_main169",
+    "root_final_approval_required": true
+  },
+  "runtime_verified": false,
+  "controller_food_or_battle_success_verified": false
+}
