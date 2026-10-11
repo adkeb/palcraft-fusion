@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "baseline": "candidate152 and full109 MC integration10.21 with paired151 exchange",
+  "files": [
+    {
+      "source": "source/client/runtime/chunks.lua",
+      "sha256": "3dc93091f050b60e26f088537999a603d581927f5034a8c9e70f65f9024998b9"
+    },
+    {
+      "source": "source/client/companion_chunk_bridge.lua",
+      "sha256": "43c49be52ea61c81a413aa54512bbd8b756803d2af1fb5b70c2a740471499dc2"
+    },
+    {
+      "source": "source/client/runtime/client_options.lua",
+      "sha256": "d516587c2c7b8c0d74d8027d6e38e587a828655444cb1628bcb97b9f56992fd4"
+    },
+    {
+      "source": "source/server/travel.lua",
+      "sha256": "4fa555d8efb2465ba85b2f65384554ed610dc66cbc6333518876b0738d29836b"
+    },
+    {
+      "source": "source/mc/src/main/java/dev/rehan/passthrough/BridgeTravelGate.java",
+      "sha256": "8bd2e0ec4e59ce092e55f862e9553f3915b4191fef955e50eed9fe06f3fbc55c"
+    },
+    {
+      "source": "source/mc/src/main/java/dev/rehan/passthrough/WorldCompatibility.java",
+      "sha256": "456885382b57d098d93aeb505b57acc72078bad44809e8243089c5c068f41ac2"
+    }
+  ],
+  "source_reviewed": true,
+  "Lua_syntax_checked": true,
+  "Java_full_compile_pending": true,
+  "runtime_accepted": false
+}

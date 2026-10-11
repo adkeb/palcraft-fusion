@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "baseline": "candidate152 and full109 MC integration10.21 with paired151 exchange",
+  "files": [
+    {
+      "source": "source/client/main.lua",
+      "sha256": "4380bce36f4d16e1fff3666e314c797761739755eb3e536c2a34fda673994e41"
+    },
+    {
+      "source": "source/client/form.lua",
+      "sha256": "0293282f2ed8695daa417d92724225608acc7dec943b4045312b61cfe530da52"
+    },
+    {
+      "source": "source/client/runtime/local_realm.lua",
+      "sha256": "eba83d60eac4132555d0a7f35c3c722f290d398f17d336dcbfbaa9949ef8f860"
+    }
+  ],
+  "source_reviewed": true,
+  "Lua_syntax_checked": true,
+  "Java_full_compile_pending": false,
+  "runtime_accepted": false
+}
