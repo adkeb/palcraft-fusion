@@ -24,7 +24,9 @@
     "SessionLoginAccessor",
     "SurvivalServerMixin",
     "SurvivalNetherPortalMixin",
-    "SurvivalRespawnMixin"
+    "SurvivalRespawnMixin",
+    "PalCombatEffectMixin",
+    "PalCombatIgnitionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -70,7 +70,7 @@ public final class PalEntityBridge {
         incoming = outgoing = rejected = 0;
         phase = "waiting_for_pal_server";
         error = null;
-        pending.clear();deferredPublications.clear();publicationError=null;
+        pending.clear();deferredPublications.clear();publicationError=null;PalCombatEffects.reset();
         hostStates.clear();
         healthAvatars.clear();
         foodCapabilities=null;PalFoodBridge.attach(ROOT);
@@ -152,7 +152,7 @@ public final class PalEntityBridge {
         }
         if (changed) {
             MobWar.clearHostEntities();
-            pending.clear();
+            pending.clear();PalCombatEffects.reset();
             ledger.reset(nextSession, epoch);
         }
         session = nextSession;
@@ -301,6 +301,7 @@ public final class PalEntityBridge {
         if(attacker!=null&&MobWar.isProxy(attacker))return false;
         // Pal already runs hunger and environmental physics. Only MC starvation must be suppressed altogether.
         if(source.typeHolder().unwrapKey().map(k->k.identifier().toString()).orElse("").equals("minecraft:starve"))return false;
+        if(source.typeHolder().unwrapKey().map(k->k.identifier().toString()).orElse("").equals("minecraft:on_fire")&&PalCombatEffects.nativeFireOwnsTick(p))return false;
         JsonObject event=envelope("entity_damage","mc_server");String id=hitId(source,h.id());
         event.addProperty("id",id);event.addProperty("source_epoch",epoch);event.addProperty("target_epoch",palEpoch);
         event.addProperty("target",h.id());event.addProperty("source",EntityCombatLedger.mcId(damageSourceUuid(source,attacker!=null?attacker:p)));
@@ -312,9 +313,28 @@ public final class PalEntityBridge {
         event.addProperty("amount",amount);
         event.addProperty("kind",source.typeHolder().unwrapKey().map(k->k.identifier().toString()).orElse("minecraft:generic"));
         event.addProperty("x",attacker!=null?attacker.getX():p.getX());event.addProperty("y",attacker!=null?attacker.getY():p.getY());event.addProperty("z",attacker!=null?attacker.getZ():p.getZ());
-        addProjectileEvidence(event,source);
-        try{return persistHit(event);}
+        addProjectileEvidence(event,source);PalCombatEffects.capture(event,source,p);
+        try{boolean persisted=persistHit(event);if(persisted)PalCombatEffects.remember(event,p);return persisted;}
         catch(IOException e){error=e.toString();return false;}
+    }
+
+    public static boolean nativeEffectTarget(LivingEntity target) { return nativeEffectTargetId(target)!=null; }
+    static String nativeEffectTargetId(LivingEntity target) {
+        if(!ready()||target.level().isClientSide()||!target.isAlive())return null;
+        HostEntity host=target instanceof ServerPlayer p && ownsHealth(p)?playerState(p):MobWar.hostFor(target);
+        return host!=null&&host.alive()&&host.dimension().equals(target.level().dimension().identifier().toString())?host.id():null;
+    }
+    static boolean combatReceiptScope(JsonObject contact) {
+        return ready()&&session.equals(str(contact,"session"))&&epoch.equals(str(contact,"source_epoch"))
+                &&palEpoch.equals(str(contact,"target_epoch"))&&BridgeSessions.mcEpoch().equals(str(contact,"mc_epoch"));
+    }
+    public static boolean captureCombatEffect(LivingEntity target,net.minecraft.world.effect.MobEffectInstance effect,Entity source) {
+        return PalCombatEffects.effect(target,effect,source);
+    }
+    public static void captureCombatIgnition(Entity target,int before){PalCombatEffects.ignition(target,before);}
+    static boolean persistEffectContact(JsonObject event,LivingEntity target) {
+        if(!Objects.equals(nativeEffectTargetId(target),str(event,"target")))return false;
+        try{return persistHit(event);}catch(IOException e){error=e.toString();return false;}
     }
 
     private static Entity find(MinecraftServer server, String id) {
@@ -333,6 +353,7 @@ public final class PalEntityBridge {
         if (attacker == null) attacker = damage.getDirectEntity();
         String kind=damage.typeHolder().unwrapKey().map(k -> k.identifier().toString()).orElse("minecraft:generic");
         boolean environment=attacker==null;
+        if(kind.equals("minecraft:on_fire")&&PalCombatEffects.nativeFireOwnsTick(proxy))return false;
         if(environment&&(host.player()||!Set.of("minecraft:lava","minecraft:in_fire","minecraft:on_fire").contains(kind)))return false;
         if (attacker != null && MobWar.isProxy(attacker)) return false; // imported damage never echoes back
         String id = hitId(damage,host.id());
@@ -351,9 +372,9 @@ public final class PalEntityBridge {
         event.addProperty("kind",kind);
         Entity from=environment?proxy:attacker;
         event.addProperty("x", from.getX()); event.addProperty("y",from.getY()); event.addProperty("z",from.getZ());
-        addProjectileEvidence(event,damage);
+        addProjectileEvidence(event,damage);PalCombatEffects.capture(event,damage,proxy);
         try {
-            return persistHit(event);
+            boolean persisted=persistHit(event);if(persisted)PalCombatEffects.remember(event,proxy);return persisted;
         } catch (IOException e) { error = e.toString(); return false; }
     }
 
@@ -389,7 +410,8 @@ public final class PalEntityBridge {
             // an MC crash or reconnect cannot manufacture a second native hit for the same arrow.
             for(String key:List.of("session","source_epoch","target_epoch","target","source","source_kind","kind","dimension",
                     "environment","source_player","source_proxy","player_session","mc_epoch","direct_entity","direct_kind",
-                    "projectile_owner_present","projectile_owner_loaded","projectile_owner","contact_dimension","contact_authority","contact_x","contact_y","contact_z")) {
+                    "projectile_owner_present","projectile_owner_loaded","projectile_owner","contact_dimension","contact_authority","contact_x","contact_y","contact_z",
+                    "effects","fire_ticks","effect_only","parent_hit","effect_origin")) {
                 if(!Objects.equals(prior.get(key),event.get(key))) { error="projectile_contact_conflict_or_stale_epoch:"+id;rejected++;return false; }
             }
             if(number(prior,"amount")!=number(event,"amount")) { error="projectile_contact_amount_conflict:"+id;rejected++;return false; }
@@ -514,7 +536,7 @@ public final class PalEntityBridge {
     private static void pollResults() throws IOException {
         for (var e : new ArrayList<>(pending.entrySet())) {
             JsonObject result=read(ROOT.resolve("pal-result-"+e.getKey()+".json"));
-            if (result!=null) { pending.remove(e.getKey()); Passthrough.events.accept(result.toString()); }
+            if (result!=null) { PalCombatEffects.result(e.getKey(),result);pending.remove(e.getKey()); Passthrough.events.accept(result.toString()); }
         }
         writeHitIndex();
     }

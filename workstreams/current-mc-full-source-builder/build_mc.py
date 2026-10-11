@@ -52,7 +52,7 @@ def build(args):
                    for root in recipe['source_roots']
                    for p in (source / relative(root)).rglob('*.java'))
     if set(found) != set(recipe['source_members']) or len(found) != recipe['production_source_count']:
-        raise ValueError('Provide the complete pinned 106 production Java sources')
+        raise ValueError('Provide the complete pinned production Java sources')
     for name, expected in {**recipe['source_members'], **recipe['resource_members']}.items():
         path = source / relative(name)
         if path.is_symlink():

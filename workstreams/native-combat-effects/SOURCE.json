@@ -1,0 +1,60 @@
+{
+  "files": [
+    {
+      "path": "client/runtime/combat_parameter_frame.lua",
+      "sha256": "29a40fbb28a7bf073eeba80fc3c323dd84dfa7108d22dde4f497d18c309344ef"
+    },
+    {
+      "path": "native/dynamic_parameter_frame.cpp",
+      "sha256": "c9ece4349c1750bbe61fdd3502606d99ca90479377ea993cf542a89fe88a709e"
+    },
+    {
+      "path": "native/ue4ss_exports.hpp",
+      "sha256": "9bdf8d709e084a03a3acd4188fc5c843db82a4512f41a6e4f48367a5cdc829ef"
+    },
+    {
+      "path": "native/windows_paths.hpp",
+      "sha256": "275db22fc6617ec1fbee10a581f83831e001c00a03ebb20cef491b69fcb58504"
+    },
+    {
+      "path": "server/combat_effects_native.lua",
+      "sha256": "c9dc7c7b3013be6066949284324332b9ace71eef1763f1f32ab3b14d97a8ec9c"
+    },
+    {
+      "path": "server/entities.lua",
+      "sha256": "344559a7c4949f5822d9047315d5c108d2ab7697a563af07590b2dc396ebf82b"
+    },
+    {
+      "path": "server/entity_protocol.lua",
+      "sha256": "3747da723ca8eb1100c7a48bc034d3bd91ea060f14e1a204b4f6e5fa38e8e2d6"
+    },
+    {
+      "path": "server/runtime/combat_damage_frame.lua",
+      "sha256": "85351af25c5fa637e367c2cb1a19325b45b43f69bc8d9f7444261e2e02a26da2"
+    },
+    {
+      "path": "mc/src/main/java/dev/rehan/passthrough/PalCombatEffects.java",
+      "sha256": "a5724fb2b4c2bdc265ca18319dc81f1f8261d9d8030f0eb8e916afcf7aac30a3"
+    },
+    {
+      "path": "mc/src/main/java/dev/rehan/passthrough/PalEntityBridge.java",
+      "sha256": "f2098591a1d928dd9be33d62d09aec40cbde91a1f80f6a0e47f08b693faafeff"
+    },
+    {
+      "path": "mc/src/main/java/dev/rehan/passthrough/mixin/PalCombatEffectMixin.java",
+      "sha256": "5bb93c1021cbc6b61661539a0c9f6c4921a7f0f49202635fd452720a42de6a30"
+    },
+    {
+      "path": "mc/src/main/java/dev/rehan/passthrough/mixin/PalCombatIgnitionMixin.java",
+      "sha256": "94f3878dc057edfc4681cdf8e8fe2de58fb72edba20fd299c44072c9de31049c"
+    },
+    {
+      "path": "mc/src/main/resources/passthrough.mixins.json",
+      "sha256": "ab0673bed01005656e33de3445a8f2769ea7d79f770148e6f0e83c0e54c822e8"
+    }
+  ],
+  "native_build_exit": 0,
+  "MC_full109_build_exit": 0,
+  "MC_actual_classes": 197,
+  "runtime_combat_accepted": false
+}

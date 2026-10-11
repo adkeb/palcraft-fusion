@@ -1,0 +1,74 @@
+--- exact124/native/dynamic_parameter_frame.cpp
++++ 128/native/dynamic_parameter_frame.cpp
+@@ -40,12 +40,17 @@
+ using GetObject=void*(__fastcall*)(const void*,const void*);
+ using Underlying=void*(__fastcall*)(void*);
+ using Import=const wchar_t*(__fastcall*)(const void*,const wchar_t*,void*,int32_t,void*,void*);
++// The exact SDK0bb MSVC export writes its FNameEntryId into RDX's hidden
++// return storage, then returns that same pointer; it does not return EAX alone.
++using NameIndex=void*(__fastcall*)(const void*,uint32_t*);
++using NameNumber=int32_t(__fastcall*)(const void*);
+ using ProcessEvent=void(__fastcall*)(void*,void*,void*);
+ struct Exports {
+  Getters g{};Init initialize{};Destroy destroy{};CompleteCopy copy{};SameType same{};
+  SetSigned set_signed{};SetUnsigned set_unsigned{};SetReal set_real{};SetBool set_bool{};
+  GetBool get_bool{};GetSigned get_signed{};GetUnsigned get_unsigned{};GetReal get_real{};
+  SetObject set_object{};GetObject get_object{};Underlying underlying{};Import import{};ProcessEvent process_event{};
++ NameIndex name_index{};NameNumber name_number{};
+ };
+ bool resolve_all(HMODULE m,Exports&e){
+  return resolve_getters(m,e.g)&&
+@@ -65,7 +70,9 @@
+  resolve(m,"?GetObjectPropertyValue@FObjectPropertyBase@Unreal@RC@@QEBAPEAVUObject@23@PEBX@Z",e.get_object)&&
+  resolve(m,"?GetUnderlyingProperty@FEnumProperty@Unreal@RC@@QEAAPEAVFNumericProperty@23@XZ",e.underlying)&&
+  resolve(m,"?ImportText@FProperty@Unreal@RC@@QEBAPEB_WPEB_WPEAXHPEAVUObject@23@PEAVFOutputDevice@23@@Z",e.import)&&
+- resolve(m,"?ProcessEvent@UObject@Unreal@RC@@QEAAXPEAVUFunction@23@PEAX@Z",e.process_event);
++ resolve(m,"?ProcessEvent@UObject@Unreal@RC@@QEAAXPEAVUFunction@23@PEAX@Z",e.process_event)&&
++ resolve(m,"?GetComparisonIndex@FName@Unreal@RC@@QEBA?AUFNameEntryId@23@XZ",e.name_index)&&
++ resolve(m,"?GetNumber@FName@Unreal@RC@@QEBAHXZ",e.name_number);
+ }
+ struct Storage {
+  void*base{};uint8_t*data{};uint32_t bytes{},alignment{};
+@@ -90,7 +97,7 @@
+ };
+ Scope scope{};LONG busy=0;
+ HMODULE bound_module{};Exports bound_exports{};uint32_t bound_pid{};uint64_t bound_created{};
+-struct Result {bool ok{},target_called{};const char*stage="request";uint64_t scope{},frame{},value{};uint32_t parms{},alignment{},count{};Kind kind=Opaque;int64_t signed_value{};uint64_t unsigned_value{};double real_value{};bool bool_value{};};
++struct Result {bool ok{},target_called{};const char*stage="request";uint64_t scope{},frame{},value{};uint32_t parms{},alignment{},count{};Kind kind=Opaque;int64_t signed_value{};uint64_t unsigned_value{};double real_value{};bool bool_value{},name_observed{};uint32_t name_comparison_index{};int32_t name_number{};};
+ uint64_t token(){HCRYPTPROV p=0;uint64_t n=0;if(CryptAcquireContextW(&p,nullptr,nullptr,PROV_RSA_AES,CRYPT_VERIFYCONTEXT)){if(!CryptGenRandom(p,sizeof n,reinterpret_cast<BYTE*>(&n)))n=0;CryptReleaseContext(p,0);}return n;}
+ Frame*frame(uint64_t id){if(!id)return nullptr;for(auto&f:scope.frames)if(f.id==id)return&f;return nullptr;}
+ Value*value(uint64_t id){if(!id)return nullptr;for(auto&v:scope.values)if(v.id==id)return&v;return nullptr;}
+@@ -154,11 +161,20 @@
+  case Object:if(w.kind!=Object||w.payload_size!=8||n.size!=8||(u&&!pointer(u)))return false;e.set_object(p,data,reinterpret_cast<void*>(u));break;
+  case Name:case String:{
+   if(w.kind!=kind||w.payload_size>2048||std::memchr(payload,0,w.payload_size))return false;
+-  if(!w.payload_size){const wchar_t*empty=L"\"\"";return e.import(p,empty,data,0,reinterpret_cast<void*>(f.caller),nullptr)==empty+2;}
+-  int chars=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,reinterpret_cast<const char*>(payload),w.payload_size,nullptr,0);if(chars<=0)return false;
+-  std::wstring text(chars,L'\0');if(MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,reinterpret_cast<const char*>(payload),w.payload_size,text.data(),chars)!=chars)return false;
+-  std::wstring quoted=L"\"";for(wchar_t c:text){if(c<L' ')return false;if(c==L'\\'||c==L'\"')quoted+=L'\\';quoted+=c;}quoted+=L'\"';
+-  const wchar_t*end=e.import(p,quoted.c_str(),data,0,reinterpret_cast<void*>(f.caller),nullptr);if(end!=quoted.c_str()+quoted.size())return false;break;
++  std::wstring text;
++  if(w.payload_size){
++   int chars=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,reinterpret_cast<const char*>(payload),w.payload_size,nullptr,0);if(chars<=0)return false;
++   text.resize(chars);if(MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,reinterpret_cast<const char*>(payload),w.payload_size,text.data(),chars)!=chars)return false;
++  }
++  for(wchar_t c:text)if(c<L' ')return false;
++  // Flags0 is a literal import. Adding quotes/escapes changes the requested
++  // Name/String; the old consumed-end check cannot prove the imported value.
++  const wchar_t*end=e.import(p,text.c_str(),data,0,reinterpret_cast<void*>(f.caller),nullptr);if(end!=text.c_str()+text.size())return false;
++  if(kind==Name){
++   if(n.size!=8||e.name_index(data,&r.name_comparison_index)!=&r.name_comparison_index)return false;
++   r.name_number=e.name_number(data);r.name_observed=true;
++  }
++  break;
+  }
+  case Opaque:case Struct:return w.kind==Opaque&&w.payload_size==0; // Explicit initialized default/nil.
+  default:return false;
+@@ -230,6 +246,7 @@
+ void output(const std::wstring&root,const Wire&w,const Result&r){
+  char bytes[4096]{};size_t used=0;auto append=[&](const char*format,...){if(used>=sizeof bytes)return;va_list a;va_start(a,format);int n=std::vsnprintf(bytes+used,sizeof bytes-used,format,a);va_end(a);if(n<0||size_t(n)>=sizeof bytes-used){used=sizeof bytes;return;}used+=n;};
+  append("{\"kind\":\"opaque_dynamic_parameter_frame\",\"v\":1,\"request\":\"0x%llx\",\"action\":%u,\"pid\":%u,\"process_created_filetime\":\"%llu\",\"world\":\"0x%llx\",\"realm_generation\":%llu,\"ok\":%s,\"stage\":\"%s\",\"scope\":\"0x%llx\",\"frame\":\"0x%llx\",\"value\":\"0x%llx\",\"target_called\":%s,\"parms_size\":%u,\"allocation_alignment\":%u,\"parameter_count\":%u,\"value_kind\":%u",(unsigned long long)w.request,w.action,w.pid,(unsigned long long)w.created,(unsigned long long)w.world,(unsigned long long)w.generation,r.ok?"true":"false",r.stage,(unsigned long long)r.scope,(unsigned long long)r.frame,(unsigned long long)r.value,r.target_called?"true":"false",r.parms,r.alignment,r.count,r.kind);
++ if(r.ok&&w.action==Set&&r.name_observed)append(",\"input_name_comparison_index\":%u,\"input_name_number\":%d",r.name_comparison_index,r.name_number);
+  if(r.ok&&w.action==Read){switch(r.kind){case Bool:append(",\"scalar\":%s",r.bool_value?"true":"false");break;case Signed:append(",\"scalar_decimal\":\"%lld\"",(long long)r.signed_value);break;case Unsigned:append(",\"scalar_decimal\":\"%llu\"",(unsigned long long)r.unsigned_value);break;case Real:append(",\"scalar\":%.17g",r.real_value);break;case Object:append(",\"object_address\":\"0x%llx\"",(unsigned long long)r.unsigned_value);break;default:break;}}
+  append("}");if(used>=sizeof bytes)return;FILE*f=_wfopen((root+L"dynamic-parameter-frame-result.json").c_str(),L"wb");if(f){std::fwrite(bytes,1,used,f);std::fclose(f);}
+ }

@@ -5,8 +5,8 @@
   "java_release": 25,
   "recorded_JDK_version": "25.0.4.1",
   "minimum_JDK_major": 25,
-  "production_source_count": 106,
-  "expected_project_class_count": 191,
+  "production_source_count": 109,
+  "expected_project_class_count": 197,
   "source_roots": [
     "src/main/java",
     "src/client/java"
@@ -31,7 +31,7 @@
     "src/main/java/dev/rehan/passthrough/FeatureRegistry.java": "6e025b01be994d9487075cfac53ca0431e830564139f5230128ff8aa6affe6bd",
     "src/main/java/dev/rehan/passthrough/MobWar.java": "2ed10c83298cd83cb54dcd079366269f2ab3829f4b4753777d0ff27d17d732ff",
     "src/main/java/dev/rehan/passthrough/Nether.java": "11f446bd273c758d95d00b516d05edbe753199845c9df5fb83b543d372297db6",
-    "src/main/java/dev/rehan/passthrough/PalEntityBridge.java": "b7426b39ca8f54c12a63a9e6244c949ce54d204c1c299f56218f378df3961c57",
+    "src/main/java/dev/rehan/passthrough/PalEntityBridge.java": "f2098591a1d928dd9be33d62d09aec40cbde91a1f80f6a0e47f08b693faafeff",
     "src/main/java/dev/rehan/passthrough/PalFoodBridge.java": "8210f518c6495959eb52f53d3afc678d55e2dcf9183b4ec4aef1008b2698929e",
     "src/main/java/dev/rehan/passthrough/Passthrough.java": "e8486622657a09c64065c81af03976d8831c7b42bd7be7a6f0e968e0f89a36c6",
     "src/main/java/dev/rehan/passthrough/ProxyTargetGoal.java": "210e1d4d3819eddf7a33824ee4ab4d41c45c6072dfb3b54270dd7c13e9837298",
@@ -121,12 +121,15 @@
     "src/client/java/dev/rehan/passthrough/client/signtext/SignGlyphCapture.java": "4248009d6e6895842e89654973b6656f858e9ddcb0070f4c4cf980d60839101f",
     "src/client/java/dev/rehan/passthrough/client/signtext/SignGlyphRaster.java": "d58a7b928ad18ac5bfa32842c51fbb07a5318673052dfee7b6359f137f7261a8",
     "src/client/java/dev/rehan/passthrough/client/signtext/SignTextExporter.java": "7f54b90d9b15e5f18792eebf432ce8e42541e133bd280308c54417f1e64047d4",
-    "src/client/java/dev/rehan/passthrough/client/visual/VanillaEntityCapture.java": "79cb303e8cccf8b44e0ba9a8027bbf7a201ce7b189df700c52ee6616bfe422c6"
+    "src/client/java/dev/rehan/passthrough/client/visual/VanillaEntityCapture.java": "79cb303e8cccf8b44e0ba9a8027bbf7a201ce7b189df700c52ee6616bfe422c6",
+    "src/main/java/dev/rehan/passthrough/PalCombatEffects.java": "a5724fb2b4c2bdc265ca18319dc81f1f8261d9d8030f0eb8e916afcf7aac30a3",
+    "src/main/java/dev/rehan/passthrough/mixin/PalCombatIgnitionMixin.java": "94f3878dc057edfc4681cdf8e8fe2de58fb72edba20fd299c44072c9de31049c",
+    "src/main/java/dev/rehan/passthrough/mixin/PalCombatEffectMixin.java": "5bb93c1021cbc6b61661539a0c9f6c4921a7f0f49202635fd452720a42de6a30"
   },
   "resource_members": {
     "src/main/resources/data/palcraft/dimension/survival_overworld.json": "d45eb8d1e062c05fecb529e92cde9cbcf0b432d45d8a72fab89300a4f26f3738",
     "src/main/resources/fabric.mod.json": "d59dd372748a7740bf86658415b9106a353162bfaa56abb42d9b47bc4ddab2a9",
-    "src/main/resources/passthrough.mixins.json": "6948c5f0cc8a4d698c165a10998a9f15599c0ad2f3a0c27e13c866fa9c3df4fb",
+    "src/main/resources/passthrough.mixins.json": "ab0673bed01005656e33de3445a8f2769ea7d79f770148e6f0e83c0e54c822e8",
     "src/client/resources/passthrough.client.mixins.json": "6424c08656309bfb599cefc02602a323c0a20e8f021bb41d7efee851d0cb0630"
   },
   "classpath": [

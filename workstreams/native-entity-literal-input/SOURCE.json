@@ -1,0 +1,15 @@
+{
+  "files": [
+    {
+      "path": "client/runtime/dynamic_parameter_frame.lua",
+      "sha256": "9d96a8ad7ee7f3827605a6462e3a2baa02ed044ad6eb38a537affe58a3eaf01b"
+    },
+    {
+      "path": "server/runtime/entity_frame_adapter.lua",
+      "sha256": "ffe84aa7f5e992a33a9bddd31103c246445d765612ea46686a9e6c8353f33237"
+    }
+  ],
+  "native_CPP_merged_in": "native-combat-effects",
+  "old_imported_name_observed": false,
+  "actual_spawn_accepted": false
+}
