@@ -126,6 +126,11 @@ public final class BridgeTravelGate {
         TravelAckValidator.Binding binding=binding(player);if(binding==null){reject("missing_authenticated_player");return;}
         if(phase.equals("rebase_required")){consumeRebase(player,row,binding);return;}
         String reason=TravelAckValidator.rejectBinding(row,binding);if(reason!=null){reject(reason);return;}
+        if((phase.equals("prepare")||phase.equals("error"))&&row.has("initial_native_source")
+                &&!WorldCompatibility.bindInitialNativeHomeSource(player,binding.worldSession(),binding.view(),
+                    row.get("tx").getAsString(),row.getAsJsonObject("initial_native_source"))){
+            reject("invalid_initial_native_source");return;
+        }
         if(phase.equals("prepare")){
             WorldCompatibility.cancelOtherTargetSnapshots(player.getUUID(),row.get("tx").getAsString());
             snapshotPrepares.put(player.getUUID(),row.deepCopy());
@@ -134,8 +139,8 @@ public final class BridgeTravelGate {
             if(phase.equals("error")||phase.equals("recovery_required"))WorldCompatibility.cancelTargetSnapshots(player.getUUID(),row.get("tx").getAsString());
         }
         if(phase.equals("error")&&row.has("needs_mc_rollback")&&row.get("needs_mc_rollback").getAsBoolean()){
-            // Restore coordinates in the wire record are diagnostic only; MC restores its internally captured source.
-            JsonObject rollback=WorldCompatibility.rollbackView(player,binding.worldSession(),binding.view());
+            // Generic wire restore stays diagnostic. Cold init first binds its actual Pal home snapshot privately.
+            JsonObject rollback=WorldCompatibility.rollbackView(player,binding.worldSession(),binding.view(),row.get("tx").getAsString());
             row=row.deepCopy();row.add("mc_rollback",rollback);
         }
         BridgeNetwork.eventFor(player,row.toString());

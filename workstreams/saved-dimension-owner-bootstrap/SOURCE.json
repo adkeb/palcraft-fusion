@@ -29,6 +29,7 @@
   ],
   "source_reviewed": true,
   "Lua_syntax_checked": true,
-  "Java_full_compile_pending": true,
-  "runtime_accepted": false
+  "Java_full_compile_pending": false,
+  "runtime_accepted": false,
+  "actual_full109_compile_exit": 0
 }

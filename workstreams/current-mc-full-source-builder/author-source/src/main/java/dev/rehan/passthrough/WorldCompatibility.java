@@ -80,7 +80,8 @@ public final class WorldCompatibility {
         View(String dimension) { this.dimension = dimension; }
     }
     private record PortalContact(String dimension, BlockPos pos, String kind, int lastTick) {}
-    private record Restore(String dimension, Vec3 pos, float yaw, float pitch, long generation, boolean survivalTrip) {}
+    private record Restore(String dimension, Vec3 pos, float yaw, float pitch, long generation, boolean survivalTrip,
+                           String initialNativeTx) {}
 
     /** Reads never load a neighbor chunk merely to compute fluid height, flow, or a shape. */
     private record LoadedView(ServerLevel level) implements BlockGetter {
@@ -632,7 +633,7 @@ public final class WorldCompatibility {
         float yaw = player.getYRot(), pitch = player.getXRot();
         player.setPos(authoritativeMcPos.x,authoritativeMcPos.y,authoritativeMcPos.z);
         View rebased = observeView(player,"rebase",true);
-        rollbackSources.put(player.getUUID(),new Restore(requestedDimension,authoritativeMcPos,yaw,pitch,rebased.generation,SurvivalRealm.active(player)));
+        rollbackSources.put(player.getUUID(),new Restore(requestedDimension,authoritativeMcPos,yaw,pitch,rebased.generation,SurvivalRealm.active(player),null));
         JsonObject result = new JsonObject(); result.addProperty("ok",true); result.add("world_view",playerView(player));
         return result;
     }
@@ -653,7 +654,7 @@ public final class WorldCompatibility {
     public static void beforeTeleport(ServerPlayer player) {
         if (server == null || player.level().getServer() != server || rollingBack.contains(player.getUUID())) return;
         View view = observeView(player);
-        teleportSources.putIfAbsent(player.getUUID(), new Restore(dimension(player.level()), player.position(), player.getYRot(), player.getXRot(), view.generation,SurvivalRealm.active(player)));
+        teleportSources.putIfAbsent(player.getUUID(), new Restore(dimension(player.level()), player.position(), player.getYRot(), player.getXRot(), view.generation,SurvivalRealm.active(player),null));
         teleportDepth.merge(player.getUUID(),1,Integer::sum);
     }
 
@@ -667,13 +668,79 @@ public final class WorldCompatibility {
         Restore source = teleportSources.remove(player.getUUID());
         if (source == null || !anySucceeded) return;
         View target = observeView(player, "teleport", true);
-        rollbackSources.put(player.getUUID(), new Restore(source.dimension, source.pos, source.yaw, source.pitch, target.generation,source.survivalTrip));
+        rollbackSources.put(player.getUUID(), new Restore(source.dimension, source.pos, source.yaw, source.pitch, target.generation,source.survivalTrip,null));
+    }
+
+    /** Data-only: the authenticated Pal init may supply the missing source of a saved non-home cold view. */
+    static boolean bindInitialNativeHomeSource(ServerPlayer player, String worldSession, long generation,
+                                               String tx, JsonObject source) {
+        if (server == null || !server.isSameThread() || player.level().getServer() != server
+                || server.getPlayerList().getPlayer(player.getUUID()) != player || !session.equals(worldSession)
+                || generation != 1 || tx == null || tx.isBlank() || tx.length() > 200
+                || !tx.matches("[A-Za-z0-9_.:-]+")) return false;
+        View view = views.get(player.getUUID());
+        if (view == null || view.identity != player || view.generation != generation || !view.waitingAck
+                || view.dimension.equals(OVERWORLD) || !view.dimension.equals(dimension(player.level()))) return false;
+        Restore previous = rollbackSources.get(player.getUUID());
+        if (previous != null) return tx.equals(previous.initialNativeTx) && previous.generation == generation;
+        if (teleportSources.containsKey(player.getUUID())) return false;
+        try {
+            if (!Set.of("join", "reconnect", "respawn").contains(source.get("reason").getAsString())) return false;
+            JsonObject mapping = source.getAsJsonObject("mapping");
+            if (!mapping.get("native_overworld").getAsBoolean()
+                    || !OVERWORLD.equals(mapping.get("dim").getAsString())
+                    || !worldSession.equals(mapping.get("world_session").getAsString())
+                    || !(worldSession + "/" + OVERWORLD + "/native").equals(mapping.get("region_id").getAsString())
+                    || mapping.get("scale").getAsDouble() != 100 || mapping.get("y_origin").getAsDouble() != 64) return false;
+            JsonArray anchor = mapping.getAsJsonArray("mc_anchor");
+            if (anchor.size() != 3 || anchor.get(0).getAsDouble() != 0 || anchor.get(1).getAsDouble() != 64
+                    || anchor.get(2).getAsDouble() != 0) return false;
+            Vec3 origin = nativeVector(mapping.getAsJsonObject("origin"));
+            if (!origin.equals(nativeVector(mapping.getAsJsonObject("center")))) return false;
+            Vec3 at = nativeVector(source.getAsJsonObject("position"));
+            double halfHeight = source.get("half_height").getAsDouble();
+            if (!Double.isFinite(halfHeight) || halfHeight <= 0 || halfHeight >= 500) return false;
+            JsonArray bounds = mapping.getAsJsonArray("region_bounds");
+            if (bounds.size() != 6) return false;
+            double[] values = new double[6];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = bounds.get(i).getAsDouble();
+                if (!Double.isFinite(values[i])) return false;
+            }
+            if (values[0] >= values[3] || values[1] >= values[4] || values[2] >= values[5]
+                    || at.x < values[0] || at.x > values[3] || at.y < values[1] || at.y > values[4]
+                    || at.z - halfHeight < values[2] || at.z > values[5]) return false;
+            Vec3 feet = new Vec3((at.x - origin.x) / 100, 64 + (at.z - halfHeight - origin.z) / 100,
+                -(at.y - origin.y) / 100);
+            ServerLevel home = worlds.get(OVERWORLD);
+            if (home == null || feet.y < home.getMinY() || feet.y >= home.getMinY() + home.getHeight()
+                    || feet.x < home.getWorldBorder().getMinX() || feet.x > home.getWorldBorder().getMaxX()
+                    || feet.z < home.getWorldBorder().getMinZ() || feet.z > home.getWorldBorder().getMaxZ()) return false;
+            JsonObject rotation = source.getAsJsonObject("rotation");
+            double yaw = -90 - rotation.get("Yaw").getAsDouble(), pitch = -rotation.get("Pitch").getAsDouble();
+            if (!Double.isFinite(yaw) || !Double.isFinite(pitch) || Math.abs(yaw) > 3600 || Math.abs(pitch) > 90) return false;
+            rollbackSources.put(player.getUUID(), new Restore(OVERWORLD, feet, (float)yaw, (float)pitch,
+                generation, false, tx));
+            return true;
+        } catch (RuntimeException exception) { return false; }
+    }
+
+    private static Vec3 nativeVector(JsonObject value) {
+        double x = value.get("X").getAsDouble(), y = value.get("Y").getAsDouble(), z = value.get("Z").getAsDouble();
+        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z))
+            throw new IllegalArgumentException("Non-finite native initialization vector");
+        return new Vec3(x, y, z);
     }
 
     /** A trusted, authenticated Pal-server transaction handler may call this; do not expose it as a guest operation. */
     public static JsonObject rollbackView(ServerPlayer player, String worldSession, long generation) {
+        return rollbackView(player, worldSession, generation, null);
+    }
+
+    static JsonObject rollbackView(ServerPlayer player, String worldSession, long generation, String tx) {
         JsonObject result = new JsonObject(); View view = observeView(player); Restore source = rollbackSources.get(player.getUUID());
-        if (!session.equals(worldSession) || !view.waitingAck || view.generation != generation || source == null || source.generation != generation) {
+        if (!session.equals(worldSession) || !view.waitingAck || view.generation != generation || source == null
+                || source.generation != generation || source.initialNativeTx != null && !source.initialNativeTx.equals(tx)) {
             result.addProperty("ok", false); result.addProperty("error", "no_matching_authoritative_source"); return result;
         }
         ServerLevel destination = worlds.get(source.dimension);

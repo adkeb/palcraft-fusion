@@ -42,3 +42,5 @@ EXISTING-BUILD-EVIDENCE.json引用当前真实私有完整106源构建：191个�
 2026-10-11：完整 author-source/recipe 已同步真实菜单交互、潜行放置和实际工具／挖掘进度指导。专用完整 109 源构建生成 197 类，三 JVM 实际退出 0，仅 PlayFeedback、PlacementGuide 两类变化。本便携 CLI 仍未执行，界面实机验收未完成。
 
 2026-10-11：完整 author-source/recipe 已同步实际严格会话角色的兑换入口。专用完整 109 源构建生成 197 类，三 JVM 实际退出 0，只变更 ResourceExchange 及其两 nested 类。本便携 CLI 仍未执行，旧退款与新交易实机验收未完成。
+
+2026-10-11：完整 author-source/recipe 已同步当前角色兑换和真实冷启动回退源的三 Java 配对改动。专用完整109源构建生成197类，三JVM实际退出0。本便携CLI仍未执行，完整冷启动、回退与兑换尚待实际验收。
