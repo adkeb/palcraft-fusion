@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "baseline": "candidate143 client",
+  "files": [
+    {
+      "source": "source/client/chunk_views.lua",
+      "sha256": "0c991f84c86f24b9cb6e3eadaa6be02f526e2bf80cee60cf7ee11b8ac41bbc3d"
+    },
+    {
+      "source": "source/client/companion_chunk_bridge.lua",
+      "sha256": "b0e5759db2195ba2e92ebe3741132ce003b7ca8ae6de20cb5f6a35f1b5701a97"
+    },
+    {
+      "source": "source/client/palcraft-collisions.lua",
+      "sha256": "091414fcdc85f8d2f0bf7bd334267f49361d77ac0a925cfd0c8b89408a4cd355"
+    }
+  ],
+  "source_reviewed": true,
+  "one_Lua_syntax_pass": true,
+  "runtime_accepted": false
+}

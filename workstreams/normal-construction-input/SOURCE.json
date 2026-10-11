@@ -4,6 +4,7 @@
   "sha256": "0fb2702a49163a23315ca0d6c73db955a421ebcfa1e9df06c8a065b4e6203e9c",
   "baseline": "paid-construction-owner",
   "syntax_checked": true,
-  "runtime_deployed": false,
-  "normal_work_completed": false
+  "runtime_deployed": true,
+  "normal_work_completed": true,
+  "actual_scope": "Same original paid construction, ordinary F-hold completed; normal Save and saved model enrollment succeeded. Whole exchange not yet accepted."
 }
