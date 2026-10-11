@@ -46,11 +46,25 @@ final class PlacementGuide {
         BlockState selected = mc.level.getBlockState(hit.getBlockPos());
         if (!selected.isAir() && !selected.is(Blocks.BARRIER))
             boxes(g, camera, hit.getBlockPos(), selected.getShape(mc.level, hit.getBlockPos(), CollisionContext.of(mc.player)).toAabbs(), SELECT);
+        boolean opensMenu=selected.getMenuProvider(mc.level,hit.getBlockPos())!=null;
+        boolean secondary=mc.player.isSecondaryUseActive();
 
         InteractionHand hand = mc.player.getMainHandItem().getItem() instanceof BlockItem ?
             InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         var stack = mc.player.getItemInHand(hand);
-        if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem item)) return;
+        if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem item)) {
+            if (opensMenu) g.centeredText(mc.font,secondary?"松开 Shift 后右键打开":"右键打开",
+                g.guiWidth()/2,g.guiHeight()/2+18,SELECT|0xff000000);
+            return;
+        }
+        // Vanilla uses the existing menu before the BlockItem when secondary
+        // use is off. Show that real action, not a promised material debit or
+        // adjacent placement preview. No use/open function is executed here.
+        if (opensMenu && !secondary) {
+            g.centeredText(mc.font,"右键打开 · 按住 Shift 再右键向此面放置",
+                g.guiWidth()/2,g.guiHeight()/2+18,SELECT|0xff000000);
+            return;
+        }
         BlockPlaceContext original = new BlockPlaceContext(mc.player, hand, stack, hit);
         BlockPlaceContext context = item.updatePlacementContext(original);
         BlockPos pos = context == null ? original.getClickedPos() : context.getClickedPos();
@@ -71,7 +85,8 @@ final class PlacementGuide {
         List<AABB> outlines = shape == null ? List.of() : shape.getShape(mc.level, pos, CollisionContext.of(mc.player)).toAabbs();
         if (outlines.isEmpty()) outlines = List.of(new AABB(0, 0, 0, 1, 1, 1));
         boxes(g, camera, pos, outlines, color);
-        String label = allowed ? (mc.player.getAbilities().instabuild ? "右键放置" : "右键放置 · 消耗 1 个") : "无法放置 · " + reason;
+        String action=secondary?"Shift + 右键放置":"右键放置";
+        String label = allowed ? action+(mc.player.getAbilities().instabuild?"":" · 消耗 1 个") : "无法放置 · " + reason;
         g.centeredText(mc.font, label, g.guiWidth() / 2, g.guiHeight() / 2 + 18, color | 0xff000000);
     }
     private static void boxes(GuiGraphicsExtractor g, GuideProjection.Camera camera, BlockPos pos, List<AABB> boxes, int color) {

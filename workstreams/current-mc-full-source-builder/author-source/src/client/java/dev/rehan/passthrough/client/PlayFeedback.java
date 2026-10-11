@@ -71,17 +71,19 @@ public final class PlayFeedback {
    }
   }
   // Keep the guide below target/mining feedback, clear of recent chat at the bottom.
-  g.centeredText(mc.font,"左键挖掘 · 右键放置/使用 · E 背包 · 1–9 / 滚轮切换",cx,y+42,0xffdbe9e5);
+  g.centeredText(mc.font,"左键挖掘 · 右键放置/使用 · Shift 潜行 · E 背包 · 1–9 / 滚轮",cx,y+42,0xffdbe9e5);
   g.centeredText(mc.font,ClientInput.buildMode?"Minecraft 形态 · F5 返回帕鲁":"F5 变身 Minecraft",cx,y,0xffdbe9e5);
   if(mc.level!=null&&mc.gameMode!=null&&mc.hitResult instanceof BlockHitResult hit && hit.getType()==HitResult.Type.BLOCK) {
    var state=mc.level.getBlockState(hit.getBlockPos());
    if(!state.isAir()&&!state.is(net.minecraft.world.level.block.Blocks.BARRIER)) {
-    g.centeredText(mc.font,state.getBlock().getName(),cx,y+14,0xff8fffe0);
     if(mc.gameMode.isDestroying()) {
      float progress=Math.clamp(((MiningAccessor)mc.gameMode).palcraft$destroyProgress(),0,1);
+     var tool=mc.player.getMainHandItem();
+     String name=tool.isEmpty()?"空手":tool.getHoverName().getString();
+     g.centeredText(mc.font,state.getBlock().getName().getString()+" · "+name+" · 挖掘 "+(int)(100*progress)+"%",cx,y+14,0xff8fffe0);
      g.fill(cx-51,y+28,cx+51,y+34,0xcc102024);
      g.fill(cx-50,y+29,cx-50+(int)(100*progress),y+33,0xff67e7b7);
-    }
+    } else g.centeredText(mc.font,state.getBlock().getName(),cx,y+14,0xff8fffe0);
    }
   }
  }

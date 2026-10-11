@@ -12,6 +12,7 @@
     }
   ],
   "source_reviewed": true,
-  "compile_pending": true,
-  "runtime_accepted": false
+  "compile_pending": false,
+  "runtime_accepted": false,
+  "dedicated_full109_compile_exit": 0
 }
