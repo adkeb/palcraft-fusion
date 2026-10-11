@@ -1,0 +1,51 @@
+--- baseline168/server/runtime/standalone_views.lua
++++ frozen-source/server/runtime/standalone_views.lua
+@@ -48,7 +48,16 @@
+   local p,reason=current()
+   if not p or not same_realm(p,t.realm)then return nil,'standalone_realm_changed'end
+   local w,why=worker(t.request,p);if not w then return nil,why end
+-  if t.worker and t.worker~=w then return nil,'standalone_native_owner_changed'end
++  if t.worker and t.worker~=w then
++   local old=t.worker;local chunks=old.chunks
++   -- A logical server lease outlives normal client feature replacement. Adopt
++   -- the current consumer only after the old owner finished real handle cleanup.
++   if old.stopped~=true or not chunks or not chunks.views or chunks.views.closed~=true
++    or chunks.views.close_complete~=true or not chunks.bridge or chunks.bridge.installed~=false then
++    return nil,'standalone_native_owner_changed'
++   end
++   t.native=nil;t.native_view=nil;t.worker=nil;t.generation=nil;t.active_native=nil
++  end
+   if not t.native then
+    -- Same local authoritative UWorld: the client-mode region has the real visual
+    -- and collision instance. Region mode is NOT changed on an existing region.
+@@ -86,18 +95,27 @@
+   local proof=assert(view.readiness(native),'Actual shared consumer readiness required')
+   assert(proof.world_session==t.world_session and proof.dim==t.dim and proof.view==t.view
+    and proof.region_id==t.region_id,'Shared collision proof fence differs')
+-  if proof.ready then assert(proof.collision_committed==true and proof.coverage_complete==true,
+-   'Standalone authority cannot substitute uncommitted native collision')end
++  if proof.ready then
++   assert(proof.collision_committed==true and proof.coverage_complete==true,
++    'Standalone authority cannot substitute uncommitted native collision')
++   if t.activated and t.active_native~=native then
++    -- Preserve a completed view across owned consumer replacement, but only
++    -- after this new real ticket independently finishes native preparation.
++    assert(view.activate(native)==true,'Shared native reactivation failed')
++    t.worker.companion.set_view(t.dim,t.player);t.active_native=native
++   end
++  end
+   return proof
+  end
+  function api.activate(t)
+   thread();assert(api.readiness(t).ready==true,'Actual shared native target not ready')
+   assert(t.native_view.activate(t.native)==true,'Shared native activation failed')
+-  t.worker.companion.set_view(t.dim,t.player)
++  t.worker.companion.set_view(t.dim,t.player);t.activated=true;t.active_native=t.native
+   return true
+  end
+  function api.committed_scene(t)
+   thread();local native=get_native(t);if not native then return end
++  if t.activated and t.active_native~=native and api.readiness(t).ready~=true then return end
+   local bridge=t.worker and t.worker.chunks and t.worker.chunks.bridge
+   if not bridge or type(bridge.committed_scene)~='function'then return end
+   return bridge:committed_scene(native)

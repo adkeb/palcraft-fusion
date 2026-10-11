@@ -1,0 +1,24 @@
+{
+  "scope": "one changed Lua syntax only; no source execution",
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current169-native-player-food-source/frozen-source/server/runtime/standalone_views.lua"
+  ],
+  "pid": 91865,
+  "started_utc": "2026-10-11T19:08:21.875295+00:00",
+  "finished_utc": "2026-10-11T19:08:21.881754+00:00",
+  "actual_wait_exit": 0,
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "sources": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current169-native-player-food-source/frozen-source/server/runtime/standalone_views.lua",
+      "sha256": "eff11f625813d2ecea87afc1ff8a75a80c9f56ac6ca4d7ac8e4a9a6dc1b227d2"
+    }
+  ],
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

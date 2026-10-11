@@ -1,0 +1,32 @@
+{
+  "candidate": 169,
+  "reviewer": "/root/review_main169",
+  "scope": "complete real diff and original source call contracts; source only",
+  "recommend_source_approval": true,
+  "findings": [],
+  "source_sha256": "eff11f625813d2ecea87afc1ff8a75a80c9f56ac6ca4d7ac8e4a9a6dc1b227d2",
+  "baseline_sha256": "842d70634964d1430d8300ea2172e344d0f7b3b58ae19eda5aee7641a0387c8a",
+  "patch_sha256": "39242564fbc1410d42c80fa8334ef7f77571b3ba26902fee98fcb66429fdd787",
+  "source_freeze_sha256": "ddc40cb3f8ae49e2ef1fb7b351291f869034e4149a83b0341ef42bb9464f9e7e",
+  "handoff_json_sha256": "378f41285c8dcf865a119376568a882760a28049ec640ff48feb2174563f1eb2",
+  "hf_json_sha256": "2b61b1c4467a7584b945bf4df50692dda12ec9c6ef36be49bfe82780599a6927",
+  "exact168_release_entry_matches_baseline": true,
+  "stored_patch_equals_actual_complete_diff": true,
+  "all_hf_file_hashes_and_bytes_match": true,
+  "contracts_reviewed": [
+    "The original Worker.stop, Bridge.stop and Views.close complete real handle cleanup before stopped/closed/close_complete permit replacement.",
+    "The same Realm and original authenticated binding/world/single-consumer checks run before a replacement native ticket is prepared.",
+    "The original logical lease/request/mapping/transaction/ACK remain in place; the replacement ticket supplies its real generation.",
+    "An already activated lease calls the original native activation only after the replacement ticket's own readiness proves collision commit and complete coverage.",
+    "The original committed_scene and player_views consumers retain their respective native-scene and player-only fences."
+  ],
+  "existing_syntax": {
+    "receipt_sha256": "b2d786135e1db036111eef920b38527adf52bb04ee6df23f04e878b775dadc0e",
+    "pid": 91865,
+    "actual_wait_exit": 0,
+    "receipt_source_hash_matches": true,
+    "reviewer_repeated_parse": false
+  },
+  "runtime_or_food_effect_accepted": false,
+  "root_publication_and_runtime_responsibility_preserved": true
+}

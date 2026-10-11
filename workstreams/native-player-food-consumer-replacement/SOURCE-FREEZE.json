@@ -1,0 +1,31 @@
+{
+  "candidate": 169,
+  "scope": "source-only",
+  "frozen": true,
+  "implementation_units": 1,
+  "replaced": 1,
+  "added": 0,
+  "java_changes": 0,
+  "baseline": "exact168 release canonical server runtime/standalone_views.lua; 161/165/167/163 unchanged",
+  "baseline_release": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/ready-candidate168-selected-form-input-main-play-batch/final/release.zip",
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current169-native-player-food-source/frozen-source/server/runtime/standalone_views.lua",
+      "sha256": "eff11f625813d2ecea87afc1ff8a75a80c9f56ac6ca4d7ac8e4a9a6dc1b227d2",
+      "bytes": 11198,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current169-native-player-food-source/baseline168/server/runtime/standalone_views.lua",
+      "baseline_sha256": "842d70634964d1430d8300ea2172e344d0f7b3b58ae19eda5aee7641a0387c8a",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current169-native-player-food-source/patches/server/runtime/standalone_views.lua.patch",
+      "patch_sha256": "39242564fbc1410d42c80fa8334ef7f77571b3ba26902fee98fcb66429fdd787",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/runtime/standalone_views.lua"
+    }
+  ],
+  "syntax": {
+    "receipt": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current169-native-player-food-source/syntax-receipt.json",
+    "receipt_sha256": "b2d786135e1db036111eef920b38527adf52bb04ee6df23f04e878b775dadc0e",
+    "pid": 91865,
+    "actual_wait_exit": 0
+  },
+  "runtime_verified": false,
+  "packaged_or_deployed": false
+}

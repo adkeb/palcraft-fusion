@@ -1,0 +1,68 @@
+{
+  "candidate": 169,
+  "scope": "source-only",
+  "status": "single implementation source frozen; syntax passed; not deployed or runtime verified",
+  "baseline": "exact168; frozen161 player_views/entities,165 committed_scene,163 resource,167 input unchanged",
+  "source_freeze": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current169-native-player-food-source/SOURCE-FREEZE.json",
+    "sha256": "ddc40cb3f8ae49e2ef1fb7b351291f869034e4149a83b0341ef42bb9464f9e7e"
+  },
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current169-native-player-food-source/frozen-source/server/runtime/standalone_views.lua",
+      "sha256": "eff11f625813d2ecea87afc1ff8a75a80c9f56ac6ca4d7ac8e4a9a6dc1b227d2",
+      "bytes": 11198,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current169-native-player-food-source/baseline168/server/runtime/standalone_views.lua",
+      "baseline_sha256": "842d70634964d1430d8300ea2172e344d0f7b3b58ae19eda5aee7641a0387c8a",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current169-native-player-food-source/patches/server/runtime/standalone_views.lua.patch",
+      "patch_sha256": "39242564fbc1410d42c80fa8334ef7f77571b3ba26902fee98fcb66429fdd787",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/runtime/standalone_views.lua"
+    }
+  ],
+  "actual_existing_evidence": {
+    "directory": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current168-native-main-flow",
+    "files": [
+      "food-scope-mc-state.raw.json",
+      "food-scope-pal-state.raw.json",
+      "food-scope-pal-status.raw.json",
+      "food-scope-server-features.raw.json",
+      "food-scope-client.raw.json",
+      "food-scope-bootstrap.raw.json",
+      "food-scope-host-bind.raw.json"
+    ],
+    "findings": [
+      "Authenticated UID1 and current Native binding/view1 have completed original server travel and genuine MC waiting_ack=false.",
+      "Client world lifecycle recorded31 starts/30 stops, while server travel recorded1 start/1 completed.",
+      "Actual current client initial ticket has real END/fence and committed collision/visual readiness; Pal entities and MC player_vitals are empty."
+    ],
+    "limit": "The captures do not expose private server lease worker identity, so this source defect is not declared the sole measured runtime cause."
+  },
+  "proved_source_gap": "A still-owned logical standalone server lease permanently rejects t.worker!=current consumer, even after old Worker.stop finished actual handle cleanup. Server travel survives the client feature lifecycle, so its completed original ticket can remain bound to the stopped worker.161 player_views then receives no actual owner/fence and publishes no Pawn vitals; MC and food correctly refuse absent Pal authority.",
+  "implementation": [
+    "Keep original owned server lease, Realm, request tuple, mapping, bounds, tx and ACK.",
+    "Only after old worker.stopped, old views.closed and close_complete, and old bridge.installed=false, forget its already-cleaned native reference.",
+    "Run existing current-worker Realm/controller/world/Native binding/single-consumer verification and existing prepare_view to obtain a new actual ticket and actual generation.",
+    "Record activation only after the original api.activate succeeds. For an already activated lease, invoke original native activation on the replacement ticket only after its own original readiness proves real collision commit and full END coverage.",
+    "No changes to source scan, MC food payment, Pal food processor, NPC coverage, physical ground, SID design, timeout, range, END or ACK."
+  ],
+  "syntax": {
+    "receipt": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current169-native-player-food-source/syntax-receipt.json",
+    "sha256": "b2d786135e1db036111eef920b38527adf52bb04ee6df23f04e878b775dadc0e",
+    "pid": 91865,
+    "actual_wait_exit": 0,
+    "changed_lua_files": 1,
+    "source_executed": false
+  },
+  "integration": {
+    "next_package": 170,
+    "replaced": 1,
+    "added": 0,
+    "java_changes": 0,
+    "native_dll_changes": 0,
+    "requires_java_or_native_build": false,
+    "reviewer": "/root/review_main169",
+    "root_approval_required_before_packaging": true
+  },
+  "runtime_verified": false,
+  "food_payment_or_native_effect_verified": false
+}

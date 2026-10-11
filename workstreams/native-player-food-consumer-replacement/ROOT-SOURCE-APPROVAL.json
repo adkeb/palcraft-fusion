@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "approved_utc": "2026-10-11T19:15:35.492023+00:00",
+  "approved": true,
+  "HF": "378f41285c8dcf865a119376568a882760a28049ec640ff48feb2174563f1eb2",
+  "handoff_sha256": "378f41285c8dcf865a119376568a882760a28049ec640ff48feb2174563f1eb2",
+  "source_sha256": "eff11f625813d2ecea87afc1ff8a75a80c9f56ac6ca4d7ac8e4a9a6dc1b227d2",
+  "actual_review_file_sha256": "5c8a426b8f1656a569407a01d00bc3eb4e55bf9097dd6bdb41da32b145a3432c",
+  "complete_patch_reviewed_by": "/root/review_main169",
+  "Root_complete_patch_read": true,
+  "actual_original_cleanup_and_same_realm_binding_native_ready_contract_reviewed": true,
+  "recorded_original_one_source_syntax_wait_zero": true,
+  "normal_package_composition_authorized": true,
+  "runtime_accepted": false,
+  "network_push": false
+}
