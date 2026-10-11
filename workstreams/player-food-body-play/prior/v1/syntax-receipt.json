@@ -1,0 +1,28 @@
+{
+  "scope": "one cached Lua5.4.8 offline syntax batch",
+  "compiled_only_not_executed": true,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current161-food-body-play-source/frozen-source/server/features.lua",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current161-food-body-play-source/frozen-source/server/entities.lua"
+  ],
+  "cwd": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current161-food-body-play-source",
+  "pid": 73567,
+  "started_utc": "2026-10-11T16:15:23.055552+00:00",
+  "actual_wait_exit": 0,
+  "elapsed_seconds": 0.005778874999999999,
+  "stdout": "",
+  "stderr": "",
+  "source_sha256": [
+    "537b625954dc84af8a7af4e07e1dbcc57c370366f888f2a4541f0ad15822aaf1",
+    "87e759cff6adf706ce755e7b5876118657b2d3c23168c15fbd09ffc36de08656"
+  ],
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "nice": 19,
+  "concurrency": 1,
+  "runtime_actions": false
+}

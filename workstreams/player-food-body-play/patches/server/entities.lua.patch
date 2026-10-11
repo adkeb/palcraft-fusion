@@ -1,0 +1,73 @@
+--- a/server/entities.lua
++++ b/server/entities.lua
+@@ -71,7 +71,7 @@
+  for _,a in ipairs(FindAllOf('PalDatabaseCharacterParameter')or{})do if live(a)then database=a;break end end
+  assert(live(database),'Character database unavailable')
+  local M={running=true,session=session,epoch=epoch,revision=0,ticks=0,bodies={},projectiles={},native={},by_actor={},by_parameter={},
+-  hooks={},errors={},hit_attribution={},native_frame_pending={},confirmed={spawns=0,native_damage_observations=0,pal_damage=0,deaths=0},unprojected={},scenes={},phase='waiting_for_mc_server'}
++  hooks={},errors={},hit_attribution={},native_frame_pending={},confirmed={spawns=0,native_damage_observations=0,pal_damage=0,deaths=0},unprojected={},scenes={},player_scenes={},phase='waiting_for_mc_server'}
+  local function numeric(v)return type(v)=='number'and v or fp:Convert_FixedPoint64ToFloat(v)end
+  local function parameter(a)local cp=a:GetCharacterParameterComponent();assert(live(cp),'Character component unavailable');local ip=cp:GetIndividualParameter();assert(live(ip),'Individual parameter unavailable');return cp,ip end
+  local function id_for(a)
+@@ -402,13 +402,17 @@
+   local rows=J.array();M.native={}
+   for _,a in ipairs(FindAllOf('PalCharacter')or{})do
+    if live(a)and a:HasAuthority()and not M.by_actor[a:GetAddress()]then
++    local player=a:IsA('/Script/Pal.PalPlayerCharacter')
+     local pos=a:K2_GetActorLocation();local scene
+-    for _,s in pairs(M.scenes)do
++    if player then for _,s in ipairs(M.player_scenes)do
++     if live(s.player_actor)and s.player_actor:GetAddress()==a:GetAddress()then scene=s;break end
++    end end
++    if not scene then for _,s in pairs(M.scenes)do
+      for _,c in ipairs(s.centers)do
+       if (pos.X-c.X)^2+(pos.Y-c.Y)^2+(pos.Z-c.Z)^2<=9600^2 then scene=s;break end
+      end
+      if scene then break end
+-    end
++    end end
+     if scene then
+      local ok,id,cp,ip,h=pcall(id_for,a)
+      if ok then
+@@ -416,17 +420,22 @@
+       local half=live(capsule)and capsule:GetScaledCapsuleHalfHeight()or 90
+       local radius=live(capsule)and capsule:GetScaledCapsuleRadius()or 30
+       local x,y,z=mc({X=pos.X,Y=pos.Y,Z=pos.Z-half},scene)
+-      local player=a:IsA('/Script/Pal.PalPlayerCharacter')
+       local row={id=id,kind=str(ip:GetCharacterID()),x=x,y=y,z=z,yaw=-90-a:K2_GetActorRotation().Yaw,
+        hp=numeric(cp:GetHP()),max_hp=numeric(cp:GetMaxHP()),shield=numeric(ip:GetShieldHP()),max_shield=numeric(ip:GetShieldMaxHP()),
+        width=radius*2/100,height=half*2/100,alive=not cp:IsDead(),dying=cp:IsDying(),player=player,
+        full_stomach=cp:GetFullStomach(),max_full_stomach=cp:GetMaxFullStomach(),
+        player_uid=guid(individual.PlayerUId),group=guid(ip:GetGroupId()),dimension=scene.dim}
++      if scene.player_only then
++       -- The real controller/possessed pawn binding owns the player account;
++       -- retain the manager's actual IndividualID separately as this row's id.
++       assert(player and P.uuid(scene.player_uid),'Actual player account source required')
++       row.player_uid=scene.player_uid
++      end
+       local controller=a:GetController()
+       if live(controller)and not player and controller:IsA('/Script/Pal.PalAIController')then
+        local hate=controller:GetHateSystem();if live(hate)then local target=hate:FindMostHateTarget();if live(target)then local b=M.by_actor[target:GetAddress()];row.target=b and b.id or nil end end
+       end
+-      if covered(row,scene)then
++      if scene.player_only or covered(row,scene)then
+        rows[#rows+1]=row;M.native[id]={actor=a,cp=cp,ip=ip,handle=h,player=player,scene=scene,dimension=scene.dim}
+       end
+       if #rows>=512 then break end
+@@ -478,6 +487,7 @@
+    if q and q.session==session and P.finite(q.unix)and now()-q.unix<=3 and now()-q.unix>=-5 then
+     local changed,new_epoch=protocol.snapshot(q)
+     M.scenes={};for _,scene in ipairs(o.views(q))do M.scenes[scene.region_id]=scene end
++    M.player_scenes=o.player_views and o.player_views(q)or{}
+     if changed then
+      if new_epoch then for _,e in pairs(M.bodies)do remove(e)end;M.bodies={};M.projectiles={};M.hit_attribution={}end
+      M.mc_seen=now();M.phase='active';local wanted={};M.unprojected={}
+@@ -507,7 +517,7 @@
+      M.unprojected[r.id]=not represented and r.dimension or nil
+     end end
+     M.projectiles=projected
+-   else M.scenes={};M.projectiles={}end
++   else M.scenes={};M.player_scenes={};M.projectiles={}end
+    scan()
+    if M.mc_seen and now()-M.mc_seen>3 then for _,e in pairs(M.bodies)do remove(e)end;M.bodies={};M.projectiles={};M.phase='mc_server_stale'end
+    -- Reliable journal: scan the IDs from the authority index, not a filesystem shell or client payload.

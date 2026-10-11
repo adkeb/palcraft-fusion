@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "approved_utc": "2026-10-11T16:26:28.742219+00:00",
+  "approved": true,
+  "HF": "923b149548be1b5ea39090bdd2da19c4f3e6a785c6a4afbf299bb532e2207556",
+  "handoff_sha256": "923b149548be1b5ea39090bdd2da19c4f3e6a785c6a4afbf299bb532e2207556",
+  "actual_sources": {
+    "features.lua": "ca9c1fa40e6a6e3db4d61b42a95529181495bd3f394f2634a4b818e39015f3b0",
+    "entities.lua": "87e759cff6adf706ce755e7b5876118657b2d3c23168c15fbd09ffc36de08656"
+  },
+  "both_complete_patches_and_fence_delta_read": true,
+  "original_standalone_current_realm_worker_owner_lease_and_scheduler_stale_view_branches_read": true,
+  "new_java_or_native_compile": false,
+  "normal_package_composition_authorized": true,
+  "runtime_accepted": false,
+  "network_push": false
+}

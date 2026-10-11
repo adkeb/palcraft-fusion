@@ -1,0 +1,33 @@
+{
+  "candidate": 161,
+  "source_manifest": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current161-food-body-play-source/SOURCE-FREEZE.json",
+  "implementation_complete": true,
+  "root_cause": "NPC/render entity_views requires every current render/snapshot job to be ready. It empties scenes/native player publication during valid background updates even after the real completed view and MC ACK. MC player_vitals then vanishes, which also prevents publishing any ready food consumer.",
+  "change": "Keep original NPC/full-world entity_views unchanged. A private player-only source reuses current authenticated controller/possessed pawn, same completed travel transaction/MC ACK and actual owned native ticket fence. It publishes actual HP/stomach and the native food consumer through original state/food transport independent of background queue emptiness. Physical allocation bounds still apply.",
+  "identity": "Player account UID comes from the actual controller binding already checked by resolve; native row id remains the manager actual IndividualID. Independent HOST/native session ids are not compared or replaced. No players.json alias is used.",
+  "paid_food": "Unchanged vanilla stack consume, original durable completion receipt, authenticated native target and actual Pal item effect processor. No free heal/item credit or SetHP/SetFullStomach shortcut. Developer FullRecovery is separate and cannot prove food success.",
+  "preserved": [
+    "whole region/END/collision/visual/ACK requirements",
+    "original NPC/projection world gate",
+    "original food payment and idempotent/uncertain receipts",
+    "current native authority/realm and generations",
+    "source-only/no deployed changes"
+  ],
+  "validation": {
+    "changed_features_syntax_pid": 74763,
+    "actual_wait_exit": 0,
+    "unchanged_entities_previous_syntax_pid": 73567,
+    "unchanged_entities_not_reparsed": true,
+    "runtime_verified": false,
+    "java_or_native_compile_needed": false
+  },
+  "source_revision": 2,
+  "actual_region_fence_required": {
+    "world_session": "current completed player world_session",
+    "dim": "current completed player dim",
+    "view": "current completed player view",
+    "mapping": "current completed mapping.region_id",
+    "stale_ticket_echo_rejected": true,
+    "ready_and_pending_counts_not_required": true
+  }
+}

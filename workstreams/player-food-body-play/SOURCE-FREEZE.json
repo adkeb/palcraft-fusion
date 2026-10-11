@@ -1,0 +1,55 @@
+{
+  "candidate": 161,
+  "scope": "source-only",
+  "frozen": true,
+  "implementation_units": 2,
+  "replaced": 2,
+  "added": 0,
+  "java_changes": 0,
+  "baseline": "exact160 server Lua; MC157 UID/health resolver already uses BridgeSessions and remains unchanged",
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current161-food-body-play-source/frozen-source/server/features.lua",
+      "sha256": "ca9c1fa40e6a6e3db4d61b42a95529181495bd3f394f2634a4b818e39015f3b0",
+      "bytes": 20975,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current161-food-body-play-source/baseline160/server/features.lua",
+      "baseline_sha256": "8236dfad8be3fd3fa41d6c70dd5f659312d3e469e03808a4d08852d045643b15",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current161-food-body-play-source/patches/server/features.lua.patch",
+      "patch_sha256": "424c5869f307527b4abe6626fa2668004818d7db9fe51957110d4f5eb19c1cf6",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/features.lua"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current161-food-body-play-source/frozen-source/server/entities.lua",
+      "sha256": "87e759cff6adf706ce755e7b5876118657b2d3c23168c15fbd09ffc36de08656",
+      "bytes": 38436,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current161-food-body-play-source/baseline160/server/entities.lua",
+      "baseline_sha256": "c953c5a79ae290abcaa263d987ca086061e66712b760c7f170f518485cb0e2fa",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current161-food-body-play-source/patches/server/entities.lua.patch",
+      "patch_sha256": "c625174fe95d1f7d2e523be3993200fc3e51f96cf768d35b8549e1e8154263c8",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/entities.lua"
+    }
+  ],
+  "syntax": {
+    "changed_features": {
+      "receipt": "syntax-receipt.json",
+      "pid": 74763,
+      "actual_wait_exit": 0,
+      "receipt_sha256": "37700903ee1d0413554424645758e45e6f0fd80a65d577f9be3020c32fb5e7e5"
+    },
+    "unchanged_entities": {
+      "receipt": "prior/v1/syntax-receipt.json",
+      "pid": 73567,
+      "actual_wait_exit": 0,
+      "receipt_sha256": "7fb4a7ab7b47d6a34e3f2b3e4d3f1a719760f9b51d4b4e0b037a2e4318b2f694",
+      "source_unchanged": true,
+      "not_reparsed": true
+    }
+  },
+  "runtime_verified": false,
+  "packaged_or_deployed": false,
+  "source_revision": 2,
+  "revision2_patch": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current161-food-body-play-source/revision2-fence.patch",
+    "sha256": "017cf80c41b1f9c3f44c283a1373e659540f92dd9b7048df76cf0477fbd871e1"
+  }
+}

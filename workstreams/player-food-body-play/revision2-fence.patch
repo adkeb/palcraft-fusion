@@ -1,0 +1,22 @@
+--- a/server/features.lua
++++ b/server/features.lua
+@@ -205,12 +205,16 @@
+       and v.view==player.view and v.waiting_ack==false and P.same_binding(v.native_binding,b)then confirmed=true;break end
+     end
+     if confirmed then
+-     -- Existing readiness resolves the actual native owner and lease. Inspect
+-     -- its identity fence here, while retaining its false ready/commit values.
++     -- Existing readiness resolves the actual native owner and lease. Its
++     -- stale ticket echo has no region fence; require the real owned region
++     -- fence while retaining its false ready/commit values.
+      local ok,proof=pcall(travel.options.view.readiness,tx._ticket)
+      if ok and type(proof)=='table'and proof.world_session==player.world_session and proof.dim==player.dim and proof.view==player.view
+       and proof.region_id==player.mapping.region_id and proof.generation==tx._ticket.generation
+-      and proof.renderer_generation==tx._ticket.generation and proof.session_generation==b.generation then
++      and proof.renderer_generation==tx._ticket.generation and proof.session_generation==b.generation
++      and type(proof.fence)=='table'and proof.fence.world_session==player.world_session
++      and proof.fence.dim==player.dim and proof.fence.view==player.view
++      and proof.fence.mapping==player.mapping.region_id then
+       local actor=b.pc.Pawn;local at=actor:K2_GetActorLocation()
+       if P.contains(player.mapping.region_bounds,at)then
+        result[#result+1]={region_id=player.mapping.region_id,dim=player.dim,origin=P.copy(player.mapping.origin),

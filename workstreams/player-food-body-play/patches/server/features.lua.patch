@@ -1,0 +1,59 @@
+--- a/server/features.lua
++++ b/server/features.lua
+@@ -75,6 +75,7 @@
+      return dofile(rt..'entity_frame_adapter.lua').new(options)
+     end,
+     views=function(state)return api:entity_views(state)end,
++    player_views=function(state)return api:player_views(state)end,
+     read=function(name)return F.read(name=='authenticated-sessions.json'and(auth..name)or(entities..name))end,
+     write=function(name,value)return F.write(entities..name,value)end,now=now}
+    _G.PalCraftEntityAuthority=worker;return worker
+@@ -183,6 +184,48 @@
+   end
+   return result
+  end
++ -- A real player's vitals/paid food do not require each background render
++ -- revision to finish. The original completed transaction, MC ACK and actual
++ -- owned ticket still supply the mapping; this grants no NPC or floor readiness.
++ function api:player_views(state)
++  local feature=C.features.travel;local travel=feature and feature.phase=='running'and feature.instance
++  local result={};if not travel or not state then return result end
++  local P=travel.P
++  for uid,player in pairs(travel.players)do
++   local tx=travel.pending[uid];local b=resolve(player.binding.mc_uuid)
++   if b and tx and tx.phase=='complete'and not tx._needs_recover and not player._needs_recover
++    and tx._ticket and tx._ticket==player._ticket and not tx._ticket.released and not tx._ticket.abandoned
++    and type(tx._ticket.generation)=='number'and math.tointeger(tx._ticket.generation)and tx._ticket.generation>=1
++    and P.same_binding(player.binding,b)and P.same_binding(tx.binding,b)
++    and player.world_session==travel.world_session and tx.world_session==player.world_session
++    and tx.dim==player.dim and tx.view==player.view and tx.mapping.region_id==player.mapping.region_id then
++    local confirmed
++    for _,v in ipairs(state.player_views or{})do
++     if v.player==b.mc_uuid and v.pal_uid==uid and v.world_session==player.world_session and v.dim==player.dim
++      and v.view==player.view and v.waiting_ack==false and P.same_binding(v.native_binding,b)then confirmed=true;break end
++    end
++    if confirmed then
++     -- Existing readiness resolves the actual native owner and lease. Its
++     -- stale ticket echo has no region fence; require the real owned region
++     -- fence while retaining its false ready/commit values.
++     local ok,proof=pcall(travel.options.view.readiness,tx._ticket)
++     if ok and type(proof)=='table'and proof.world_session==player.world_session and proof.dim==player.dim and proof.view==player.view
++      and proof.region_id==player.mapping.region_id and proof.generation==tx._ticket.generation
++      and proof.renderer_generation==tx._ticket.generation and proof.session_generation==b.generation
++      and type(proof.fence)=='table'and proof.fence.world_session==player.world_session
++      and proof.fence.dim==player.dim and proof.fence.view==player.view
++      and proof.fence.mapping==player.mapping.region_id then
++      local actor=b.pc.Pawn;local at=actor:K2_GetActorLocation()
++      if P.contains(player.mapping.region_bounds,at)then
++       result[#result+1]={region_id=player.mapping.region_id,dim=player.dim,origin=P.copy(player.mapping.origin),
++        player_only=true,player_actor=actor,player_uid=b.pal_uid}
++      end
++     end
++    end
++   end
++  end
++  return result
++ end
+  local function observe(worker,p,req)
+   local b=resolve(p.player);if not b then return{ok=false,status='unbound_or_offline_player'}end
+   assert(o.verify_travel_request and o.verify_travel_request(p,req,b)==true,'Trusted MC travel request required')
