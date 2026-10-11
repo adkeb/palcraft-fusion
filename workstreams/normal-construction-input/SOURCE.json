@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "source": "source/server/escrow_setup.lua",
+  "sha256": "0fb2702a49163a23315ca0d6c73db955a421ebcfa1e9df06c8a065b4e6203e9c",
+  "baseline": "paid-construction-owner",
+  "syntax_checked": true,
+  "runtime_deployed": false,
+  "normal_work_completed": false
+}
