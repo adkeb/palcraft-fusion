@@ -1,6 +1,6 @@
 # MC 完整源码构建
 
-这个入口从当前完整106个生产Java源生成新的MC bridge Jar。无需旧项目Jar或class；不下载、不安装、不启动游戏。author-source包含106个原生产源及4个原资源文件，未公开contractTest身份fixture、用户绑定、token或存档，正常产品身份接口代码保持。
+这个入口从当前完整109个生产Java源生成新的MC bridge Jar。无需旧项目Jar或class；不下载、不安装、不启动游戏。author-source包含109个生产源及4个原资源文件，未公开contractTest身份fixture、用户绑定、token或存档，正常产品身份接口代码保持。
 
 准备Python3.9+和支持Java25的自供JDK。已有真实构建使用JDK25.0.4.1、Minecraft26.3、Fabric API0.161.0+26.3及Java-WebSocket1.6.0。build_recipe.json固定133项classpath的相对路径和SHA256；libraries目录直接包含org/、com/、net/等Maven缓存目录，具体缓存内容须与配方一致。配方保留原已用过的Mac缓存profile，不能据此承诺任意其他平台或全新安装环境都已通过。
 
@@ -19,9 +19,9 @@ python3 build_mc.py \
   --work-dir ./build/fresh-mc
 ```
 
-work-dir和output必须是新路径，已有结果不会覆盖；不指定work-dir时使用新的临时目录。构建器核对全106源、资源和依赖hash，重新编译自有FabricCompileInterfaces helper，再从自供游戏Jar产生原两类编译接口，最后仅一次javac编译全部生产源。每个JVM单处理器、SerialGC，Unix下主动降低编译优先级。6个contractTest源不参与编译；测试矩阵不由这个入口执行。
+work-dir和output必须是新路径，已有结果不会覆盖；不指定work-dir时使用新的临时目录。构建器核对全109源、资源和依赖hash，重新编译自有FabricCompileInterfaces helper，再从自供游戏Jar产生原两类编译接口，最后仅一次javac编译全部生产源。每个JVM单处理器、SerialGC，Unix下主动降低编译优先级。6个contractTest源不参与编译；测试矩阵不由这个入口执行。
 
-运行Jar只来自本次新生成的191个dev/rehan项目class、4个作者资源、自供WebSocket完整Jar及许可文件；游戏/编译接口/helper class不入运行Jar。Manifest和ZIP顺序/时间自行生成，输出因此不承诺与历史290cb…整个Jar字节相同。依赖版本或源内容不符、编译失败、class数量不符会明确失败并保留本地work日志，不读取旧class补缺。修改作者源码时，应显式更新配方的源码hash并审阅变更。
+运行Jar只来自本次新生成的197个dev/rehan项目class、4个作者资源、自供WebSocket完整Jar及许可文件；游戏/编译接口/helper class不入运行Jar。Manifest和ZIP顺序/时间自行生成，输出因此不承诺与历史290cb…整个Jar字节相同。依赖版本或源内容不符、编译失败、class数量不符会明确失败并保留本地work日志，不读取旧class补缺。修改作者源码时，应显式更新配方的源码hash并审阅变更。
 
 成功后output旁的.build.json和work/build-receipt.json记录本次编译stage、PID、真实wait/exit及输出hash；失败后的编译日志仍留在work。这些是使用者运行入口后产生的本地结果，本目录没有预造成功receipt。
 
