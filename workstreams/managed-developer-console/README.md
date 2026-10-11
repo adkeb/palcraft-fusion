@@ -1,0 +1,9 @@
+The developer-console CLI sends a real vanilla Minecraft command to the MC server stdin held by the original session supervisor. It is a development setup tool: normal survival placement, recipes, technology, health authority and gameplay costs are unchanged. It does not write inventory/HP DTOs or make a command result count as acceptance.
+
+Three paired files are required: installer/cli.py, launcher/runtime.py and the new launcher/developer_console.py. Load them through a normal package update and cold boot. The currently running supervisor has no such hook; these private source files have not been installed.
+
+Usage: palcraft.py developer-console --root OWNED_ROOT --mc-command 'give PalCraft minecraft:stone 64'. The resulting request_id/token identifies the original command. Query it with --request-id ID --token TOKEN, omitting --mc-command. A submitted result proves only actual write and flush to the original owned Popen pipe. Inspect the original mc_server.log from stdout_offset_before and actual world/inventory for vanilla feedback and gameplay outcome.
+
+The original server handle is never adopted from a stored PID. A pending request is taken only by its original token supervisor in full running local singleplayer mode. Durable dispatching is recorded before the write; if the supervisor stops in the write/receipt gap, this remains unknown and is never dispatched again. Reusing an ID with a different command is rejected. No command-name allowlist changes vanilla administration. The normal save/title/quit lifecycle remains the original path.
+
+All three changed sources were parsed as Python AST. After isolating optional console I/O errors, only the changed runtime source was parsed again. No compilation, process start, runtime fixture, live command, network transfer or Git push was performed. Real command and inventory behavior will be checked as part of the next main gameplay run.
