@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "approved": true,
+  "approved_utc": "2026-10-11T22:45:04.771666+00:00",
+  "HF": "9d9ef2f8d6e6fe4c323ecd205a4821e098e52746139a436f1dde0cb9f074ed43",
+  "handoff_sha256": "9d9ef2f8d6e6fe4c323ecd205a4821e098e52746139a436f1dde0cb9f074ed43",
+  "Root_complete_patch_and_original_ClientInput_release_contract_read": true,
+  "same_actual_player_level_Guest_epoch_menu_only_retention_contract_reviewed": true,
+  "original_three_JVM_waits_zero_full109_source_build": true,
+  "actual_new_JAR_sha256": "28318b993f945619b6b70f005363f45adac18237caa283e78247eb1f9f91f865",
+  "actual_complete_source_archive_sha256": "4014e420b1a9e8dae433d02c1a66d3d8a56c90140598e8d55097e80767cc6e01",
+  "pre_JVM_nice_assertion_failure_preserved": true,
+  "normal_package_composition_authorized": true,
+  "runtime_accepted": false,
+  "network_push": false
+}

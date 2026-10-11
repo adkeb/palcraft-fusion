@@ -1,0 +1,128 @@
+{
+  "candidate": 180,
+  "scope": "source plus authorized cached full109 production build; no runtime/deployment",
+  "status": "one Java source frozen and full production compile passed",
+  "source_freeze": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current180-resource-entry-main-play-source/SOURCE-FREEZE.json",
+    "sha256": "002fbba8b4fb323bf6d525a9192698d5aa6fb7ac778ce8f63d27c27687f8b5c3"
+  },
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current180-resource-entry-main-play-source/frozen-source/mc/src/client/java/dev/rehan/passthrough/client/HostLink.java",
+      "sha256": "182c1c213b4b769f19da02c5c69f2bf838454a57adf110e1d4332407d81faf44",
+      "bytes": 22545,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current180-resource-entry-main-play-source/baseline178/mc/src/client/java/dev/rehan/passthrough/client/HostLink.java",
+      "baseline_sha256": "f2e2704d7d7c53b03694a8c19d1435f6c2bad2b129e79ab6afb685a7d6cf6d4c",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current180-resource-entry-main-play-source/patches/mc/src/client/java/dev/rehan/passthrough/client/HostLink.java.patch",
+      "patch_sha256": "637286d3259453c2ac44a49cdc07bef7523dcdca4e365a3e338c8c76134f04ee",
+      "source_archive_target": "src/client/java/dev/rehan/passthrough/client/HostLink.java"
+    }
+  ],
+  "original_click_contract": {
+    "snapshot": "current178-native-main-flow/actual178-normal-current-worktable-menu.png",
+    "original_png_pixels": [
+      2560,
+      1496
+    ],
+    "CGWindowBounds": [
+      116,
+      90,
+      1280,
+      748
+    ],
+    "actual_native_viewport": [
+      1280,
+      720
+    ],
+    "original_physical_window_relative_click": [
+      640,
+      700
+    ],
+    "screen_point": [
+      756,
+      790
+    ],
+    "client_point": [
+      640,
+      672
+    ],
+    "normalized_pointer": [
+      0.5,
+      0.9333333333333333
+    ],
+    "button_geometry": "Screen.width/2-66,Screen.height-26,132x20",
+    "result": "within actual button; not a test-coordinate fix",
+    "SDL_contract": "Cached26.3 AbstractWidget.isValidClickButton requires button1; existing Native leftbutton1 is correct",
+    "contract_receipt": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current180-resource-entry-main-play-source/evidence/mouse-button-contract-receipt.json",
+    "no_runtime_probe": true
+  },
+  "source_proven_gap": "HostLink releases input on every controlled HOST bind/detach and modeChanged(false) closes the vanilla menu even for the same actual MC player/level/Guest epoch. This can remove the visible resource button without executing survival_enter. Saved178 evidence lacks the exact input-session at click; do not claim its unique per-click cause.",
+  "implementation": [
+    "Track only the real verified controlled MC player/level and current Guest epoch/Native identity/Pal boot. Do not compare HOST and Native SID/generation.",
+    "Same actual MC owner retains the vanilla menu across short HOST handoff; original sessionDisconnected still releases held keys/attack/use/click counts/drag/build input, and capture/sign transports are unbound.",
+    "Old HOST lease requests still go through unchanged SessionRegistry/current-connection checks; new actions require genuine current authenticated binding and Guest readiness. No authority or ready result is created by GUI retention.",
+    "Actual shared-session/Pal boot change, Guest epoch/identity/player/level change or explicit default release closes GUI and clears cached owner.",
+    "The normal SurvivalRealmButtons callback, serverSurvivalRealm container/view verification, original MC teleport/request/END/native81/180second budget/ACK remain untouched."
+  ],
+  "artifact": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current180-resource-entry-main-play-source/mc/outputs/passthrough-0.2.0-integration.10.24-resource-entry-gui-ownership-candidate.jar",
+    "sha256": "28318b993f945619b6b70f005363f45adac18237caa283e78247eb1f9f91f865",
+    "bytes": 649755
+  },
+  "complete_source_archive": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current180-resource-entry-main-play-source/mc/outputs/mc10.24-resource-entry-gui-ownership-complete-source.zip",
+    "sha256": "4014e420b1a9e8dae433d02c1a66d3d8a56c90140598e8d55097e80767cc6e01",
+    "bytes": 236014
+  },
+  "production_build": {
+    "receipt": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current180-resource-entry-main-play-source/mc/MC-build-receipt.json",
+    "sha256": "d5fdbadac67bfa136393ffe7a28c7708689fc583e77a9528d8ad8b07a8c80504",
+    "actual_runner_pid": 11396,
+    "actual_runner_exit": 0,
+    "actual_JVMs": [
+      {
+        "pid": 11400,
+        "exit": 0,
+        "wait_completed": true
+      },
+      {
+        "pid": 11410,
+        "exit": 0,
+        "wait_completed": true
+      },
+      {
+        "pid": 11411,
+        "exit": 0,
+        "wait_completed": true
+      }
+    ],
+    "production_javac_invocations": 1,
+    "production_source_count": 109,
+    "project_class_count": 197,
+    "added_classes": [],
+    "removed_classes": [],
+    "unrelated_classes_byte_equal_baseline": true,
+    "old_project_class_reuse": false,
+    "old_project_JAR_on_classpath": false,
+    "nice": 19,
+    "serial": true
+  },
+  "first_launcher_failure": {
+    "receipt": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current180-resource-entry-main-play-source/prior/attempt1/build-invocation.json",
+    "actual_pid": 11287,
+    "actual_wait_exit": 1,
+    "stage": "pre-JVM exactnice assertion; no JVM/javac started",
+    "repair": "runner computes actual priority increment to19 instead of adding19 twice",
+    "originals_preserved": true
+  },
+  "integration": {
+    "java_replaced": 1,
+    "java_added": 0,
+    "Lua_or_native_Dll_changes": 0,
+    "replace_original_MC_JAR_targets_as_pair": true,
+    "include_new_complete_full_source_and_recipe_receipts": true,
+    "preserve177_175_179": true
+  },
+  "runtime_verified": false,
+  "actual_resource_TX_or_complete81_entry_verified": false
+}

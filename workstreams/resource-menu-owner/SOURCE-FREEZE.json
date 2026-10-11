@@ -1,0 +1,26 @@
+{
+  "candidate": 180,
+  "scope": "source plus authorized cached full109MC production build",
+  "frozen": true,
+  "implementation_units": 1,
+  "java_replaced": 1,
+  "java_added": 0,
+  "production_java_count": 109,
+  "baseline": "exact157 full production source selected in178; SDL pointer contract confirmed cached26.3 left=1",
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current180-resource-entry-main-play-source/frozen-source/mc/src/client/java/dev/rehan/passthrough/client/HostLink.java",
+      "sha256": "182c1c213b4b769f19da02c5c69f2bf838454a57adf110e1d4332407d81faf44",
+      "bytes": 22545,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current180-resource-entry-main-play-source/baseline178/mc/src/client/java/dev/rehan/passthrough/client/HostLink.java",
+      "baseline_sha256": "f2e2704d7d7c53b03694a8c19d1435f6c2bad2b129e79ab6afb685a7d6cf6d4c",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current180-resource-entry-main-play-source/patches/mc/src/client/java/dev/rehan/passthrough/client/HostLink.java.patch",
+      "patch_sha256": "637286d3259453c2ac44a49cdc07bef7523dcdca4e365a3e338c8c76134f04ee",
+      "source_archive_target": "src/client/java/dev/rehan/passthrough/client/HostLink.java"
+    }
+  ],
+  "full_production_build_required": true,
+  "build_done": false,
+  "runtime_verified": false,
+  "packaged_or_deployed": false
+}

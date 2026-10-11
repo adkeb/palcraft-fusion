@@ -1,0 +1,85 @@
+--- baseline178/mc/src/client/java/dev/rehan/passthrough/client/HostLink.java
++++ frozen-source/mc/src/client/java/dev/rehan/passthrough/client/HostLink.java
+@@ -27,6 +27,12 @@
+     private volatile String palBoot;
+     private final boolean strict;
+     private final Set<WebSocket> readers = ConcurrentHashMap.newKeySet();
++    // GUI ownership is the actual MC player/level and independent guest epoch,
++    // not the short-lived authenticated HOST socket. Main-thread access only.
++    private SessionHandle inputOwner;
++    private net.minecraft.client.player.LocalPlayer inputPlayer;
++    private net.minecraft.client.multiplayer.ClientLevel inputLevel;
++    private long inputGuestEpoch = -1;
+ 
+     private HostLink(int port) {
+         super(new InetSocketAddress("127.0.0.1", port));
+@@ -64,6 +70,7 @@
+         closeSessions(null);
+     }
+     private void closeSessions(WebSocket except) {
++        Minecraft.getInstance().execute(HostLink::releaseInput); // real shared/Pal boot change
+         for (WebSocket c : getConnections()) { if (c == except) continue; detached(sessions.disconnect(c)); readers.remove(c); c.close(1000, "Shared-world session changed; rebind input"); }
+     }
+     /** Force native v15 to reconnect and resend mode/held-key state after the MC transport reconnects. */
+@@ -92,17 +99,46 @@
+     private void detached(SessionHandle handle) {
+         if (handle != null && HostState.detach(handle)) {
+             PlayFeedback.clearViewportAspect();
+-            Minecraft.getInstance().execute(() -> { if (HostState.session() == null) { releaseInput(); PlayerSync.reset(); } });
+-        }
+-    }
+-    /** Clear held keys/clicks and close the previous player's local GUI before the next controller input. */
+-    static void releaseInput() {
++            Minecraft.getInstance().execute(() -> { if (HostState.session() == null) { releaseInput(sameInputOwner(handle)); PlayerSync.reset(); } });
++        }
++    }
++    private boolean currentGuestOwns(SessionHandle handle) {
++        if (!strict || handle == null || !GuestSession.ready()) return false;
++        Minecraft mc = Minecraft.getInstance(); SessionHandle guest = GuestSession.current();
++        return guest != null && mc.player != null && mc.level != null
++            && guest.identity().equals(handle.identity()) && guest.serverSessionId().equals(handle.serverSessionId())
++            && mc.player.getUUID().equals(handle.identity().mcUuid());
++    }
++    private boolean sameInputOwner(SessionHandle handle) {
++        Minecraft mc = Minecraft.getInstance();
++        return currentGuestOwns(handle) && inputOwner != null && inputOwner.identity().equals(handle.identity())
++            && inputOwner.serverSessionId().equals(handle.serverSessionId())
++            && inputPlayer == mc.player && inputLevel == mc.level && inputGuestEpoch == GuestSession.epoch();
++    }
++    private void clearInputOwner() {
++        inputOwner = null; inputPlayer = null; inputLevel = null; inputGuestEpoch = -1;
++    }
++    private void handoffInput(SessionHandle handle) {
++        releaseInput(sameInputOwner(handle));
++        Minecraft mc = Minecraft.getInstance();
++        if (currentGuestOwns(handle)) {
++            inputOwner = handle; inputPlayer = mc.player; inputLevel = mc.level; inputGuestEpoch = GuestSession.epoch();
++        } else clearInputOwner();
++    }
++    /** Genuine MC/Pal owner changes still close their old GUI. */
++    static void releaseInput() { releaseInput(false); }
++    private static void releaseInput(boolean retainGui) {
+         Minecraft mc = Minecraft.getInstance();
+         SignTextExporter.unbind();
+         SignTextExporter.setTransport(null);
+         EntityCaptureExporter.unbind();
+         ClientInput.sessionDisconnected();
+-        if (mc.level != null) ClientInput.modeChanged(false);
++        // sessionDisconnected releases all keys, clicks, drag and build input.
++        // Keep only the same actual player's vanilla menu; no control is granted.
++        if (!retainGui) {
++            if (mc.level != null) ClientInput.modeChanged(false);
++            if (instance != null) instance.clearInputOwner();
++        }
+     }
+     @Override public void onMessage(WebSocket conn, String message) {
+         try {
+@@ -116,7 +152,7 @@
+                 try { h = sessions.authenticateHost(conn, m, GuestSession.credential(), now()); }
+                 catch (java.io.IOException e) { throw new SecurityException("Guest credential unavailable"); }
+                 if (SessionPolicy.controls(h.scopes())) {
+-                    HostState.bind(h); Minecraft.getInstance().execute(() -> sessions.runIfCurrent(conn, h, now(), () -> { releaseInput(); PlayerSync.reset(); }));
++                    HostState.bind(h); Minecraft.getInstance().execute(() -> sessions.runIfCurrent(conn, h, now(), () -> { handoffInput(h); PlayerSync.reset(); }));
+                 } else readers.add(conn);
+                 JsonObject bound = new JsonObject(); bound.addProperty("t", "bound"); bound.add("session", h.json()); conn.send(bound.toString());
+                 execute(conn,h,()->{
