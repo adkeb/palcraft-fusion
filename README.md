@@ -6,13 +6,15 @@
 
 ## 当前状态
 
-2026-10-11，实机开发环境为 macOS、CrossOver、Steam 离线单机与本地 Minecraft 后端。已连续完成 F5 切换、走动转向、挖放拾取、正常合成、箱子存取、炉子烧炼及原启动器保存重进，重进后背包和箱内物品保留。
+2026-10-11，实机开发环境为 macOS、CrossOver、Steam 离线单机与本地 Minecraft 后端。当前候选 93 已实际切入 MC 形态、移动转向、进食并恢复满血与饥饿。历史候选有有限采掘、合成、箱子、烧炼和保存重进结果；这些不代表最新版本的完整玩法都已通过。
 
-候选 72 已实际显示完整全屏 MC HUD，工作台瞄准框改善，正常回滚重连、保存重进和库存保留已有实机结果。资源世界的容量阻碍已跨过，准备阶段仍超时；[资源快照索引优化](workstreams/resource-snapshot-index) 已通过一次真实数据对照，正在正常合并更新。自动退出 MC 形态的稳定性也继续处理。完整 42 项要求保留，尚未通过整体验收。
+工作台交互的一个实际阻挡来自旧启动遗留的不可见 BARRIER。开发用普通控制台仅清理附近历史屏障后，普通右键真正打开了工作台与资源入口；这不计为正常放置通过。资源进入仍在原期限内超时。一次同进程 90 秒数据表明，批量接收耗时约 42.5 秒，其中 JSON 解码约 26.9 秒，仍有约 125 MB 未消费；这些嵌套计时不能相加。
+
+候选 103 已完成完整源码编译和配对封包，合入[快照压缩](workstreams/snapshot-palette-transport)、[END 分帧处理](workstreams/snapshot-END-budget)、[模型批量解析](workstreams/native-model-resolution)、[投射物主链](workstreams/projectile-full-chain)和[开发控制台](workstreams/managed-developer-console)。正在沿正常更新与主要游玩流程实测，完整资源进入、采集和返回尚未通过。原 42 项／147 个检查保留，SDK 参数帧、生物及部分特殊效果仍未完成。
 
 查看 [当前状态和验收范围](docs/STATUS.md)、[构建说明](docs/BUILD.md) 和 [Standalone 安装源码说明](player-standalone/README.zh-CN.md)。[实验发布包](https://github.com/adkeb/palcraft-fusion/releases) 提供部分已公开组件；完整玩家版仍待完成。
 
-当前 MC 10.10 已通过 [全部生产源重建](workstreams/current-mc10-10-source-build)，输出与现用包精确匹配；原生输入组件也提供 [四个编译单元的完整源码构建](workstreams/current-native33-source-build)。两项均无需旧项目编译产物，具体工具链和验证边界见构建说明。
+当前 MC 的 106 个生产源已在独立构建中重新生成 180 个 class，没有复用旧项目 class；首次缺少既有 import 的失败和修复记录保留。[完整源码构建配方](workstreams/current-mc-full-source-builder)同步到本批源码，便携 CLI 本身尚未重新运行。历史[原生输入构建](workstreams/current-native33-source-build)与工具链说明保留，具体验证边界见构建说明。
 
 ## 源码地图
 
