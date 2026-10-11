@@ -1,0 +1,30 @@
+{
+  "candidate": 163,
+  "source_manifest": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current163-resource-prepare-throughput-source/SOURCE-FREEZE.json",
+  "implementation_complete": true,
+  "changes": [
+    "Canonical World END visits its actual bounded columns rather than rebuilding all columns. One serialized publication replaces only private affected columns and adjusts total from their actual before/after counts. New unrelated columns/deltas remain in the original store.",
+    "Native END plans clone only affected sections plus original dirty face neighbors. One serialized publication replaces those pointers, preserving unrelated current sections/deltas. Native coverage cursor visits its exact END bounds rather than every section in the region.",
+    "Direct bounds cursors are chosen only when their span is no larger than the actual occupied index; unusually wide/sparse valid inputs retain the original occupied cursor without truncating scope or multiplying unbounded spans."
+  ],
+  "preserved": [
+    "all81/required bounds/world data",
+    "full row validation and NULL semantics",
+    "delta precedence and missing-cell replacement",
+    "original BEGIN/BODY/END and completed reducer receipt",
+    "whole END logical publication without callbacks/yield interleaving",
+    "old owned native active handles until original native commit",
+    "original native visual/collision atomic commit and complete coverage",
+    "original sessions/generations/ACK/budgets/timeouts",
+    "159 early build gating",
+    "161 frozen food/player sources unchanged"
+  ],
+  "evidence_limit": "Saved160 terminal proves resourceTX2 timeout with5extensions and server readiness_fence. Current client terminal has already rolled back;10ec collision is stale and is not current shared Standalone proof. No trustworthy pretimeout CPU/coverage window was captured here, so this code removes provable repeated work but does not establish the sole160 failure cause or runtime success.",
+  "validation": {
+    "one_syntax_pid": 80888,
+    "actual_wait_exit": 0,
+    "runtime_verified": false,
+    "no_fixture_matrix_replay_or_new_sample": true
+  },
+  "integration": "two canonical client Lua replacements; no MC/native compilation; retain existing source mirrors and separate161 payload"
+}

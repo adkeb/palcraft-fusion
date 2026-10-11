@@ -1,0 +1,86 @@
+--- a/client/chunk_scheduler.lua
++++ b/client/chunk_scheduler.lua
+@@ -122,7 +122,7 @@
+   ch.blocks={};ch.block_keys={};ch.block_seen={};ch.count=0;ch.removed=true;ch.revision=ch.revision+1;self:_enqueue(ch);touched[ch]=nil
+   -- An adjacent section may have a metadata-only shadow in another END. An
+   -- unload supersedes that shadow and must survive its later map publication.
+-  for _,s in pairs(self.snapshots)do if s.next_chunks and not s.swapped then
++  for _,s in pairs(self.snapshots)do if s.next_chunks and not s.swapped and s.next_chunks[ch.key]then
+    s.next_chunks[ch.key]=ch;s.shadows[ch.key]=nil;s.owns_blocks[ch.key]=nil;s.touched[ch.key]=nil;s.published[ch.key]=nil
+   end end
+  end
+@@ -161,6 +161,27 @@
+  return b[1]<b[4]and b[2]<b[5]and b[3]<b[6]
+ end
+ local function shallow(value)local out={};for k,v in pairs(value or{})do out[k]=v end;return out end
++-- The actual exclusive snapshot bounds identify every affected section,
++-- including empty ones. END planning/proofs need not rescan the whole region.
++local function snapshot_section(self,s,index)
++ local size=self.size
++ local scope=s.section_scope
++ if not scope then
++  local b=s.bounds;local x,y,z=G.chunk_coords(b[1],b[2],b[3],size)
++  local hx,hy,hz=G.chunk_coords(b[4]-1,b[5]-1,b[6]-1,size)
++  scope={x=x,y=y,z=z,nx=hx-x+1,ny=hy-y+1,nz=hz-z+1}
++  -- Preserve the original sparse occupied cursor for unusually wide bounds;
++  -- these checks also avoid multiplying an unbounded three-axis span.
++  local known=#self.chunk_keys
++  scope.direct=scope.nx<=known and scope.ny<=known/scope.nx and scope.nz<=known/(scope.nx*scope.ny)
++  s.section_scope=scope
++ end
++ if not scope.direct then return self.chunk_keys[index]end
++ local n=index-1;if n>=scope.nx*scope.ny*scope.nz then return end
++ local x=scope.x+n%scope.nx;local z=scope.z+(n//scope.nx)%scope.nz
++ local y=scope.y+n//(scope.nx*scope.nz)
++ return key(s.dim,x,y,z)
++end
+ function Scheduler:_snapshot_chunk(s,at,metadata_only)
+  local cx,cy,cz=G.chunk_coords(at[1],at[2],at[3],self.size)
+  local k=key(s.dim,cx,cy,cz);local ch=s.shadows[k]
+@@ -231,12 +252,11 @@
+   return
+  end
+  if s.phase=='chunks'then
+-  local k=self.chunk_keys[s.chunk_index]
++  local k=snapshot_section(self,s,s.chunk_index)
+   if not k then s.phase='clear'
+   else
+    s.chunk_index=s.chunk_index+1;local ch=self.chunks[k]
+    if ch then
+-    if not s.shadows[k]then s.next_chunks[k]=ch end
+     if ch.dimension==s.dim and intersects_chunk(ch,s.bounds,self.size)and not s.old_seen[k]then
+      s.old_seen[k]=true;s.old_chunks[#s.old_chunks+1]=ch
+      self:_snapshot_chunk(s,ch.at)
+@@ -295,9 +315,11 @@
+   end
+  elseif s.phase=='swap'then
+   if not self:_snapshot_ready(s)then return false,true end
+-  -- All block values, tile invalidations and revisions are private until this
+-  -- pointer publication. The old native active handles remain owned by each clone.
+-  self.chunks=s.next_chunks;self.native_epoch=self.native_epoch+1;s.swapped=true;s.phase='native';s.native_index=1
++  -- Only affected sections/neighbor metadata have private pointers. Preserve
++  -- every unrelated section and any later source delta. This whole pointer
++  -- publication cannot yield; old native active handles stay owned by each clone.
++  for k,ch in pairs(s.next_chunks)do self.chunks[k]=ch end
++  self.native_epoch=self.native_epoch+1;s.swapped=true;s.phase='native';s.native_index=1
+   self.native_tail=self.native_tail+1;self.native_snapshots[self.native_tail]=s
+   -- Native barriers retain only identity/bounds; release full body/private maps.
+   s.next_chunks=nil;s.shadows=nil;s.owns_blocks=nil;s.copy_chunks=nil;s.old_chunks=nil;s.old_seen=nil;s.blocks={};s.clears={};s.block_keys={};s.block_seen={}
+@@ -338,7 +360,7 @@
+ function Scheduler:_snapshot_native_unit(s)
+  if not self:_snapshot_ready(s)then s.native_index=1;return false end
+  if s.native_restart or s.native_epoch~=self.native_epoch then s.native_restart=nil;s.native_epoch=self.native_epoch;s.native_index=1 end
+- local k=self.chunk_keys[s.native_index]
++ local k=snapshot_section(self,s,s.native_index)
+  if k then
+   s.native_index=s.native_index+1;local ch=self.chunks[k]
+   if ch and ch.dimension==s.dim and intersects_chunk(ch,s.bounds,self.size)then
+@@ -458,7 +480,7 @@
+       local shadow=s.shadows[ch.key]
+       if shadow and s.owns_blocks[ch.key]then
+        snapshot_store(self,s,shadow,G.local_index(op.at[1],op.at[2],op.at[3],self.size),op.block,true)
+-      elseif not shadow then s.next_chunks[ch.key]=ch end
++      end
+      end
+     end
+    end

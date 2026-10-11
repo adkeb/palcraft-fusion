@@ -1,0 +1,40 @@
+{
+  "candidate": 163,
+  "scope": "source-only",
+  "frozen": true,
+  "baseline": "exact160 canonical client source, retaining159 early-build gating",
+  "implementation_units": 2,
+  "replaced": 2,
+  "added": 0,
+  "java_or_native_changes": 0,
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current163-resource-prepare-throughput-source/frozen-source/client/world_compat.lua",
+      "bytes": 26498,
+      "sha256": "844540e0be32916b4f3018a912761579d5418f72c225a47edb150c54673d7245",
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current163-resource-prepare-throughput-source/baseline160/client/world_compat.lua",
+      "baseline_sha256": "256195e6cbd4b706af391363e5eef850f8c6dfe99d14926060c916485fc97b0e",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current163-resource-prepare-throughput-source/patches/client/world_compat.lua.patch",
+      "patch_sha256": "9e908bcc5cf525600cb9772ab4ba6158dc1e0d874e839a964beb482e7c221169",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/world_compat.lua"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current163-resource-prepare-throughput-source/frozen-source/client/chunk_scheduler.lua",
+      "bytes": 54841,
+      "sha256": "bcc2d0c7309f1f95fc82abf3c411d557f31e10ab6e164a788fb29e87e6d5f59a",
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current163-resource-prepare-throughput-source/baseline160/client/chunk_scheduler.lua",
+      "baseline_sha256": "efa563fc6c6eabea7ccf465e5f711b42e3da940047773053e2daefe2086a8628",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current163-resource-prepare-throughput-source/patches/client/chunk_scheduler.lua.patch",
+      "patch_sha256": "c587488b50fbffc193687d8cbb8ab0a101efe51ce51e255c635370a08349e730",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/chunk_scheduler.lua"
+    }
+  ],
+  "syntax": {
+    "receipt": "syntax-receipt.json",
+    "receipt_sha256": "47f094b81d225793b9f6d1ddb8a4b3feb8f0afc2917e9b72ccf6dc7082a6ad21",
+    "pid": 80888,
+    "actual_wait_exit": 0
+  },
+  "runtime_verified": false,
+  "packaged_or_deployed": false
+}

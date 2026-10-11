@@ -1,0 +1,102 @@
+--- a/client/world_compat.lua
++++ b/client/world_compat.lua
+@@ -35,7 +35,7 @@
+  return column and column.blocks[k]
+ end
+ -- Frozen consumers read blocks through indexing/pairs. The column map is the
+--- sole store: one map/count swap publishes a whole END without copying the world.
++-- sole store: one non-yielding pointer publication commits an END's own columns.
+ local function block_view(world)
+  return setmetatable({},{__index=function(_,k)return lookup(world,k)end,
+   __newindex=function()error('Authoritative blocks are read-only')end,
+@@ -171,8 +171,6 @@
+ function World:_private_column(stage,id,at)
+  local column=stage.private_columns[id];if column then return column end
+  local world=stage.world;local base=world.block_columns[id]
+- local previous=stage.next_columns[id]
+- if previous then stage.next_count=stage.next_count-previous.count end
+  column=new_column(at or{base.x*16,0,base.z*16});stage.private_columns[id]=column
+  stage.next_columns[id]=nil;register_column(world,id)
+  if not stage.columns_seen[id]then stage.columns_seen[id]=true end
+@@ -182,7 +180,6 @@
+ function World:_private_store(stage,column,k,value)
+  local previous=column_store(column,k,value)
+  stage.next_columns[column.id]=column.count>0 and column or nil
+- stage.next_count=stage.next_count+(value and 1 or 0)-(previous and 1 or 0)
+  stage.stored=stage.stored+(value and inside(value.at,stage.bounds)and 1 or 0)
+   -(previous and inside(previous.at,stage.bounds)and 1 or 0)
+ end
+@@ -195,13 +192,7 @@
+   if column_intersects(current_column,stage.bounds)then
+    column=column or self:_private_column(stage,id,at)
+    self:_private_store(stage,column,k,value)
+-  elseif column then self:_private_store(stage,column,k,value)
+-  else
+-   if stage.columns_seen[id]then
+-    stage.next_count=stage.next_count+(value and 1 or 0)-(previous and 1 or 0)
+-   else stage.columns_seen[id]=true;stage.next_count=stage.next_count+(world.block_columns[id]and world.block_columns[id].count or 0)end
+-   stage.next_columns[id]=world.block_columns[id]
+-  end
++  elseif column then self:_private_store(stage,column,k,value)end
+  end end
+ end
+ function World:_snapshot_end(row,e)
+@@ -212,8 +203,16 @@
+ function World:_snapshot_unit(stage)
+  if not stage.phase then
+   stage.world=self:_world(stage.dim);stage.phase='columns';stage.column_index=1
++  local b=stage.bounds
++  stage.column_x=math.floor(b[1]/16);stage.column_z=math.floor(b[3]/16)
++  stage.columns_x=math.floor((b[4]-1)/16)-stage.column_x+1
++  stage.columns_z=math.floor((b[6]-1)/16)-stage.column_z+1
++  -- Real per-column ENDs take one direct lookup. A huge sparse bounds input
++  -- keeps the original occupied-key cursor instead of walking empty space.
++  local known=#stage.world.column_keys
++  stage.direct_columns=stage.columns_x<=known and stage.columns_z<=known/stage.columns_x
+   stage.next_columns={};stage.private_columns={};stage.columns_seen={};stage.copy_columns={};stage.copy_index=1
+-  stage.next_count=0;stage.stored=0;stage.removals={};stage.upserts={};stage.actions={};stage.upsert_count=0;stage.removal_count=0;stage.clear_column=1;stage.clear_index=1;stage.body_index=1
++  stage.stored=0;stage.removals={};stage.upserts={};stage.actions={};stage.upsert_count=0;stage.removal_count=0;stage.clear_column=1;stage.clear_index=1;stage.body_index=1
+  end
+  local world=stage.world
+  -- New columns introduced by a later delta also join this bounded copy queue.
+@@ -228,12 +227,16 @@
+   return
+  end
+  if stage.phase=='columns'then
+-  local id=world.column_keys[stage.column_index]
++  local index=stage.column_index-1;local id
++  if stage.direct_columns then
++   if index<stage.columns_x*stage.columns_z then
++    id=(stage.column_x+index%stage.columns_x)..':'..(stage.column_z+index//stage.columns_x)
++   end
++  else id=world.column_keys[stage.column_index]end
+   if id then
+    stage.column_index=stage.column_index+1;local column=world.block_columns[id]
+-   if column and not stage.columns_seen[id]then
+-    if column_intersects(column,stage.bounds)then self:_private_column(stage,id)
+-    else stage.columns_seen[id]=true;stage.next_columns[id]=column;stage.next_count=stage.next_count+column.count end
++   if column and not stage.columns_seen[id]and column_intersects(column,stage.bounds)then
++    self:_private_column(stage,id)
+    end
+   else stage.phase='clear' end
+  elseif stage.phase=='clear'then
+@@ -272,9 +275,16 @@
+    end
+   end
+  elseif stage.phase=='swap'then
+-  -- No callbacks, reads, native calls or row ingestion can interleave these two
+-  -- assignments on the original game-thread consumer.
+-  world.block_columns=stage.next_columns;world.block_count=stage.next_count;stage.swapped=true
++  -- Only affected columns have private copies. Unrelated columns (including
++  -- later deltas/new columns) remain in the actual store. No callback, yield,
++  -- native call or row ingestion can interleave this whole END publication.
++  local total=world.block_count
++  for id,column in pairs(stage.private_columns)do
++   local previous=world.block_columns[id];local next_column=stage.next_columns[id]
++   total=total-(previous and previous.count or 0)+(next_column and next_column.count or 0)
++   world.block_columns[id]=next_column
++  end
++  world.block_count=total;stage.swapped=true
+   stage.receipt={snapshot=stage.id,session=stage.session,generation=stage.generation,dim=stage.dim,player=stage.player,at=stage.at,bounds=stage.bounds,
+    begin_seq=stage.begin_seq,end_seq=stage.end_seq,upserts=stage.upsert_count,removals=stage.removal_count,
+    newer_deltas=stage.newer_deltas,blocks=stage.stored,committed=true}

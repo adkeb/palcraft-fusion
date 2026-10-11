@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "approved_utc": "2026-10-11T17:17:16.223773+00:00",
+  "approved": true,
+  "HF": "c23dab4aea258cc631b9a772e0ee4360a94b076373363d42424fa9e6a128d7bb",
+  "handoff_sha256": "c23dab4aea258cc631b9a772e0ee4360a94b076373363d42424fa9e6a128d7bb",
+  "sources": {
+    "world_compat.lua": "844540e0be32916b4f3018a912761579d5418f72c225a47edb150c54673d7245",
+    "chunk_scheduler.lua": "bcc2d0c7309f1f95fc82abf3c411d557f31e10ab6e164a788fb29e87e6d5f59a"
+  },
+  "two_complete_patches_read": true,
+  "original_snapshot_delta_and_serial_publication_contract_preserved": true,
+  "recorded_original_syntax_actual_wait_zero": true,
+  "normal_package_composition_authorized": true,
+  "runtime_accepted": false,
+  "source_does_not_prove_unique160_cause": true,
+  "no_additional_parse_or_fixture_matrix": true,
+  "network_push": false
+}

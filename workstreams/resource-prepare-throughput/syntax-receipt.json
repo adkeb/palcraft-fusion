@@ -1,0 +1,28 @@
+{
+  "scope": "one necessary two-source offline syntax batch",
+  "compiled_only_not_executed": true,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current163-resource-prepare-throughput-source/frozen-source/client/world_compat.lua",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current163-resource-prepare-throughput-source/frozen-source/client/chunk_scheduler.lua"
+  ],
+  "cwd": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current163-resource-prepare-throughput-source",
+  "pid": 80888,
+  "started_utc": "2026-10-11T17:13:34.864936+00:00",
+  "actual_wait_exit": 0,
+  "elapsed_seconds": 0.007952875000000002,
+  "stdout": "",
+  "stderr": "",
+  "source_sha256": [
+    "844540e0be32916b4f3018a912761579d5418f72c225a47edb150c54673d7245",
+    "bcc2d0c7309f1f95fc82abf3c411d557f31e10ab6e164a788fb29e87e6d5f59a"
+  ],
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "nice": 19,
+  "concurrency": 1,
+  "runtime_actions": false
+}
