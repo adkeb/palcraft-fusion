@@ -1,0 +1,25 @@
+--- a/payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/entities.lua
++++ b/payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/entities.lua
+@@ -488,6 +488,22 @@
+   if not ok then M.phase='runtime_error';M.errors.tick=tostring(why);M.running=false end
+   write('pal-status.json',M.status());return M.status()
+  end
++ function M.reflection_metadata_handles(proof)
++  local function verify(object,current_proof)
++   assert(IsInGameThread(),'Original entity GameThread required')
++   assert(realm and realm:validate(current_proof,current_proof.pc),'Actual entity realm required')
++   assert(rawget(_G,'PalCraftEntityAuthority')==M,'Current registered entity owner required')
++   current_authority(gs)
++   return live(object)and((live(database)and object:GetAddress()==database:GetAddress())
++    or(live(manager)and object:GetAddress()==manager:GetAddress()))
++  end
++  local handles,pending={},{}
++  for _,item in ipairs({{'character_manager',manager},{'character_database',database}})do
++   if verify(item[2],proof)==true then handles[item[1]]=item[2]
++   else pending[item[1]]='original_owner_handle_invalid'end
++  end
++  return handles,pending,verify
++ end
+  function M.status()
+   local n=0;local bodies=J.array();for id,e in pairs(M.bodies)do n=n+1;bodies[#bodies+1]={id=id,phase=e.phase,species=e.species,actor_name=e.actor and live(e.actor)and e.actor:GetFullName()or nil,render='native_pal_surrogate_pending_mc_model'}end
+   local projectile_count=0;for _ in pairs(M.projectiles)do projectile_count=projectile_count+1 end

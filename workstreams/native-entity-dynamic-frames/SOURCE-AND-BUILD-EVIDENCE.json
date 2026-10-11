@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "source/native/dynamic_parameter_frame.cpp",
+      "sha256": "60912c2027b9a990dea07e9fa1d795b697e4f2c7a09d668055ffe25dad310fc8",
+      "bytes": 23924
+    },
+    {
+      "path": "source/native/ue4ss_exports.hpp",
+      "sha256": "9bdf8d709e084a03a3acd4188fc5c843db82a4512f41a6e4f48367a5cdc829ef",
+      "bytes": 4638
+    },
+    {
+      "path": "source/native/windows_paths.hpp",
+      "sha256": "275db22fc6617ec1fbee10a581f83831e001c00a03ebb20cef491b69fcb58504",
+      "bytes": 4639
+    },
+    {
+      "path": "source/metadata115/client-op.lua",
+      "sha256": "9e7d8ae75a94c10fa76c8b0898bcbd31be9782ca46975f915df7391645da8fe1",
+      "bytes": 3319
+    },
+    {
+      "path": "source/metadata115/reflection_metadata_handles.lua",
+      "sha256": "422dfb1b37bf195ec056de889f5b82b292e6228ab21a38bd0f966038814ba485",
+      "bytes": 1037
+    },
+    {
+      "path": "source/metadata115/inspect_once.lua",
+      "sha256": "f26d54c6b0b8aa6e550c587abfedf7b7bdb3460ef673f7bccf600d97dc62a06f",
+      "bytes": 4686
+    },
+    {
+      "path": "source/metadata115/reflection_inspector.lua",
+      "sha256": "9422023bdc6327c60a014b0f571c8de0297346115ea64cfdc27c1d855858a352",
+      "bytes": 6719
+    },
+    {
+      "path": "source/metadata115/entities-owner-export.patch",
+      "sha256": "85f832b5ccabf01de0732258fe7a97ccb80035fe674adf7884d76f16396b9d67",
+      "bytes": 1565
+    },
+    {
+      "path": "source/client/dynamic_parameter_frame.lua",
+      "sha256": "3398af3ff1a726da03be10464872851ef675a09e54efd3434ef3c9fdc3f7e2b0",
+      "bytes": 15318
+    },
+    {
+      "path": "source/server/features.lua",
+      "sha256": "9d4f26a9b157d54ae8bed9c03a6d62945fb8d037cf2a1359307325a54a437d48",
+      "bytes": 18094
+    },
+    {
+      "path": "source/server/entities.lua",
+      "sha256": "51d016ac245a4bf10283e4de39683baa61175468b4b7f87b72aff387a202ca17",
+      "bytes": 35867
+    },
+    {
+      "path": "source/server/runtime/entity_frame_adapter.lua",
+      "sha256": "b4e262e3dc8f9b2cf036f8a99c12b1b0ba81706f1a1bd091098bf977c05b5756",
+      "bytes": 12592
+    }
+  ],
+  "source_reviewed": true,
+  "one_offline_build": {
+    "actual_exit": 0,
+    "compiler": "cached Zig0.15.2 x86_64-windows-gnu",
+    "DLL_sha256": "cb9b8457a310a91650114236037055985718ddd89d9322d880158a105e554c5b",
+    "DLL_bytes": 439296,
+    "preserved_cast_warnings": 22
+  },
+  "actual_layout_observed": {
+    "Setup": {
+      "parms_size": 913,
+      "out_parameter_size": 880,
+      "argument_count_without_return": 4
+    },
+    "Spawn": {
+      "parms_size": 1024,
+      "init_parameter_size": 880,
+      "argument_count_without_return": 3
+    }
+  },
+  "frame_runtime_loaded": false,
+  "entity_combat_verified": false
+}
