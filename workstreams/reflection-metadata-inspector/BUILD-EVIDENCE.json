@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "one_offline_build_actual_exit": 0,
+  "build_attempts": 1,
+  "compiler": "Zig 0.15.2 x86_64-windows-gnu",
+  "nice": 19,
+  "actual_wait_completed": true,
+  "artifact_sha256": "be0239ac44ac5f022e8cb3ac0ecc34b4b93e78e44a6e7a6855cd2aae7c13a44d",
+  "artifact_bytes": 419328,
+  "PE_exports": [
+    "palcraft_reflection_metadata_inspect_v1"
+  ],
+  "PE_imports": [
+    "KERNEL32.dll",
+    "ADVAPI32.dll",
+    "api-ms-win-crt-runtime-l1-1-0.dll",
+    "api-ms-win-crt-stdio-l1-1-0.dll",
+    "api-ms-win-crt-string-l1-1-0.dll",
+    "api-ms-win-crt-heap-l1-1-0.dll",
+    "api-ms-win-crt-private-l1-1-0.dll",
+    "api-ms-win-crt-convert-l1-1-0.dll",
+    "api-ms-win-crt-locale-l1-1-0.dll"
+  ],
+  "compiler_cast_warnings": 6,
+  "runtime_loaded": false,
+  "getter_ABI_proven": false,
+  "ProcessEvent_or_Setup_Spawn_called": false
+}
