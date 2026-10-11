@@ -1,0 +1,26 @@
+--- a/client/travel/protocol.lua
++++ b/client/travel/protocol.lua
+@@ -137,6 +137,10 @@
+   if err=='companion_bootstrap_pending'then
+    if not bootstrap or bootstrap.completed then return false end
+    bootstrap_pending=true
++  elseif err=='region_reader_row_pending'or err=='companion_reader_row_pending'then
++   -- The real bounded reader row fences ready/ACK, not otherwise valid ticket progress.
++   -- Counts/bootstrap advancement below still own renewal; this error creates no progress.
++   if proof.ready~=false then return false end
+   elseif err~='authoritative_snapshot_pending'or proof.snapshots_pending<1 then return false end
+  end
+  if bootstrap and(not bootstrap.completed)~=bootstrap_pending
+--- a/server/travel/protocol.lua
++++ b/server/travel/protocol.lua
+@@ -137,6 +137,10 @@
+   if err=='companion_bootstrap_pending'then
+    if not bootstrap or bootstrap.completed then return false end
+    bootstrap_pending=true
++  elseif err=='region_reader_row_pending'or err=='companion_reader_row_pending'then
++   -- The real bounded reader row fences ready/ACK, not otherwise valid ticket progress.
++   -- Counts/bootstrap advancement below still own renewal; this error creates no progress.
++   if proof.ready~=false then return false end
+   elseif err~='authoritative_snapshot_pending'or proof.snapshots_pending<1 then return false end
+  end
+  if bootstrap and(not bootstrap.completed)~=bootstrap_pending

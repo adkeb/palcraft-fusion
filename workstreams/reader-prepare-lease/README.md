@@ -1,0 +1,3 @@
+两份相同的protocol补丁，只让内部region_reader_row_pending与companion_reader_row_pending在真实ready=false时继续原准备进度判断。错误本身不产生进度；原epoch/world/ticket、扫描与队列进度、30秒续约、180秒上限、实际ready/ACK保持。
+
+106真实请求中客户端约60秒先abort，后端已续到约90.381秒；deadline瞬间ticket proof没有留存，源码不一致不是已证唯一运行时根因。两新源一次语法parse退出0，配对112包已完成；资源进入、采集和携物回家仍待正常主流程。
