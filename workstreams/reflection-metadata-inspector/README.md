@@ -2,4 +2,4 @@
 
 源码已审阅；唯一离线Zig构建实际退出0，6条getter指针转换warning保留，PE唯一新export为inspector。未加载到游戏，getter ABI及真正metadata结果仍未验收；不是NPC或战斗修复，不能绕过当前512帧限制。
 
-本模块尚未注册进当前106。CPP只依赖本机Windows headers、kernel32/advapi32/CRT，不需Epic私有头。构建示例须自行提供合法Zig及Windows缓存；相关源/产物指纹见BUILD-EVIDENCE.json，当前UE4SS限定0bb2b3fc6664257bf264ab5d21311d2c333407720652e5c335aac6e0e888f5e4。
+本模块尚未注册进当前112。CPP只依赖本机Windows headers、kernel32/advapi32/CRT，不需Epic私有头。构建示例须自行提供合法Zig及Windows缓存；相关源/产物指纹见BUILD-EVIDENCE.json，当前UE4SS限定0bb2b3fc6664257bf264ab5d21311d2c333407720652e5c335aac6e0e888f5e4。
