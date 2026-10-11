@@ -2,7 +2,11 @@
 
 更新于 2026-10-11。目标是完整迁移并达到普通玩家可以使用的水平，原 42 项要求保留。**尚未完成整体验收。**
 
-当前实机是候选 112。106 已正常保存、退出并完成全部原组件等待；112 经原启动器更新、同一存档加载、正常身份登记和完整组件接入，存档保留。实际 F5 第一人称、准星、快捷栏、操作指导和帕鲁场景内工作台已显示。完整接入结果中的原 `game_ready:false` 保留，不能以组件启动代替真实场景就绪。
+Current runtime: candidate115 completed the normal update and original world load. Current-owner metadata established SetupSaveParameter=913 bytes and SpawnNewCharacter=1024 bytes, with the shared save structure=880 bytes. The native dynamic-frame module compiled once (exit0); candidate119 includes the real entity creation adapter and automatic owner metadata. Actual entity/combat acceptance remains pending.
+
+The single115 resource request used five genuine progress extensions and reached the original180-second cap with target_prepare_timeout. At the original90-second capture:579 callbacks, reader11.123s, decode5.805s, views4.349s, tick_body16.401s. These buckets are nested. Journal backlog was72.755MB, with72 World snapshots pending. All23 material requests received replies without rejection/expiry. Full-region throughput implementation continues; resource mining and return remain unaccepted.
+
+106 已正常保存、退出并完成全部原组件等待；112 经原启动器更新、同一存档加载、正常身份登记和完整组件接入，存档保留。实际 F5 第一人称、准星、快捷栏、操作指导和帕鲁场景内工作台已显示。完整接入结果中的原 `game_ready:false` 保留，不能以组件启动代替真实场景就绪。
 
 106 的普通弓操作使箭 64→63，普通弩装填、发射使箭 63→62。弩第一次快捷交换未成功，之后普通背包交换和发射成功，失败记录保留。这里只接受普通输入与弹药消耗子流程；没有据此声称命中、伤害归属或完整生物战斗通过。106 的超时回退已完成主世界最终确认，和 103 回程也超时的结果有实际区别。
 
