@@ -1,0 +1,35 @@
+{
+  "candidate": 171,
+  "reviewer": "/root/review_main169",
+  "scope": "one complete paired diff and original dependency/call-contract review; source only",
+  "recommend_source_approval": true,
+  "findings": [],
+  "source_freeze_sha256": "076a483a7378b9f56df1fb85ff166a771158cd68ebc5a76879c05459051f0113",
+  "handoff_json_sha256": "804588a8bf3c8df6d6f69916f4f4ac37c5dc377499ecd6f91c01d194cb067a5a",
+  "hf_json_sha256": "b5ff3acb492e484e8614358f6e9ff0485bbe920209f2d997bbd063445e2adb2e",
+  "units": [
+    {"source": "frozen-source/client/features.lua", "actual_sha256": "d7f550d8818679c6e0a7037a98549aa002e117e190cad5a3f27f6cdf339d8ae1", "actual_bytes": 19481, "complete_diff_lines": 161},
+    {"source": "frozen-source/client/runtime/bootstrap.lua", "actual_sha256": "8aaeb57fa714688b50e6fe947441bade2d3bd5c0946dba4544c5d2d03c328245", "actual_bytes": 3056, "complete_diff_lines": 47},
+    {"source": "frozen-source/client/main.lua", "actual_sha256": "2209389ed65c92beaaaae556ddc58828856a01ba20615f2d65fbbd8e8d6f0cb1", "actual_bytes": 50491, "complete_diff_lines": 20}
+  ],
+  "all_source_baseline_patch_hashes_match_freeze": true,
+  "all_three_stored_patches_equal_actual_complete_diffs": true,
+  "all_eleven_hf_file_hashes_and_bytes_match": true,
+  "contracts_reviewed": [
+    "Session.host still verifies actual current HOST identity, freshness, expiry and possessed local player. Retention additionally validates the real cached Realm, same PC/Pawn, same worker/companion, world session and installed single native consumer.",
+    "bootstrap.binding retains exact current HOST session/generation pairing. awaiting_host_scope yields only a boolean for the same fresh unexpired Native lease and world session; failed pairing publishes no binding or ready result.",
+    "The original HOST/bootstrap collection runs before the paused C tick and resumes on real pairing. Original Compose dependency failure and Native tuple/world-session keys still govern real invalidation and cleanup.",
+    "The main callback continues authenticated HOST camera publication while native actions are suspended. The original form stale-input behavior retains selected mode and releases movement/look/jump without replaying paused input.",
+    "HOST-dependent entity/capture/travel/sign consumers use the updated api.binding or revalidate their current HOST tuple; private physical retention does not grant a current authorization proof."
+  ],
+  "existing_syntax": {
+    "receipt_sha256": "a93fb060f92e51e6dd525c2379eff8784416166c3d24d2c7dda5dd33d7185350",
+    "pid": 95660,
+    "actual_wait_exit": 0,
+    "all_three_receipt_source_hashes_match": true,
+    "reviewer_repeated_parse": false
+  },
+  "candidate170_archives_reread": false,
+  "runtime_stability_or_food_effect_accepted": false,
+  "root_package_and_runtime_responsibility_preserved": true
+}

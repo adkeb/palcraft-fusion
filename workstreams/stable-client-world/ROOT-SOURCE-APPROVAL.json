@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "approved_utc": "2026-10-11T19:44:19.858079+00:00",
+  "approved": true,
+  "HF": "804588a8bf3c8df6d6f69916f4f4ac37c5dc377499ecd6f91c01d194cb067a5a",
+  "handoff_sha256": "804588a8bf3c8df6d6f69916f4f4ac37c5dc377499ecd6f91c01d194cb067a5a",
+  "actual_review_file_sha256": "e7ad534234d6f1af17cd1a055656725b56964c18aaae41635784a93661f2deff",
+  "complete_paired_diffs_and_original_dependency_contract_reviewed_by": "/root/review_main169",
+  "legitimate_HOST_refresh_does_not_recreate_same_owned_physical_consumer": true,
+  "strict_pairing_pending_suspends_actions_and_retains_real_pairing_progress": true,
+  "actual_realm_identity_native_epoch_and_expiry_cleanup_preserved": true,
+  "one_recorded_three_Lua_syntax_actual_wait_zero": true,
+  "normal_package_composition_authorized": true,
+  "runtime_accepted": false,
+  "network_push": false
+}

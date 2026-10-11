@@ -1,0 +1,161 @@
+--- baseline170/client/features.lua
++++ frozen-source/client/features.lua
+@@ -11,7 +11,7 @@
+  local J=assert(o.json);local root=IO.root(assert(o.bridge_root));local F=IO.new(J,o.files)
+  local now=o.now or os.time;local load=o.load or function(name)return dofile(dir..name..'.lua')end
+  local api={running=true,binding=nil,next_session=0};local C=Compose.new{game_thread=o.game_thread,on_error=o.on_error};api.composition=C
+- local bootstrap
++ local bootstrap;local native_check
+  if o.native_mc_bootstrap_enabled==true then
+   bootstrap=dofile(rt..'bootstrap.lua').new{session=Session,read=function(path)return F.read(path,true)end,now=now,path=root..'mc-bootstrap-status.json'}
+   o.native_binding=o.native_binding or function(host)return bootstrap.binding(host)end
+@@ -24,17 +24,19 @@
+   end)
+  end
+  C:register('host',{interval_ms=250,ready=function()return api.binding~=nil,api.binding_error or'authenticated_host_unavailable'end,
+-  factory=function()return api.binding end,status=function(worker)return{protocol=2,pal_uid=worker.pal_uid,mc_uuid=worker.mc_uuid,
++  factory=function()return api.binding end,status=function()local worker=assert(api.binding);return{protocol=2,pal_uid=worker.pal_uid,mc_uuid=worker.mc_uuid,
+    session_id=worker.session_id,generation=worker.generation,server_session_id=worker.server_session_id,mc_epoch_verified=false}end})
+  C:register('native_mc',{enabled=o.native_mc_bootstrap_enabled==true,disabled_reason='native_MC_bootstrap_not_selected',
+   depends={'host'},interval_ms=250,ready=function()
+-   local b,why=bootstrap.binding(api.binding);api.mc_binding=b
+-   api.mc_view=b and bootstrap.current.world_view or nil
++   local b,why
++   if native_check then b,why=native_check.binding,native_check.reason else b,why=bootstrap.binding(api.binding)end
++   api.mc_binding=b;api.mc_view=b and(native_check and native_check.view or bootstrap.current.world_view)or nil
+    return b~=nil,why
+   end,key=function()
+    local b,v=api.mc_binding,api.mc_view
+    return b.mc_epoch..'/'..b.session_id..'/'..b.generation..'/'..v.world_session
+   end,factory=function()return{}end,status=function()return bootstrap.status()end,
++  is_ready=function(s)return s.native_verified==true and api:actions_ready()==true end,
+   stop=function(_,reason,ctx)
+    api.initialized_native_world=nil
+    if o.view_bridge then assert(o.view_bridge.reset(reason,not ctx or ctx.context_alive~=false)==true,'Native WorldView reset failed')end
+@@ -160,11 +162,37 @@
+   -- The companion's one existing tick drives this consumer at250ms; no second timer.
+   status=function(instance)return instance.worker:status()end,
+   stop=function(instance,reason,ctx)assert(instance.pipeline.detach_signs(not ctx or ctx.context_alive~=false)==true,'Sign lifecycle cleanup failed')end})
++ local function same_identity(a,b)
++  if not a or not b then return false end
++  for _,k in ipairs({'world_id','pal_uid','mc_uuid','mc_name','server_session_id'})do if a[k]~=b[k]then return false end end
++  return true
++ end
++ local function owned_context(ctx)
++  local owner=api.physical_owner;local f=C.features.client_world;local w=f and f.instance
++  if not owner or not o.local_realm or w~=owner.worker or not w or w.stopped
++   or w.companion~=ctx.collisions or ctx.collisions~=owner.companion then return false end
++  local ok,valid=pcall(function()
++   if o.local_realm:validate(owner.realm,ctx.pc)~=true or ctx.pc:GetAddress()~=owner.pc
++    or ctx.pc.Pawn:GetAddress()~=owner.pawn then return false end
++   local c,chunks=ctx.collisions,w.chunks;local views=chunks and chunks.views
++   if not views or not chunks.bridge then return false end
++   return c.running==true and not c.error and not c.world_error and not c.observer_error
++    and chunks.bridge.installed==true and not chunks.bridge.error
++    and c.chunk_consumer==chunks.bridge.binding and not views.closed
++    and views.session==owner.world_session and c.world.session==owner.world_session
++  end)
++  return ok and valid==true
++ end
+  function api:tick(ms,ctx)
+   assert(ctx and ctx.pc and ctx.identity,'Client player/session context required')
+   if not self.running then return false end
++  native_check=nil
++  if self.physical_owner and not owned_context(ctx)then
++   C:reset('physical_owner_changed',ctx);self.physical_owner=nil;self.authorization_paused=nil
++  end
+   if self.previous_time and ms<self.previous_time then self.next_session=0 end;self.previous_time=ms
+-  if ms>=self.next_session then
++  local refresh=ms>=self.next_session
++  if refresh then
+    self.next_session=ms+250
+    local good,value=pcall(function()
+     local expected={};for k,v in pairs(assert(o.identity,'Personal MC/Pal identity not configured'))do expected[k]=v end
+@@ -176,11 +204,54 @@
+     return Session.host(F.read(root..'session-bind-status.json'),expected,now())
+    end)
+    if not good then self.binding_error=tostring(value);value=nil else self.binding_error=nil end
+-   if not Session.same(value,self.binding)then C:reset(value and'host_generation_changed'or'host_unbound',ctx);self.binding=value end
+-  end
+-  if self.last_companion and self.last_companion~=ctx.collisions then C:reset('world_companion_changed',ctx)end
++   if not Session.same(value,self.binding)and not(same_identity(value,self.binding)and owned_context(ctx))then
++    C:reset(value and'host_generation_changed'or'host_unbound',ctx)
++    self.physical_owner=nil;self.authorization_paused=nil
++   end
++   -- Keep the actual current HOST lease, including its real renewed expiry.
++   -- Its capture generation is not the independent physical/native world key.
++   self.binding=value
++  end
++  if self.last_companion and self.last_companion~=ctx.collisions then
++   C:reset('world_companion_changed',ctx);self.physical_owner=nil;self.authorization_paused=nil
++  end
+   self.last_companion=ctx.collisions
+-  return C:tick(ms,ctx)
++  if self.authorization_paused and not refresh then return false end
++  if bootstrap and self.binding and(refresh or ms>=C.features.native_mc.next_tick)then
++   local b,why=bootstrap.binding(self.binding)
++   native_check={binding=b,view=b and bootstrap.current.world_view,reason=why}
++   if not b and owned_context(ctx)and bootstrap.awaiting_host_scope(self.binding,self.mc_binding,self.mc_view)then
++    -- Pause actions/ticks until the genuine paired proof arrives. Preserve only
++    -- this same Realm's installed physical owner; publish no new proof.
++    self.authorization_paused=why;return false
++   end
++  end
++  self.authorization_paused=nil
++  local running=C:tick(ms,ctx)
++  if o.local_realm and not self.physical_owner then
++   local w=C.features.client_world and C.features.client_world.instance
++   local chunks=w and w.chunks
++   if w and not w.stopped and chunks and chunks.bridge.installed==true and self.mc_binding and self.mc_view
++    and chunks.views.session==self.mc_view.world_session then
++    local proof=o.local_realm:current()
++    if proof and o.local_realm:validate(proof,ctx.pc)==true then
++     self.physical_owner={worker=w,companion=ctx.collisions,realm=proof,pc=ctx.pc:GetAddress(),
++      pawn=ctx.pc.Pawn:GetAddress(),world_session=self.mc_view.world_session}
++    end
++   end
++  end
++  return running
++ end
++ function api:actions_ready()
++  if self.authorization_paused then return false,self.authorization_paused end
++  if bootstrap then
++   local q=bootstrap.current
++   if not q or not self.mc_binding or not Session.same(q.native_binding,self.mc_binding)
++    or not self.mc_view or q.world_view.world_session~=self.mc_view.world_session then
++    return false,bootstrap.last_error or'native_MC_world_confirmation_pending'
++   end
++  end
++  return true
+  end
+  function api:on_world(row,accepted,reason)
+   if accepted~=true then self.world_error=reason;return false end
+@@ -188,7 +259,8 @@
+  end
+  function api:reset(reason,ctx)
+   local good=C:reset(reason,ctx);self.binding=nil;self.next_session=0;self.last_companion=nil
+-  self.mc_binding=nil;self.mc_view=nil;self.initialized_native_world=nil;return good
++  self.mc_binding=nil;self.mc_view=nil;self.initialized_native_world=nil
++  self.physical_owner=nil;self.authorization_paused=nil;return good
+  end
+  function api:bootstrap_view()
+   if not bootstrap then return nil,'native_MC_bootstrap_not_selected'end
+@@ -217,13 +289,16 @@
+  end
+  function api:status()
+   local s=C:status();s.side='client';s.running=self.running;s.binding_error=self.binding_error;s.world_error=self.world_error;s.last_world=self.last_world
+-  if self.world_error then s.ready=false end
++  if self.world_error or self.authorization_paused then s.ready=false end
+   s.feature_flags={strict_sessions=true,entities_enabled=o.entities_enabled~=false,travel_enabled=o.travel_enabled==true,
+    chunk_enabled=o.chunk_enabled==true,exchange_enabled=false,fluid_physics_enabled=o.fluid_enabled==true,entity_visuals_enabled=o.entity_visuals_enabled==true,
+    sign_text_enabled=o.sign_enabled==true,native_mc_bootstrap_enabled=o.native_mc_bootstrap_enabled==true}
+   return s
+  end
+- function api:stop(reason,ctx)local good=C:stop(reason,ctx);self.running=false;self.binding=nil;return good,self:status()end
++ function api:stop(reason,ctx)
++  local good=C:stop(reason,ctx);self.running=false;self.binding=nil;self.physical_owner=nil;self.authorization_paused=nil
++  return good,self:status()
++ end
+  function api:start(reason,ctx)
+   if self.running then return true,self:status()end
+   local good=self:reset(reason or'operator_start',ctx)

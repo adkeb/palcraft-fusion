@@ -1,0 +1,20 @@
+--- baseline170/client/main.lua
++++ frozen-source/client/main.lua
+@@ -727,13 +727,15 @@
+  features:tick(now,{pc=pc,identity=identity,collisions=collisions,input=input})
+  local allowed,gate_reason=host_allowed(pc)
+  if allowed then features:initialize_home(pc)end
+- local actions_allowed=allowed and not view_state.held
++ local native_ready,native_reason=features:actions_ready()
++ local actions_allowed=allowed and native_ready and not view_state.held
++ if allowed and not native_ready then gate_reason=native_reason end
+  if native_suspend and native_paused~=not actions_allowed then
+   if actions_allowed then native_resume()else native_suspend()end;native_paused=not actions_allowed
+  end
+  stage('features',started);started=os.clock()
+  local before=form.active
+- if not view_state.held then form.tick(pc,allowed and input or blocked_input,now)end
++ if not view_state.held then form.tick(pc,actions_allowed and input or blocked_input,now)end
+  if form.active~=before or now>=next_ui then next_ui=now+5000;widgets()end
+  stage('form',started);started=os.clock()
+  -- The newly updated camera actor is the render target. Reading the camera

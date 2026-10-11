@@ -1,0 +1,52 @@
+{
+  "candidate": 171,
+  "scope": "source-only",
+  "frozen": true,
+  "implementation_units": 3,
+  "replaced": 3,
+  "added": 0,
+  "java_changes": 0,
+  "native_dll_changes": 0,
+  "baseline": "exact170 release; client Lua contents equal168;169 server facade unchanged",
+  "baseline_release": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/ready-candidate170-native-player-food-main-play-batch/final/release.zip",
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/frozen-source/client/features.lua",
+      "sha256": "d7f550d8818679c6e0a7037a98549aa002e117e190cad5a3f27f6cdf339d8ae1",
+      "bytes": 19481,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/baseline170/client/features.lua",
+      "baseline_sha256": "b4aebef6f6152fa6e843fb7d82c2276f2227d081015fd79395e1a71ba6fb0d34",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/patches/client/features.lua.patch",
+      "patch_sha256": "7b5a441276c496c6a42f5c1fe37ef6b3a71adfaba71671bdf20e02a68b129fbf",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/features.lua"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/frozen-source/client/runtime/bootstrap.lua",
+      "sha256": "8aaeb57fa714688b50e6fe947441bade2d3bd5c0946dba4544c5d2d03c328245",
+      "bytes": 3056,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/baseline170/client/runtime/bootstrap.lua",
+      "baseline_sha256": "94a6f47ce36e221f84ac524eb1d966ee90514f07c77f8d3238c0a2c4c52cbbbf",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/patches/client/runtime/bootstrap.lua.patch",
+      "patch_sha256": "2374584f30adeae6d82fac9ba690db46c854bd881eebb8dce349f3811f5f265b",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/bootstrap.lua"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/frozen-source/client/main.lua",
+      "sha256": "2209389ed65c92beaaaae556ddc58828856a01ba20615f2d65fbbd8e8d6f0cb1",
+      "bytes": 50491,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/baseline170/client/main.lua",
+      "baseline_sha256": "4380bce36f4d16e1fff3666e314c797761739755eb3e536c2a34fda673994e41",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/patches/client/main.lua.patch",
+      "patch_sha256": "215733e8ba7a6849892c922f65fe16df0ec47c9fefa40af6db302febe1dd19c1",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/main.lua"
+    }
+  ],
+  "syntax": {
+    "receipt": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/syntax-receipt.json",
+    "receipt_sha256": "a93fb060f92e51e6dd525c2379eff8784416166c3d24d2c7dda5dd33d7185350",
+    "pid": 95660,
+    "actual_wait_exit": 0
+  },
+  "runtime_verified": false,
+  "packaged_or_deployed": false
+}

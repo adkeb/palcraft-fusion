@@ -1,0 +1,34 @@
+{
+  "scope": "one syntax invocation for3 changed Lua units; no source execution",
+  "pid": 95660,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/frozen-source/client/features.lua",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/frozen-source/client/runtime/bootstrap.lua",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/frozen-source/client/main.lua"
+  ],
+  "started_utc": "2026-10-11T19:36:52.296593+00:00",
+  "finished_utc": "2026-10-11T19:36:52.309290+00:00",
+  "actual_wait_exit": 0,
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "sources": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/frozen-source/client/features.lua",
+      "sha256": "d7f550d8818679c6e0a7037a98549aa002e117e190cad5a3f27f6cdf339d8ae1"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/frozen-source/client/runtime/bootstrap.lua",
+      "sha256": "8aaeb57fa714688b50e6fe947441bade2d3bd5c0946dba4544c5d2d03c328245"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current171-stable-client-world-source/frozen-source/client/main.lua",
+      "sha256": "2209389ed65c92beaaaae556ddc58828856a01ba20615f2d65fbbd8e8d6f0cb1"
+    }
+  ],
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
