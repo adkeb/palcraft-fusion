@@ -1,0 +1,11 @@
+--- exact119/server/entities.lua
++++ 122/server/entities.lua
+@@ -9,7 +9,7 @@
+ local function plain_guid(g)return {A=g.A,B=g.B,C=g.C,D=g.D}end
+ local function unwrap(v)return v and v.get and v:get()or v end
+ local DEFAULT_SPECIES={['minecraft:sheep']='SheepBall',['minecraft:cow']='CowPal',['minecraft:chicken']='ChickenPal',
+- ['minecraft:pig']='BoarPal',['minecraft:wolf']='Garm',['minecraft:cat']='PinkCat',['minecraft:rabbit']='CuteFox',
++ ['minecraft:pig']='Boar',['minecraft:wolf']='Garm',['minecraft:cat']='PinkCat',['minecraft:rabbit']='CuteFox',
+  ['minecraft:zombie']='DreamDemon',['minecraft:husk']='DreamDemon',['minecraft:drowned']='DreamDemon',
+  ['minecraft:skeleton']='DarkCrow',['minecraft:stray']='DarkCrow',['minecraft:creeper']='GhostBeast',
+  ['minecraft:spider']='Garm',['minecraft:cave_spider']='Garm',['minecraft:slime']='NegativeKoala',

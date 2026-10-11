@@ -1,0 +1,1 @@
+Fix the Minecraft pig surrogate CharacterID from the nonexistent BoarPal to canonical Boar (Rushoar). The cached canonical catalog supports this correction; the other21-entry map values remain unchanged. The previous live Setup returned false. This correction does not uniquely prove its cause or claim successful spawning/combat.

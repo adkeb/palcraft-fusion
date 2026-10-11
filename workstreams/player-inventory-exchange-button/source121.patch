@@ -1,0 +1,88 @@
+--- exact119/src/client/java/dev/rehan/passthrough/client/ClientInput.java
++++ 121/src/client/java/dev/rehan/passthrough/client/ClientInput.java
+@@ -92,7 +92,6 @@
+                 double y=m.get("y").getAsDouble()*minecraft.getWindow().getGuiScaledHeight();
+                 minecraft.mouseHandler.onMove(minecraft.getWindow().handle(),m.get("x").getAsDouble()*minecraft.getWindow().getWidth(),m.get("y").getAsDouble()*minecraft.getWindow().getHeight(),0,0);
+                 var screen=minecraft.gui.screen();
+-                if(screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen && m.has("button") && m.get("button").getAsInt()==1 && m.get("down").getAsBoolean() && Math.abs(x-minecraft.getWindow().getGuiScaledWidth()/2.0)<64 && y>=minecraft.getWindow().getGuiScaledHeight()-34 && y<minecraft.getWindow().getGuiScaledHeight()-18){minecraft.gui.setScreen(new ExchangeScreen(screen));pointerButton=-1;return;}
+                 screen.mouseMoved(x,y);
+                 int mods=m.has("mods")?m.get("mods").getAsInt():0;
+                 if(m.has("button")) {
+--- exact119/src/client/java/dev/rehan/passthrough/client/ExchangeScreen.java
++++ 121/src/client/java/dev/rehan/passthrough/client/ExchangeScreen.java
+@@ -5,10 +5,12 @@
+ import net.minecraft.client.gui.GuiGraphicsExtractor;
+ import net.minecraft.client.gui.components.Button;
+ import net.minecraft.client.gui.screens.Screen;
++import net.minecraft.client.gui.screens.inventory.InventoryScreen;
++import net.minecraft.client.Minecraft;
+ import net.minecraft.network.chat.Component;
+ 
+ /** Player-operated exchange, backed by the real Palworld server inventory. */
+-final class ExchangeScreen extends Screen {
++public final class ExchangeScreen extends Screen {
+  private static final String[] IDS={"Wood","Stone","Coal","Charcoal"};
+  private static final String[] LABELS={"木材 ↔ 橡木原木","石头 ↔ 圆石","煤炭 ↔ 煤炭","木炭 ↔ 木炭"};
+  private final Screen parent;
+@@ -17,6 +19,21 @@
+  private int amount=8;
+  private String message="读取材料中…";
+  ExchangeScreen(Screen parent){super(Component.literal("帕鲁 · MC 材料兑换"));this.parent=parent;}
++ /** A real inventory child widget: vanilla click, Tab focus and activation all
++  * reach the same v3 balance/exchange screen; no private pointer hit region. */
++ public static Button inventoryButton(Screen parent){
++  Minecraft mc=Minecraft.getInstance();
++  if(!(parent instanceof InventoryScreen)||mc.player==null||mc.level==null)return null;
++  boolean returnButton=ClientBridge.survivalRealmEnabled&&ClientBridge.survivalRealmActive;
++  return Button.builder(Component.literal("帕鲁材料兑换"),clicked->{
++   if(mc.gui.screen()!=parent||mc.player==null||mc.level==null)return;
++   if(!ClientBridge.worldInteractionsReady()){
++    mc.gui.hud.getChat().addClientSystemMessage(Component.literal("当前世界仍在准备，完成后可兑换材料"));return;
++   }
++   ClientInput.releaseAllHostKeys();
++   mc.gui.setScreen(new ExchangeScreen(parent));
++  }).bounds(parent.width/2-(returnButton?138:64),parent.height-26,128,20).build();
++ }
+  @Override protected void init(){
+   int left=width/2-178,top=height/2-64;
+   for(int i=0;i<4;i++){final String id=IDS[i];int y=top+i*28;
+--- exact119/src/client/java/dev/rehan/passthrough/client/PlayFeedback.java
++++ 121/src/client/java/dev/rehan/passthrough/client/PlayFeedback.java
+@@ -56,7 +56,6 @@
+   if(!Passthrough.active || mc.player==null) return;
+   if(mc.gui.screen()!=null) {
+    g.centeredText(mc.font,"E / F8 关闭界面 · F5 返回帕鲁",g.guiWidth()/2,12,0xffffffff);
+-   if(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen){int x=g.guiWidth()/2,y=g.guiHeight()-34;g.fill(x-64,y,x+64,y+16,0xee20483f);g.centeredText(mc.font,"帕鲁材料兑换",x,y+4,0xffa5ffe1);}
+    return;
+   }
+   PlacementGuide.draw(g);
+--- exact119/src/client/java/dev/rehan/passthrough/client/SurvivalRealmButtons.java
++++ 121/src/client/java/dev/rehan/passthrough/client/SurvivalRealmButtons.java
+@@ -35,7 +35,7 @@
+                     if (mc.player != null && result.has("error")) mc.gui.hud.getChat().addClientSystemMessage(Component.literal(result.get("error").getAsString()));
+                 }
+             }));
+-        }).bounds(screen.width / 2 - 66, screen.height - 26, 132, 20).build();
++        }).bounds(screen.width / 2 + (leave ? 6 : -66), screen.height - 26, 132, 20).build();
+         return button;
+     }
+     private SurvivalRealmButtons() {}
+--- exact119/src/client/java/dev/rehan/passthrough/client/mixin/SurvivalRealmScreenMixin.java
++++ 121/src/client/java/dev/rehan/passthrough/client/mixin/SurvivalRealmScreenMixin.java
+@@ -1,6 +1,7 @@
+ package dev.rehan.passthrough.client.mixin;
+ 
+ import dev.rehan.passthrough.client.SurvivalRealmButtons;
++import dev.rehan.passthrough.client.ExchangeScreen;
+ import net.minecraft.client.gui.screens.Screen;
+ import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+@@ -15,6 +16,8 @@
+     protected SurvivalRealmScreenMixin(Component title) { super(title); }
+     @Inject(method="init", at=@At("RETURN"))
+     private void palcraft$realmButton(CallbackInfo ci) {
++        var exchange = ExchangeScreen.inventoryButton(this);
++        if (exchange != null) addRenderableWidget(exchange);
+         var button = SurvivalRealmButtons.create(this);
+         if (button != null) addRenderableWidget(button);
+     }

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "source/src/client/java/dev/rehan/passthrough/client/ClientInput.java",
+      "sha256": "4ca6dfd7d7154a4cb01bbc8dc565d417a28d38e94aa13e31a27e8a665773f818"
+    },
+    {
+      "path": "source/src/client/java/dev/rehan/passthrough/client/ExchangeScreen.java",
+      "sha256": "be4ef878410552cb4ff58ad31022229dd2629a014952d85129380e2e0c5521b6"
+    },
+    {
+      "path": "source/src/client/java/dev/rehan/passthrough/client/PlayFeedback.java",
+      "sha256": "374d7330312959f95d2e5b3b8c5fa6cc1e36e6f5bb1c6b7a07a83e5409574b17"
+    },
+    {
+      "path": "source/src/client/java/dev/rehan/passthrough/client/SurvivalRealmButtons.java",
+      "sha256": "7f8fb63cf61364891ab4ca3df62de27e103c5372dc27f204d699ea2ec9f7cc22"
+    },
+    {
+      "path": "source/src/client/java/dev/rehan/passthrough/client/mixin/SurvivalRealmScreenMixin.java",
+      "sha256": "3d42a1c01d7451f3821b87d73541e86fe5b9b91edc93bb292fffde84a6aacbe1"
+    }
+  ],
+  "reviewed": true,
+  "full_MC_build_pending": true,
+  "actual_widget_exchange_accepted": false
+}
