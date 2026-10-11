@@ -1,0 +1,102 @@
+--- a/client/chunk_geometry.lua
++++ b/client/chunk_geometry.lua
+@@ -240,7 +240,7 @@
+     fluid_entry={at=block.at,fluid=block.fluid,block=block};result.fluids[#result.fluids+1]=fluid_entry
+    end
+    local groups,why,detail,fluid_pages;local early_culled=0
+-   local geometry_options={block=block,partial_tick=0}
++   local geometry_options={block=block,dimension=chunk.dimension,partial_tick=0}
+    if block.chunk_visual=='static'and not block.chunk_rigid_model and not fluid_entry then
+     -- Use the same MC face decision before the original model oracle builds
+     -- discarded vertices/material groups. Animated bodies and exact fluids
+--- a/client/material_live_wiring.lua
++++ b/client/material_live_wiring.lua
+@@ -10,6 +10,7 @@
+  local c,p,models=assert(options.companion),assert(options.pipeline),assert(options.models)
+  assert(p.add_material_handler and p.tick and p.stop and models.geometry,'Actual native pipeline/geometry required')
+  local settings={};for k,v in pairs(options.material_options)do settings[k]=v end
++ local pending_scopes={}
+  settings.retry_scene=function(scene_key,block)
+   assert(c.retry_material_block,'Companion material retry hook required')
+   -- A moving model samples tint at its original MC seed, while the existing
+@@ -17,9 +18,11 @@
+   local dim,x,y,z=scene_key:match('^(.*):(-?%d+):(-?%d+):(-?%d+)$')
+   x,y,z=tonumber(x),tonumber(y),tonumber(z)
+   local original=dim and c.world:get(dim,x,y,z)
+-  if not original then return true end
+   local retry={};for k,v in pairs(block)do retry[k]=v end
+-  retry.dim=dim;retry.x=x;retry.y=y;retry.z=z;retry.id=original.id;retry.state=original.state
++  retry.dim=dim;retry.x=x;retry.y=y;retry.z=z
++  if original then retry.id=original.id;retry.state=original.state end
++  -- A real tint reply can arrive before World END publishes the staged row.
++  -- Invalidate existing chunk work; this does not insert a block into World.
+   return c.retry_material_block(retry)
+  end
+  local driver=Driver.new(settings);local raw_geometry=models.geometry;local old_tick,old_stop=p.tick,p.stop
+@@ -47,10 +50,17 @@
+   local material,why=driver:resolve(ctx,candidate,root);assert(material,'Material scene pending: '..tostring(why));return material
+  end)
+  local function geometry(id,state,x,y,z,opts)
+-  local scope=driver.scope;local dim=scope and scope.dim or c.world.dimension
+-  local original=c.world:get(dim,x,y,z)
+-  if not original or original.id~=id or original.state~=state then return nil,'authoritative_material_block_pending'end
+-  local options={};for k,v in pairs(opts or{})do options[k]=v end;options.block=original
++  local options={};for k,v in pairs(opts or{})do options[k]=v end
++  local scope=driver.scope;local dim=options.dimension or(scope and scope.dim or c.world.dimension)
++  -- The chunk builder owns a normalized MC row before World END publication.
++  -- Preparing its geometry still leaves visible commit behind the original fence.
++  local staged=options.dimension and options.block
++  local original=staged or c.world:get(dim,x,y,z)
++  if not original or original.id~=id or original.state~=state
++   or(staged and(type(original.at)~='table'or original.at[1]~=x or original.at[2]~=y or original.at[3]~=z))then
++   return nil,'authoritative_material_block_pending'
++  end
++  options.block=original
+   local fluid=original.fluid;local wet=type(fluid)=='table'and fluid.kind~=nil and fluid.empty~=true and fluid.kind~='none'
+   local groups,why,detail
+   if original.render_kind=='fluid'and wet then groups={}
+@@ -72,12 +82,34 @@
+    block.id=moved.id;block.state=moved.state;block.properties=moved.properties
+    block.x=x-direction[1]*sign;block.y=y-direction[2]*sign;block.z=z-direction[3]*sign
+   end
++  if not scope or scope.dim~=dim or scope.world_session~=c.world.session then
++   -- Do not send this dimension's tint rows using another view's scope.
++   pending_scopes[scene_key]={world_session=c.world.session,block=block}
++   local pending={}
++   for i,g in ipairs(groups)do
++    local copy={};for k,v in pairs(g)do copy[k]=v end
++    copy.authoritative_block=block;copy.material_pending=(g.tint or-1)>=0 or g.tint_role=='water'or nil
++    pending[i]=copy
++   end
++   return pending,'material_scope_pending',detail,fluid_pages
++  end
++  pending_scopes[scene_key]=nil
+   local colored,pending=driver:prepare(scene_key,block,groups)
+   return colored,pending,detail,fluid_pages
+  end
+  models.geometry=geometry
+  models.fluid_visual_pages=true -- The exact reducer fluid surfaces now use the same native mesh pages.
+- p.bind_material_scope=function(scope)return driver:bind_material_scope(scope)end
++ p.bind_material_scope=function(scope)
++  local changed=driver:bind_material_scope(scope)
++  for scene_key,entry in pairs(pending_scopes)do
++   if entry.world_session~=scope.world_session then pending_scopes[scene_key]=nil
++   elseif entry.block.dim==scope.dim then
++    pending_scopes[scene_key]=nil
++    assert(settings.retry_scene(scene_key,entry.block)~=false,'Pending material scope retry failed')
++   end
++  end
++  return changed
++ end
+  p.accept_material_tint=function(reply)return driver:accept_material_tint(reply)end
+  p.tick=function(delta,seconds)
+   -- Consume small authenticated control replies before the unchanged expiry
+@@ -94,7 +126,7 @@
+   if models.geometry==geometry then models.geometry=raw_geometry end
+   models.fluid_visual_pages=old_fluid_pages
+   assert(p.remove_material_handler,'Native material handler removal hook required');p.remove_material_handler(handler)
+-  driver:reset();p.tick=old_tick;p.stop=old_stop;p.bind_material_scope=old_bind;p.accept_material_tint=old_accept;p.material_runtime=nil;return true
++  driver:reset();pending_scopes={};p.tick=old_tick;p.stop=old_stop;p.bind_material_scope=old_bind;p.accept_material_tint=old_accept;p.material_runtime=nil;return true
+  end
+  p.stop=function(context_alive)detach();return old_stop(context_alive)end
+  local api={driver=driver,bind_material_scope=function(scope)return p.bind_material_scope(scope)end,stop=detach,status=function()return driver:status()end}

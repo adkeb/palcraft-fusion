@@ -1,0 +1,230 @@
+--- a/client/chunk_geometry.lua
++++ b/client/chunk_geometry.lua
+@@ -57,15 +57,52 @@
+  local out={'{'};for _,k in ipairs(list)do out[#out+1]=M.stable(k,checkpoint,memo);out[#out+1]=M.stable(v[k],checkpoint,memo)end
+  out[#out+1]='}';return table.concat(out)
+ end
++local transport={signature=true,op=true,snapshot=true,seq=true,tick=true,causes=true,flags=true,revision=true,session=true}
++local function sorted_node_keys(nodes,checkpoint)
++ local list={};local dense,highest=true,0
++ for k in pairs(nodes)do
++  list[#list+1]=k
++  if type(k)=='number'and k>=1 and k%1==0 then highest=math.max(highest,k)else dense=false end
++  if checkpoint then checkpoint()end
++ end
++ if dense and highest==#list then for i=1,#list do list[i]=i end
++ else table.sort(list,function(a,b)return type(a)==type(b)and a<b or type(a)<type(b)end)end
++ return list
++end
++local function node_encoding(node)return type(node)=='table'and node.encoding or node end
++local function encoded_clone(v,seen,checkpoint,memo,previous)
++ if type(v)~='table'then local encoded=M.stable(v,checkpoint,memo);return v,encoded,encoded end
++ if checkpoint then checkpoint()end
++ if is_null(v)then return v,'n','n'end
++ assert(not seen[v],'Cyclic block metadata');seen[v]=true
++ local old=type(previous)=='table'and previous or nil
++ local prior=old and old.children or{};local same_keys,same_values=old~=nil,old~=nil
++ local result,children,count={},{},0
++ for k,x in pairs(v)do
++  local copied,encoded,node=encoded_clone(x,seen,checkpoint,memo,prior[k])
++  result[k]=copied;children[k]=node;count=count+1
++  if prior[k]==nil then same_keys=false end
++  if node~=prior[k]then same_values=false end
++  -- JSON keys are immutable strings/dense indexes. Ordinary Lua callers with
++  -- a mutable table/function/userdata key always take the full encoding path.
++  local kind=type(k);if kind~='string'and kind~='number'and kind~='boolean'then same_keys=false;same_values=false end
++ end
++ seen[v]=nil
++ same_keys=same_keys and count==old.count
++ if same_keys and same_values then return result,old.encoding,old end
++ local list=same_keys and old.keys or sorted_node_keys(children,checkpoint)
++ local out={'{'}
++ for _,k in ipairs(list)do out[#out+1]=M.stable(k,checkpoint,memo);out[#out+1]=node_encoding(children[k])end
++ out[#out+1]='}';local encoded=table.concat(out)
++ return result,encoded,{encoding=encoded,children=children,count=count,keys=list}
++end
+ function M.normalize(block,checkpoint,memo)
+  assert(type(block)=='table'and type(block.id)=='string','Block id required')
+  assert(type(block.at)=='table'and #block.at==3,'Block at={x,y,z} required')
+  for _,n in ipairs(block.at)do assert(math.tointeger(n),'Integral block coordinate required')end
+- local b=clone(block,nil,checkpoint)
+- if is_null(b.boxes)then b.boxes=nil end
+- if b.boxes then
+-  assert(type(b.boxes)=='table','Collision boxes array required')
+-  for _,box in ipairs(b.boxes)do
++ if block.boxes and not is_null(block.boxes)then
++  assert(type(block.boxes)=='table','Collision boxes array required')
++  for _,box in ipairs(block.boxes)do
+    if checkpoint then checkpoint()end
+    assert(type(box)=='table'and #box==6,'Six-coordinate collision AABB required')
+    for _,n in ipairs(box)do assert(finite(n),'Finite collision AABB required')end
+@@ -73,13 +110,28 @@
+   end
+  end
+  -- Absent boxes is unknown; an explicit empty array means non-solid. Never invent a cube.
+- -- stable only reads nested values. Keep the original input's semantics
+- -- (including NULL boxes normalized away in b); transport-key removal needs
+- -- an independent top-level projection, not a second deep metadata copy.
+- local semantic={};for k,v in pairs(block)do semantic[k]=v;if checkpoint then checkpoint()end end
+- for _,k in ipairs({'signature','op','snapshot','seq','tick','causes','flags','revision','session'})do semantic[k]=nil end
+- if block.chunk_visual=='static'then semantic.block_entity=nil end
+- b.signature=M.stable(semantic,checkpoint,memo);return b
++ -- One complete tree walk creates each block's OWN deep copy and checks every
++ -- current value/key/count. Only then may an encoding we computed earlier in
++ -- this same row be reused. Producer signatures/templates select no fast path.
++ -- NULL boxes remain in semantic encoding and are normalized away only in b.
++ memo=memo or{numbers={},strings={}};memo.fields=memo.fields or{}
++ local b,semantic={},{};local seen={[block]=true}
++ for k,v in pairs(block)do
++  if transport[k]or(k=='block_entity'and block.chunk_visual=='static')then b[k]=clone(v,seen,checkpoint)
++  else
++   local copied,encoded,node=encoded_clone(v,seen,checkpoint,memo,memo.fields[k])
++   b[k]=copied;semantic[k]=node;memo.fields[k]=node
++  end
++ end
++ local old=memo.top_keys;local count,same=0,old~=nil
++ for k in pairs(semantic)do count=count+1;if not old or old.members[k]~=true then same=false end end
++ same=same and count==old.count
++ local list=same and old.keys or sorted_node_keys(semantic,checkpoint)
++ if not same then local members={};for _,k in ipairs(list)do members[k]=true end;memo.top_keys={keys=list,count=count,members=members}end
++ local out={'{'};for _,k in ipairs(list)do out[#out+1]=M.stable(k,checkpoint,memo);out[#out+1]=node_encoding(semantic[k])end
++ out[#out+1]='}';b.signature=table.concat(out)
++ if is_null(b.boxes)then b.boxes=nil end
++ return b
+ end
+ function M.chunk_coords(x,y,z,size)return math.floor(x/size),math.floor(y/size),math.floor(z/size)end
+ function M.local_index(x,y,z,size)return(x%size)+size*((z%size)+size*(y%size))end
+--- a/client/chunk_scheduler.lua
++++ b/client/chunk_scheduler.lua
+@@ -357,10 +357,10 @@
+ -- snapshot is reconciled only at end. Deltas received while scanning are replayed last.
+ local function prepare_operations(row,checkpoint)
+  local dim=row.dim or row.dimension or'minecraft:overworld'
+- -- Row-local primitive encodings only: every block is still independently
+- -- deep-copied/validated and its full semantic signature is recomputed. No
+- -- producer signature, palette/template identity or cross-row value is trusted.
+- local memo={numbers={},strings={}}
++ -- The fused walk still independently copies and visits every current field.
++ -- Exact matching row-local subtrees reuse only OUR previously computed encoding;
++ -- producer signatures, palette/template identity and cross-row values are unused.
++ local memo={numbers={},strings={},fields={}}
+  local ops={};local source=row.ops
+  if source then
+   for _,op in ipairs(source)do
+--- a/client/companion_chunk_bridge.lua
++++ b/client/companion_chunk_bridge.lua
+@@ -96,6 +96,7 @@
+   if event.op=='snapshot_end'and event.committed==true and row then self:_late_snapshot_end(row,event)end
+  end
+  binding.frame_budget_ms=o.frame_budget_ms or 2;binding.clock=self.views.clock;binding.cooperative_rows=true
++ binding.loading=function()return self:loading()end
+  binding.tick=function(budget_ms)return self:tick(budget_ms)end
+  binding.stop=function(alive)return self:stop(alive)end
+  binding.block_render_entry=function(dim,at)return self:block_render_entry(dim,at)end
+@@ -478,10 +479,21 @@
+  end
+  self.stats.commits=self.stats.commits+1
+ end
++function Bridge:loading()
++ -- Trusted current reducer/native state only; no incoming row budget/timeout.
++ -- Backlog is handled independently by its sole journal reader after rollback.
++ if self.companion.pending_view or self.world.pending_view or next(self.world.snapshots)or #self.bootstrap>0 then return true end
++ for _,region in pairs(self.views.regions)do if next(region.scheduler.snapshots)then return true end end
++ return false
++end
+ function Bridge:tick(budget_ms)
+  if not self.installed then return end
+  if self.reader_row then return{steps=0,elapsed_ms=0,pending=self.views:status().pending}end
+- local clock=self.views.clock;local start=clock();local budget=math.max(0,math.min(self.options.frame_budget_ms or 2,budget_ms or(self.options.frame_budget_ms or 2)))
++ local clock=self.views.clock;local start=clock();local default=self.options.frame_budget_ms or 2
++ -- Preserve tick()'s old default. The sole reader may spend remaining loading
++ -- allowance on real World/native queues, with original max_steps unchanged.
++ local limit=self:loading()and math.max(12,default)or default
++ local budget=math.max(0,math.min(limit,budget_ms or default))
+  local deadline=start+budget/1000;local max_steps=self.options.frame_steps or 128
+  if self.error then
+   -- Rebind errors fence native work, while the same journal owner still finishes
+--- a/client/json.lua
++++ b/client/json.lua
+@@ -135,19 +135,19 @@
+         pos = pos + 1
+         local parts, start = {}, pos
+         while pos <= length do
+-            -- The C pattern scanner handles ordinary spans in one pass. A
+-            -- cooperative caller limits each scan/copy to 4 KiB, including a
+-            -- single very long JSON string; no partial string escapes this parser.
+-            local last = checkpoint and math.min(pos + 4095, length) or length
+-            local span = checkpoint and text:sub(pos, last) or text
+-            local found = span:find('[%z\1-\31\\"]', checkpoint and 1 or pos)
++            -- Search the ORIGINAL text: short keys/values allocate only their
++            -- actual span, never a speculative 4 KiB copy at every token. The
++            -- one C search (at most the existing 1 MiB input) is indivisible.
++            local found = text:find('[%z\1-\31\\"]', pos)
+             if not found then
+-                if checkpoint then
+-                    parts[#parts + 1] = span
+-                    pos = last + 1; start = pos; checkpoint()
+-                else pos = length + 1; break end
++                pos = length + 1; break
+             else
+-            pos = checkpoint and pos + found - 1 or found
++            -- Only a REAL long span is sliced for cooperative copy work.
++            if checkpoint then while found-start>4096 do
++                parts[#parts + 1] = text:sub(start, start+4095)
++                start=start+4096;pos=start;checkpoint()
++            end end
++            pos = found
+             local c = text:byte(pos)
+             if c == 34 then
+                 parts[#parts + 1] = text:sub(start, pos - 1)
+--- a/client/palcraft-collisions.lua
++++ b/client/palcraft-collisions.lua
+@@ -372,6 +372,7 @@
+ -- preparation; reducer callbacks, row publication, assets and native ABI calls
+ -- remain indivisible on the same game thread. No second reader or timer exists.
+ local reader_work
++local reader_file_bytes=0 -- Actual local seek result, never an incoming row field.
+ local function clear_reader_work()
+  reader_work=nil;M.ingesting_row=nil;M.reader_row_pending=nil
+ end
+@@ -456,7 +457,9 @@
+   end
+   job.checkpoints=job.checkpoints+1
+   if force or job.checkpoints%32==0 then
+-   if job.checkpoints>=4096 or clock()>=job.deadline then
++   -- Actual elapsed allowance decides suspension; no arbitrary metadata-node
++   -- count forces an otherwise fast row to wait for another 50ms callback.
++   if clock()>=job.deadline then
+     local suspended=timing_start();coroutine.yield('reader_prepare')
+     if suspended then job.suspended=job.suspended+os.clock()-suspended end
+    end
+@@ -549,9 +552,15 @@
+   local batch_started=timing_start()
+   local clock=M.chunk_consumer and M.chunk_consumer.clock or os.clock
+   local frame_budget=M.chunk_consumer and M.chunk_consumer.frame_budget_ms or 2
++  -- Loading throughput comes from current owned state or ACTUAL buffered bytes.
++  -- Rollback/prepare errors do not strand existing backlog at a tiny allowance.
++  -- A JSON row never supplies an arbitrary budget, timeout or readiness value.
++  local loading=(M.chunk_consumer and M.chunk_consumer.loading and M.chunk_consumer.loading())
++   or next(M.world.snapshots)~=nil or reader_file_bytes-M.offset>=65536 or #M.pending>=65536 or(reader_work and #reader_work.line>=65536)
++  local reader_budget=loading and 24 or 2
+   local pipeline_started=clock()
+-  local pipeline_deadline=pipeline_started+frame_budget/1000
+-  local reader_deadline=pipeline_started+frame_budget/2000
++  local pipeline_deadline=pipeline_started+(reader_budget+frame_budget)/1000
++  local reader_deadline=pipeline_started+reader_budget/1000
+   local rows,read_once=0,false
+   while clock()<reader_deadline and rows<128 do
+    if not reader_work then
+@@ -559,7 +568,10 @@
+     if not last then
+      if read_once then break end;read_once=true
+      local read_started=timing_start();local f=io.open(EVENT_PATH,'rb')
+-     if f then f:seek('set',M.offset);M.pending=M.pending..(f:read(262144)or'');M.offset=f:seek();f:close()end
++     if f then
++      reader_file_bytes=f:seek('end')or reader_file_bytes
++      f:seek('set',M.offset);M.pending=M.pending..(f:read(262144)or'');M.offset=f:seek();f:close()
++     end
+      timing_finish('reader_io',read_started)
+      last=M.pending:find('\n',1,true)
+      if not last then

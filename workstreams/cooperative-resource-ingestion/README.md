@@ -1,0 +1,5 @@
+完整配对的7个client Lua源：原唯一reader把JSON与metadata准备拆成可恢复纯数据工作，完整World/child/observer发布仍在原GameThread主调用栈。加载时reader预算24ms，常态2ms；真实backlog、snapshot或待view决定提速，取消后也能消化积压。
+
+短JSON token直接C扫描，独立深复制与完整signature编码合并遍历，行内编码只在全部当前键、数量和值匹配后复用。保持各block独立数据、不信producer signature；原81资源范围、180s期限、提交与取消门保留。
+
+原始103→v1完整配对修改及v1→v2增量均保留。新5源仅做一次语法解析实际退出0；实际收敛时间和输入响应待下一正常主流程。没有进行旧流回放、大矩阵或性能倍数推断。

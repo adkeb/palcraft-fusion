@@ -21,12 +21,14 @@ python3 build_mc.py \
 
 work-dir和output必须是新路径，已有结果不会覆盖；不指定work-dir时使用新的临时目录。构建器核对全106源、资源和依赖hash，重新编译自有FabricCompileInterfaces helper，再从自供游戏Jar产生原两类编译接口，最后仅一次javac编译全部生产源。每个JVM单处理器、SerialGC，Unix下主动降低编译优先级。6个contractTest源不参与编译；测试矩阵不由这个入口执行。
 
-运行Jar只来自本次新生成的178个dev/rehan项目class、4个作者资源、自供WebSocket完整Jar及许可文件；游戏/编译接口/helper class不入运行Jar。Manifest和ZIP顺序/时间自行生成，输出因此不承诺与历史290cb…整个Jar字节相同。依赖版本或源内容不符、编译失败、class数量不符会明确失败并保留本地work日志，不读取旧class补缺。修改作者源码时，应显式更新配方的源码hash并审阅变更。
+运行Jar只来自本次新生成的191个dev/rehan项目class、4个作者资源、自供WebSocket完整Jar及许可文件；游戏/编译接口/helper class不入运行Jar。Manifest和ZIP顺序/时间自行生成，输出因此不承诺与历史290cb…整个Jar字节相同。依赖版本或源内容不符、编译失败、class数量不符会明确失败并保留本地work日志，不读取旧class补缺。修改作者源码时，应显式更新配方的源码hash并审阅变更。
 
 成功后output旁的.build.json和work/build-receipt.json记录本次编译stage、PID、真实wait/exit及输出hash；失败后的编译日志仍留在work。这些是使用者运行入口后产生的本地结果，本目录没有预造成功receipt。
 
-EXISTING-BUILD-EVIDENCE.json只引用此前真实私有完整106源构建：178个全新class，仅ClientInput与GuideProjection两class变化，另外176个与其原基线相同，三个编译进程真实wait0。该事实不等于这个新CLI已经执行。本轮CLI未运行、未重新编译，也未验证全新环境、完整玩家验收或D04全案通过。
+EXISTING-BUILD-EVIDENCE.json引用当前真实私有完整106源构建：191个全新class，原180类中仅WorldBridge.class变化、另新增11类，三次编译进程实际wait0；旧93和103证据保留。本便携CLI本轮未运行，专用构建不等于新CLI、全新环境、完整玩家验收或D04全案通过。
 
 2026-10-11：author-source 与 recipe 已同步本地完整 106 源构建的 WorldBridge 支撑列更新。该真实构建仅 WorldBridge.class 相对上一 10.12 JAR 变化，其余 177 类相等；这个便携 CLI 仍未执行，不能以已有专用构建代替新环境验收。
 
 2026-10-11：author-source/recipe 再同步当前 ClientPalLife 残留死亡界面修补；原完整 106 源构建相对 10.13 仅该类变化，其余 177 类保持。本便携 CLI 仍未运行，专用构建不替代玩家流程验收。
+
+2026-10-11：author-source/recipe 已同步已审核104v3的持久地面登记、有界调度和脚下／头部优先处理；专用完整106源编译实际退出0，191个全新class，仅WorldBridge.class改变、11个nested新增，其余原class与资源字节相同。本便携CLI仍未执行，实机资源出入仍未通过。旧93/103构建证据分别保留。

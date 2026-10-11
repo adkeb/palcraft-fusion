@@ -1,0 +1,878 @@
+--- a/client/chunk_geometry.lua
++++ b/client/chunk_geometry.lua
+@@ -10,38 +10,63 @@
+ local function finite(n)return type(n)=='number'and n==n and math.abs(n)<math.huge end
+ local function is_null(v)return type(v)=='table'and getmetatable(v)~=nil and tostring(v)=='json.null'end
+ M.is_null=is_null
+-local function clone(v,seen)
++local function clone(v,seen,checkpoint)
++ if checkpoint then checkpoint()end
+  if type(v)~='table'then return v end
+  if is_null(v)then return v end -- Preserve the decoder's sentinel identity on copies.
+  seen=seen or{};assert(not seen[v],'Cyclic block metadata');seen[v]=true
+- local result={};for k,x in pairs(v)do result[k]=clone(x,seen)end;seen[v]=nil;return result
++ local result={};for k,x in pairs(v)do result[k]=clone(x,seen,checkpoint)end;seen[v]=nil;return result
+ end
+ M.clone=clone
+ local function keys(t)local r={};for k in pairs(t)do r[#r+1]=k end;table.sort(r);return r end
+ M.sorted_keys=keys
+ -- Stable, unambiguous metadata keys: tint values and animation/lighting must not alias.
+-function M.stable(v)
++function M.stable(v,checkpoint,memo)
++ if checkpoint then checkpoint()end
+  if is_null(v)then return'n'end
+  local kind=type(v)
+  if kind=='nil'then return'n'end
+  if kind=='boolean'then return v and't'or'f'end
+- if kind=='number'then assert(finite(v),'Non-finite metadata');return'd'..string.format('%.17g',v)..';'end
+- if kind=='string'then return's'..#v..':'..v end
++ if kind=='number'then
++  assert(finite(v),'Non-finite metadata')
++  -- Lua keys equate +0/-0, while %.17g preserves their sign. Keep those
++  -- encodings separate instead of merging them in the numeric-value cache.
++  if memo and v==0 then
++   local key=1/v<0 and'negative_zero'or'positive_zero'
++   if not memo[key]then memo[key]='d'..string.format('%.17g',v)..';'end
++   return memo[key]
++  end
++  local cached=memo and memo.numbers[v];if cached then return cached end
++  local result='d'..string.format('%.17g',v)..';';if memo then memo.numbers[v]=result end;return result
++ end
++ if kind=='string'then
++  local cached=memo and memo.strings[v];if cached then return cached end
++  local result='s'..#v..':'..v;if memo then memo.strings[v]=result end;return result
++ end
+  assert(kind=='table','Unsupported metadata type '..kind)
+- local list={};for k in pairs(v)do list[#list+1]=k end
+- table.sort(list,function(a,b)return type(a)==type(b)and a<b or type(a)<type(b)end)
+- local out={'{'};for _,k in ipairs(list)do out[#out+1]=M.stable(k);out[#out+1]=M.stable(v[k])end
++ local list={};local dense,highest=true,0
++ for k in pairs(v)do
++  list[#list+1]=k
++  if type(k)=='number'and k>=1 and k%1==0 then highest=math.max(highest,k)else dense=false end
++  if checkpoint then checkpoint()end
++ end
++ -- Exact ascending order for dense arrays needs no repeated comparator/sort.
++ -- Sparse/mixed/object metadata keeps the original type/key comparator.
++ if dense and highest==#list then for i=1,#list do list[i]=i end
++ else table.sort(list,function(a,b)return type(a)==type(b)and a<b or type(a)<type(b)end)end
++ local out={'{'};for _,k in ipairs(list)do out[#out+1]=M.stable(k,checkpoint,memo);out[#out+1]=M.stable(v[k],checkpoint,memo)end
+  out[#out+1]='}';return table.concat(out)
+ end
+-function M.normalize(block)
++function M.normalize(block,checkpoint,memo)
+  assert(type(block)=='table'and type(block.id)=='string','Block id required')
+  assert(type(block.at)=='table'and #block.at==3,'Block at={x,y,z} required')
+  for _,n in ipairs(block.at)do assert(math.tointeger(n),'Integral block coordinate required')end
+- local b=clone(block)
++ local b=clone(block,nil,checkpoint)
+  if is_null(b.boxes)then b.boxes=nil end
+  if b.boxes then
+   assert(type(b.boxes)=='table','Collision boxes array required')
+   for _,box in ipairs(b.boxes)do
++   if checkpoint then checkpoint()end
+    assert(type(box)=='table'and #box==6,'Six-coordinate collision AABB required')
+    for _,n in ipairs(box)do assert(finite(n),'Finite collision AABB required')end
+    for i=1,3 do assert(box[i]<box[i+3],'Positive collision AABB extent required')end
+@@ -51,10 +76,10 @@
+  -- stable only reads nested values. Keep the original input's semantics
+  -- (including NULL boxes normalized away in b); transport-key removal needs
+  -- an independent top-level projection, not a second deep metadata copy.
+- local semantic={};for k,v in pairs(block)do semantic[k]=v end
++ local semantic={};for k,v in pairs(block)do semantic[k]=v;if checkpoint then checkpoint()end end
+  for _,k in ipairs({'signature','op','snapshot','seq','tick','causes','flags','revision','session'})do semantic[k]=nil end
+  if block.chunk_visual=='static'then semantic.block_entity=nil end
+- b.signature=M.stable(semantic);return b
++ b.signature=M.stable(semantic,checkpoint,memo);return b
+ end
+ function M.chunk_coords(x,y,z,size)return math.floor(x/size),math.floor(y/size),math.floor(z/size)end
+ function M.local_index(x,y,z,size)return(x%size)+size*((z%size)+size*(y%size))end
+--- a/client/chunk_scheduler.lua
++++ b/client/chunk_scheduler.lua
+@@ -355,40 +355,42 @@
+ local function selected(self,life)return not self.options.view_player or not life.player or life.player==self.options.view_player end
+ -- v2 ops and lifecycle are preferred; legacy set/clear is still accepted. A complete
+ -- snapshot is reconciled only at end. Deltas received while scanning are replayed last.
+-function Scheduler:ingest(row)
+- assert(type(row)=='table','World row required')
+- local new_session=row.session and self.session and row.session~=self.session
+- if row.seq then
+-  assert(math.tointeger(row.seq),'Integral event seq required')
+-  if not new_session and row.seq<=self.last_seq then self.stats.stale_rows=self.stats.stale_rows+1;return false,'stale' end
+- end
++local function prepare_operations(row,checkpoint)
+  local dim=row.dim or row.dimension or'minecraft:overworld'
++ -- Row-local primitive encodings only: every block is still independently
++ -- deep-copied/validated and its full semantic signature is recomputed. No
++ -- producer signature, palette/template identity or cross-row value is trusted.
++ local memo={numbers={},strings={}}
+  local ops={};local source=row.ops
+  if source then
+   for _,op in ipairs(source)do
++   if checkpoint then checkpoint()end
+    local kind=op.op or op.kind or(op.id and'set')or'clear'
+    if kind=='upsert'then kind='set'end
+    if kind=='remove'then kind='clear'end
+    assert(kind=='set'or kind=='clear','Unknown block operation '..tostring(kind))
+    assert(type(op.at)=='table'and #op.at==3,'Operation at required')
+    for _,n in ipairs(op.at)do assert(math.tointeger(n),'Integral operation at')end
+-   local block=kind=='set'and G.normalize(op)or nil
+-   ops[#ops+1]={kind=kind,at=op.at,block=block,snapshot=op.snapshot}
++   local block=kind=='set'and G.normalize(op,checkpoint,memo)or nil
++   ops[#ops+1]={kind=kind,at=op.at,block=block,snapshot=op.snapshot,key=op.snapshot and G.stable(op.at,checkpoint,memo)or nil}
+   end
+  else
+-  local by={};for _,b in ipairs(row.geometry or{})do by[G.stable(b.at)]=b end
++  local by={};for _,b in ipairs(row.geometry or{})do by[G.stable(b.at,checkpoint)]=b;if checkpoint then checkpoint()end end
+   for _,kind in ipairs({'clear','set'})do local values=row[kind]or{};assert(#values%3==0,'Legacy coordinate triples')
+-   for i=1,#values,3 do local at={values[i],values[i+1],values[i+2]}
++   for i=1,#values,3 do if checkpoint then checkpoint()end;local at={values[i],values[i+1],values[i+2]}
+     for _,n in ipairs(at)do assert(math.tointeger(n),'Integral legacy at')end
+     -- A set without exact geometry is explicitly incomplete; never a free cube.
+-    local b=kind=='set'and G.normalize(by[G.stable(at)]or{at=at,id='palcraft:unknown',state='',incomplete=true})or nil
++    local b=kind=='set'and G.normalize(by[G.stable(at)]or{at=at,id='palcraft:unknown',state='',incomplete=true},checkpoint,memo)or nil
+     ops[#ops+1]={kind=kind,at=at,block=b}
+    end
+   end
+  end
++ return dim,ops
++end
++local function validate_operations(self,row,dim,ops,new_session,checkpoint)
+  -- Validate the complete incoming operation set before changing blocks or snapshots.
+- local virtual={};if not new_session then for id,s in pairs(self.snapshots)do if not s.ending then virtual[id]={dim=s.dim,bounds=s.bounds,blocks=s.blocks,count=s.count,changed={}}end end end
+- for _,life in ipairs(row.lifecycle or{})do if selected(self,life)then
++ local virtual={};if not new_session then for id,s in pairs(self.snapshots)do if checkpoint then checkpoint()end;if not s.ending then virtual[id]={dim=s.dim,bounds=s.bounds,blocks=s.blocks,count=s.count,changed={}}end end end
++ for _,life in ipairs(row.lifecycle or{})do if checkpoint then checkpoint()end;if selected(self,life)then
+   local kind=life.op or life.kind or life.t or life.event
+   if kind=='snapshot_begin'then
+    assert(life.snapshot and bounds_ok(life.bounds),'Snapshot id and exclusive bounds required')
+@@ -398,12 +400,22 @@
+    assert(type(life.at)=='table'and #life.at==2 and math.tointeger(life.at[1])and math.tointeger(life.at[2]),'Integral chunk unload coordinates required')
+   end
+  end end
+- for _,op in ipairs(ops)do if op.snapshot and virtual[op.snapshot]then
++ for _,op in ipairs(ops)do if checkpoint then checkpoint()end;if op.snapshot and virtual[op.snapshot]then
+   local s=virtual[op.snapshot];assert(s.dim==dim and inside(op.at,s.bounds),'Snapshot operation outside scope')
+-  local k=G.stable(op.at);local existed=s.changed[k];if existed==nil then existed=s.blocks[k]~=nil end
++  local k=op.key;local existed=s.changed[k];if existed==nil then existed=s.blocks[k]~=nil end
+   local exists=op.block~=nil;s.count=s.count+(exists and 1 or 0)-(existed and 1 or 0);s.changed[k]=exists
+   assert(s.count<=(self.options.max_snapshot_blocks or 262144),'Snapshot capacity exceeded; request resync')
+  end end
++end
++local function ingest_prepared(self,row,dim,ops)
++ assert(type(row)=='table','World row required')
++ local new_session=row.session and self.session and row.session~=self.session
++ if row.seq then
++  assert(math.tointeger(row.seq),'Integral event seq required')
++  if not new_session and row.seq<=self.last_seq then self.stats.stale_rows=self.stats.stale_rows+1;return false,'stale' end
++ end
++ if not ops then dim,ops=prepare_operations(row)end
++ validate_operations(self,row,dim,ops,new_session)
+  if new_session then self:reset(row.session,false,self.options.context_alive and self.options.context_alive()or false)
+  elseif row.session and not self.session then self.session=row.session end
+  for _,life in ipairs(row.lifecycle or{})do if selected(self,life)then
+@@ -430,7 +442,7 @@
+    local s=self.snapshots[op.snapshot]
+    if s and not s.ending then
+     assert(s.dim==dim and inside(op.at,s.bounds),'Snapshot operation outside scope')
+-    local k=G.stable(op.at)
++    local k=op.key
+     if not s.block_seen[k]then s.block_seen[k]=true;s.block_keys[#s.block_keys+1]=k end
+     s.count=s.count+(op.block and 1 or 0)-(s.blocks[k]and 1 or 0)
+     s.blocks[k]=op.block;s.clears[k]=not op.block and op.at or nil
+@@ -457,6 +469,28 @@
+  end end
+  if row.seq then self.last_seq=row.seq end;return true
+ end
++-- The closure owns values normalized in this module, never a producer's
++-- signature or a row field. Preparation may yield; applying a whole validated row
++-- uses the original mutation/END path. No native work occurs during preparation.
++function Scheduler:prepare_ingest(row,checkpoint)
++ assert(type(row)=='table','World row required')
++ local generation,session,seq=self.generation,self.session,self.last_seq
++ local dim,ops
++ if row.seq then assert(math.tointeger(row.seq),'Integral event seq required')end
++ local new_session=row.session and session and row.session~=session
++ local stale=row.seq and not new_session and row.seq<=seq
++ if not stale then
++  dim,ops=prepare_operations(row,checkpoint);validate_operations(self,row,dim,ops,new_session,checkpoint)
++ end
++ local used=false
++ return function(check_only)
++  assert(not used,'Prepared row already consumed')
++  assert(self.generation==generation and self.session==session and self.last_seq==seq,'Prepared row scheduler fence changed')
++  if check_only then if not stale then validate_operations(self,row,dim,ops,new_session)end;return true end
++  used=true;return ingest_prepared(self,row,dim,ops)
++ end
++end
++function Scheduler:ingest(row)return ingest_prepared(self,row)end
+ function Scheduler:_new_job(ch)
+  local previous=ch.tiles;local tiles={};for k,v in pairs(previous)do tiles[k]=v end
+  local revision=ch.revision;local dirty=G.sorted_keys(ch.dirty);local opts={}
+--- a/client/chunk_views.lua
++++ b/client/chunk_views.lua
+@@ -40,7 +40,7 @@
+ function M.new(options)
+  assert(options and options.adapter and options.geometry,'Native adapter and geometry required')
+  return setmetatable({options=options,adapter=options.adapter,regions={},retirements={},tickets={},generation=1,session=options.session,
+-  cursor=1,clock=options.clock or os.clock,next_view=0,stats={rows=0,ticks=0,max_tick_ms=0,budget_overruns=0}},Views)
++  cursor=1,clock=options.clock or os.clock,next_view=0,binding_version=0,stats={rows=0,ticks=0,max_tick_ms=0,budget_overruns=0}},Views)
+ end
+ function Views:prepare_view(request)
+  assert(request.world_session and request.dim and request.view,'World/view/dimension required')
+@@ -82,7 +82,7 @@
+  local ticket={id=tostring(request.view)..':'..self.generation..':'..self.next_view,world_session=request.world_session,
+   generation=self.generation,session_generation=request.session_generation,dim=request.dim,view=request.view,
+   player=request.player,region_id=region.id,region=region,child=child_ticket,mapping=G.clone(mapping),required_bounds=G.clone(request.required_bounds)}
+- region.refs=region.refs+1;self.tickets[ticket.id]=ticket;self.retirements[region.id]=nil;return ticket
++ region.refs=region.refs+1;self.tickets[ticket.id]=ticket;self.retirements[region.id]=nil;self.binding_version=self.binding_version+1;return ticket
+ end
+ function Views:readiness(ticket)
+  if self.tickets[ticket.id]~=ticket or ticket.released or ticket.generation~=self.generation or ticket.world_session~=self.session then
+@@ -90,7 +90,9 @@
+    renderer_generation=self.generation,session_generation=ticket.session_generation,coverage_complete=false,
+    snapshots_pending=0,collision_pending=0,visual_pending=0,collision_committed=false,visual_committed=false,errors={'stale_view'},revision=0}
+  end
+- return ticket.region.scheduler:readiness(ticket.child)
++ local proof=ticket.region.scheduler:readiness(ticket.child)
++ if self.preparing_row or(self.options.reader_row_pending and self.options.reader_row_pending())then proof.ready=false;proof.errors[#proof.errors+1]='region_reader_row_pending'end
++ return proof
+ end
+ function Views:activate(ticket)
+  assert(self:readiness(ticket).ready,'Region view not ready')
+@@ -99,6 +101,7 @@
+ function Views:release(ticket)
+  assert(self.tickets[ticket.id]==ticket and not ticket.released and ticket.generation==self.generation and ticket.world_session==self.session,'Stale region view release')
+  ticket.region.scheduler:release(ticket.child);ticket.released=true;ticket.region.refs=ticket.region.refs-1
++ self.binding_version=self.binding_version+1
+  if self.active_view==ticket then self.active_view=nil end
+  -- The last ticket retires ALL instances in that arena, including halo data beyond
+  -- the ticket's immediate ring. Other arenas and players remain active.
+@@ -134,11 +137,11 @@
+  local r=assert(self.regions[region_id],'Unknown retiring region');assert(r.retiring and r.refs==0,'Region still referenced')
+  r.scheduler:retry();return true
+ end
+-function Views:_filtered(row,region)
++function Views:_filtered(row,region,checkpoint)
+  local dim=row.dim or row.dimension or'minecraft:overworld';if dim~=region.dim then return nil end
+  local result={t=row.t,v=row.v,session=row.session,seq=row.seq,dim=dim,tick=row.tick,ops={},lifecycle={}}
+  for _,life in ipairs(row.lifecycle or{})do
+-  local kind=life.op or life.kind or life.t or life.event;local include=true;local value=G.clone(life)
++  local kind=life.op or life.kind or life.t or life.event;local include=true;local value=G.clone(life,nil,checkpoint)
+   if kind=='snapshot_begin'or kind=='snapshot_end'or kind=='snapshot_cancel'then
+    value.source_bounds=life.source_bounds or G.clone(life.bounds)
+    value.bounds=life.bounds and clip(life.bounds,region.window);include=value.bounds~=nil
+@@ -148,24 +151,67 @@
+   end
+   if include then result.lifecycle[#result.lifecycle+1]=value end
+  end
+- if row.ops then for _,op in ipairs(row.ops)do if op.at and inside(op.at,region.window)then result.ops[#result.ops+1]=op end end
++ if row.ops then for _,op in ipairs(row.ops)do if op.at and inside(op.at,region.window)then result.ops[#result.ops+1]=op end;if checkpoint then checkpoint()end end
+  else
+-  local by={};for _,b in ipairs(row.geometry or{})do by[G.stable(b.at)]=b end
++  local by={};for _,b in ipairs(row.geometry or{})do by[G.stable(b.at,checkpoint)]=b;if checkpoint then checkpoint()end end
+   for _,kind in ipairs({'clear','set'})do local values=row[kind]or{}
+    for i=1,#values,3 do local at={values[i],values[i+1],values[i+2]}
+     if inside(at,region.window)then
+-     local op=kind=='set'and G.clone(by[G.stable(at)]or{at=at,id='palcraft:unknown'})or{at=at};op.op=kind=='set'and'upsert'or'remove';result.ops[#result.ops+1]=op
++     local op=kind=='set'and G.clone(by[G.stable(at)]or{at=at,id='palcraft:unknown'},nil,checkpoint)or{at=at};op.op=kind=='set'and'upsert'or'remove';result.ops[#result.ops+1]=op
+     end
++    if checkpoint then checkpoint()end
+    end
+   end
+  end
+  return result
+ end
+-function Views:ingest(row)
++function Views:ingest(row,checkpoint)
+  assert(type(row)=='table','World event required')
+  if row.session and self.session and row.session~=self.session then
+   self:reset(row.session,false,self.options.context_alive and self.options.context_alive()or false)
+   return false,'world_session_changed_prepare_views_and_request_snapshots'
++ end
++ if checkpoint then
++  -- Private plans contain closures created by the actual child schedulers. All
++  -- regions finish metadata validation before any region applies the row. The
++  -- sole reader holds scheduler ticks while this preparation is suspended.
++  assert(not self.preparing_row,'Another row owns region preparation');self.preparing_row=true
++  local ok,n=pcall(function()
++   local generation,session=self.generation,self.session
++   while true do
++    local version=self.binding_version;local regions,plans={},{}
++    for _,region in pairs(self.regions)do if not region.retiring then regions[#regions+1]=region end end
++    for _,region in ipairs(regions)do
++     local filtered=self:_filtered(row,region,checkpoint)
++     if filtered then plans[#plans+1]={region=region,apply=region.scheduler:prepare_ingest(filtered,checkpoint)}end
++    end
++    checkpoint(true)
++    assert(self.generation==generation and self.session==session,'Prepared row view fence changed')
++    -- A normal ticket prepare/release can occur between timer callbacks. Rebuild
++    -- only these private plans against the current bindings, without re-ingesting
++    -- World or applying anything to a retired child.
++    if version==self.binding_version then
++     local function publish()
++      -- The reader dispatches this whole publication on its original main Lua
++      -- stack. No callback/Unreal/native call runs on the preparation coroutine.
++      assert(self.generation==generation and self.session==session,'Prepared row view fence changed')
++      if version~=self.binding_version then return false end
++      for _,p in ipairs(plans)do
++       assert(self.regions[p.region.id]==p.region and not p.region.retiring,'Prepared row region retired')
++       p.apply(true)
++      end
++      for _,p in ipairs(plans)do p.apply()end
++      return #plans
++     end
++     local count=checkpoint(publish)
++     assert(count==false or type(count)=='number','Reader checkpoint must dispatch whole-row publication on its main stack')
++     if count~=false then return count end
++    end
++   end
++  end)
++  self.preparing_row=nil
++  if not ok then error(n,0)end
++  self.stats.rows=self.stats.rows+1;return true,n
+  end
+  local n=0
+  for _,region in pairs(self.regions)do if not region.retiring then
+@@ -174,6 +220,7 @@
+  self.stats.rows=self.stats.rows+1;return true,n
+ end
+ function Views:tick(budget_ms,max_steps)
++ if self.preparing_row then return{steps=0,elapsed_ms=0,pending=self:status().pending}end
+  budget_ms=budget_ms or self.options.frame_budget_ms or 2;max_steps=max_steps or self.options.frame_steps or 128
+  local start=self.clock();local list=G.sorted_keys(self.regions);local steps=0
+  local idle=0
+@@ -198,6 +245,7 @@
+  self.generation=self.generation+1
+  if self.adapter.reset then self.adapter.reset(self.generation,context_alive==true)end
+  self.regions={};self.retirements={};self.tickets={};self.active_view=nil;self.session=session;self.cursor=1
++ self.preparing_row=nil;self.binding_version=self.binding_version+1
+ end
+ function Views:status()
+  local result={version=M.version,session=self.session,generation=self.generation,regions=0,blocks=0,sections=0,pending=0,errors={},stats=G.clone(self.stats)}
+--- a/client/companion_chunk_bridge.lua
++++ b/client/companion_chunk_bridge.lua
+@@ -45,6 +45,7 @@
+   stats={rows=0,legacy_suppressed=0,commits=0,retired_sections=0,retirement_retries=0,seeded_blocks=0}},Bridge)
+  self.render_signature=assert(o.render_signature or c.render_signature,'Companion-owned render signature encoder required')
+  self:_attach_adapter();self.world.clock=self.views.clock
++ self.views.options.reader_row_pending=function()return self.companion.reader_row_pending or self.reader_row or self.companion.running==false or self.companion.error end
+  -- Installed before any child is created; both normal END and late bootstrap
+  -- consult the reducer's actual completed receipt with the original source seq.
+  self.views.options.snapshot_world_generation=function()return self.world.generation end
+@@ -90,11 +91,12 @@
+  end
+  local binding={version=2,bridge=self}
+  binding.filter_legacy=function(kind,x,y,z,g)return self:filter_legacy(kind,{x,y,z},g)end
+- binding.on_row=function(row,accepted,reason)return self:on_row(row,accepted,reason)end
++ binding.on_row=function(row,accepted,reason,checkpoint)return self:on_row(row,accepted,reason,checkpoint)end
+  binding.on_lifecycle=function(event,row)
+   if event.op=='snapshot_end'and event.committed==true and row then self:_late_snapshot_end(row,event)end
+  end
+- binding.tick=function()return self:tick()end
++ binding.frame_budget_ms=o.frame_budget_ms or 2;binding.clock=self.views.clock;binding.cooperative_rows=true
++ binding.tick=function(budget_ms)return self:tick(budget_ms)end
+  binding.stop=function(alive)return self:stop(alive)end
+  binding.block_render_entry=function(dim,at)return self:block_render_entry(dim,at)end
+  binding.status=function()return self:status()end
+@@ -238,11 +240,12 @@
+  else for _,group in ipairs(groups)do if(group.fluid_visual~=true and present(group.part))or present(group.block_entity)or present(group.animation_clip)then kind='dynamic';break end end end
+  self.class_cache[signature]=kind;return kind
+ end
+-function Bridge:_transform(row)
++function Bridge:_transform(row,checkpoint)
+  if self.options.visuals==false then return row end -- Collision-only server never queries visual model assets.
+  local out={};for k,v in pairs(row)do out[k]=v end
+  if row.ops then
+   out.ops={};for _,op in ipairs(row.ops)do
++   if checkpoint then checkpoint()end
+    local g={};for k,v in pairs(op)do g[k]=v end
+    if op.op=='upsert'or op.op=='set'then
+     local kind=self:_classify(op);if kind=='static'then
+@@ -298,7 +301,7 @@
+   end
+  end
+ end
+-function Bridge:on_row(row,accepted,reason)
++local function route_row(self,row,accepted,reason,checkpoint)
+  if not self.installed or row.t~='blocks'then return true end
+  if accepted~=true then self.error='World reducer rejected row: '..tostring(reason);return false,self.error end
+  if reason=='duplicate'or reason=='retired_session'or reason=='legacy_after_v2' then return true end
+@@ -308,13 +311,24 @@
+   self.error='world_session_changed_requires_staged_rebind';return false,self.error
+  end
+  local dimension=row.dim or'minecraft:overworld'
+- for _,op in ipairs(row.ops or{})do if not op.snapshot then self.latest[block_key(dimension,op.at)]=row.seq or self.world.seq end end
++ for _,op in ipairs(row.ops or{})do if not op.snapshot then self.latest[block_key(dimension,op.at)]=row.seq or self.world.seq end;if checkpoint then checkpoint()end end
+  for _,e in ipairs(row.lifecycle or{})do if e.op=='block_event'then
+   local event={};for k,v in pairs(e)do event[k]=v end;event.dim=row.dim;event.session=row.session
+   self.block_events[block_key(dimension,event.at)]=event
+  end end
+- local ok,why=self.views:ingest(self:_transform(row));if ok==false and why~='stale'then self.error=why;return false,why end
++ local ok,why=self.views:ingest(self:_transform(row,checkpoint),checkpoint);if ok==false and why~='stale'then self.error=why;return false,why end
+  self.stats.rows=self.stats.rows+1;return true
++end
++function Bridge:on_row(row,accepted,reason,checkpoint)
++ if not checkpoint then return route_row(self,row,accepted,reason)end
++ assert(not self.reader_row,'Another row owns companion preparation')
++ self.reader_row={session=row.session,dim=row.dim or'minecraft:overworld',seq=row.seq}
++ -- Lua 5.4 pcall is yieldable. Readiness is fenced until the whole route returns;
++ -- the coroutine is only resumed by the real journal owner's game-thread timer.
++ local ok,r,why=pcall(route_row,self,row,accepted,reason,checkpoint)
++ self.reader_row=nil
++ if not ok then error(r,0)end
++ return r,why
+ end
+ function Bridge:prepare_view(req)
+  local ticket=self.views:prepare_view(req)
+@@ -464,9 +478,10 @@
+  end
+  self.stats.commits=self.stats.commits+1
+ end
+-function Bridge:tick()
++function Bridge:tick(budget_ms)
+  if not self.installed then return end
+- local clock=self.views.clock;local start=clock();local budget=self.options.frame_budget_ms or 2
++ if self.reader_row then return{steps=0,elapsed_ms=0,pending=self.views:status().pending}end
++ local clock=self.views.clock;local start=clock();local budget=math.max(0,math.min(self.options.frame_budget_ms or 2,budget_ms or(self.options.frame_budget_ms or 2)))
+  local deadline=start+budget/1000;local max_steps=self.options.frame_steps or 128
+  if self.error then
+   -- Rebind errors fence native work, while the same journal owner still finishes
+@@ -495,6 +510,7 @@
+ end
+ function Bridge:readiness(ticket)
+  local proof=self.views:readiness(ticket)
++ if self.views.options.reader_row_pending()then proof.ready=false;proof.errors[#proof.errors+1]='companion_reader_row_pending'end
+  if ticket._companion_bootstrap then
+   local progress=G.clone(ticket._companion_bootstrap)
+   progress.ticket_id=ticket.id;progress.world_session=ticket.world_session;progress.dim=ticket.dim;progress.view=ticket.view
+@@ -540,6 +556,7 @@
+ function Bridge:can_recycle(region_id,expected)return self:retirement_status(region_id,expected).can_recycle end
+ function Bridge:stop(context_alive)
+  -- Explicit companion stop, never the install/release path.
++ self.reader_row=nil;self.views.preparing_row=nil
+  if context_alive then
+   -- The shared Models provider also owns entities/signs and surviving legacy
+   -- actors. Unload only this bridge's resources, without resetting that provider.
+--- a/client/json.lua
++++ b/client/json.lua
+@@ -111,7 +111,7 @@
+                        0x80 + math.floor(n / 64) % 64, 0x80 + n % 64)
+ end
+ 
+-function json.decode(text, options)
++local function decode(text, options, checkpoint)
+     assert(type(text) == "string", "JSON: decode expects a string")
+     local max_bytes, max_depth = limits(options)
+     if #text > max_bytes then error("JSON: input exceeds max_bytes", 0) end
+@@ -122,6 +122,7 @@
+         while pos <= length do
+             local c = text:byte(pos)
+             if c == 32 or c == 9 or c == 10 or c == 13 then pos = pos + 1 else break end
++            if checkpoint and pos % 256 == 0 then checkpoint() end
+         end
+     end
+     local function hex4()
+@@ -134,6 +135,19 @@
+         pos = pos + 1
+         local parts, start = {}, pos
+         while pos <= length do
++            -- The C pattern scanner handles ordinary spans in one pass. A
++            -- cooperative caller limits each scan/copy to 4 KiB, including a
++            -- single very long JSON string; no partial string escapes this parser.
++            local last = checkpoint and math.min(pos + 4095, length) or length
++            local span = checkpoint and text:sub(pos, last) or text
++            local found = span:find('[%z\1-\31\\"]', checkpoint and 1 or pos)
++            if not found then
++                if checkpoint then
++                    parts[#parts + 1] = span
++                    pos = last + 1; start = pos; checkpoint()
++                else pos = length + 1; break end
++            else
++            pos = checkpoint and pos + found - 1 or found
+             local c = text:byte(pos)
+             if c == 34 then
+                 parts[#parts + 1] = text:sub(start, pos - 1)
+@@ -158,7 +172,9 @@
+                 else fail("invalid escape") end
+                 start = pos
+             elseif c < 32 then fail("unescaped control character")
+-            else pos = pos + 1 end
++            end
++            if checkpoint then checkpoint() end
++            end
+         end
+         fail("unterminated string")
+     end
+@@ -167,12 +183,12 @@
+         local start = pos
+         if text:sub(pos, pos) == "-" then pos = pos + 1 end
+         if text:sub(pos, pos) == "0" then pos = pos + 1
+-        elseif digit() then repeat pos = pos + 1 until not digit()
++        elseif digit() then repeat pos = pos + 1; if checkpoint and pos % 256 == 0 then checkpoint() end until not digit()
+         else fail("invalid number") end
+         if text:sub(pos, pos) == "." then
+             pos = pos + 1
+             if not digit() then fail("missing fractional digits") end
+-            repeat pos = pos + 1 until not digit()
++            repeat pos = pos + 1; if checkpoint and pos % 256 == 0 then checkpoint() end until not digit()
+         end
+         local c = text:sub(pos, pos)
+         if c == "e" or c == "E" then
+@@ -180,7 +196,7 @@
+             c = text:sub(pos, pos)
+             if c == "+" or c == "-" then pos = pos + 1 end
+             if not digit() then fail("missing exponent digits") end
+-            repeat pos = pos + 1 until not digit()
++            repeat pos = pos + 1; if checkpoint and pos % 256 == 0 then checkpoint() end until not digit()
+         end
+         local n = tonumber(text:sub(start, pos - 1))
+         if not n or n ~= n or n == math.huge or n == -math.huge then fail("number out of range") end
+@@ -189,6 +205,7 @@
+     local value
+     value = function(depth)
+         if depth > max_depth then fail("nesting exceeds max_depth") end
++        if checkpoint then checkpoint() end
+         ws()
+         local c = text:sub(pos, pos)
+         if c == '"' then return string_value()
+@@ -228,4 +245,13 @@
+     return result
+ end
+ 
++function json.decode(text, options) return decode(text, options) end
++-- Pure data work only. The journal owner supplies a checkpoint inside its own
++-- coroutine, resumes it on the same timer and publishes only the final result.
++-- Default decode's validation, errors, types, null and array identity are shared.
++function json.decode_cooperative(text, options, checkpoint)
++    assert(type(checkpoint) == 'function', 'JSON: checkpoint function required')
++    return decode(text, options, checkpoint)
++end
++
+ return json
+--- a/client/palcraft-collisions.lua
++++ b/client/palcraft-collisions.lua
+@@ -368,17 +368,115 @@
+  end
+  for k,v in pairs(M.items)do if not wanted[k]then if live(v.actor)then v.actor:K2_DestroyActor()end;M.items[k]=nil end end
+ end
++-- One private row at a time. Checkpoints are reached only in Lua data
++-- preparation; reducer callbacks, row publication, assets and native ABI calls
++-- remain indivisible on the same game thread. No second reader or timer exists.
++local reader_work
++local function clear_reader_work()
++ reader_work=nil;M.ingesting_row=nil;M.reader_row_pending=nil
++end
++local function consume_line(job,checkpoint)
++ local decode_started=timing_start();local row=J.decode_cooperative(job.line,nil,checkpoint)
++ local transport_decoded=false
++ if row.t=='blocks'and row.v~=nil and row.v~=2 then
++  local decoded,expanded=pcall(function()
++   snapshot_decoder=snapshot_decoder or dofile(dir..'snapshot_transport.lua').new({json=J,world=M.world})
++   return snapshot_decoder:expand(row,checkpoint)
++  end)
++  if not decoded then
++   job.phase='row_ingest'
++   M.world.needs_resync=true;M.world_error={reason='snapshot_transport'};M.chunk_consumer_error='snapshot_transport'
++   if M.chunk_consumer then checkpoint(function()M.chunk_consumer.on_row(row,false,'snapshot_transport')end)end
++   error(expanded,0) -- Original outer pcall stops M.running before any END.
++  end
++  row=expanded;transport_decoded=true
++ end
++ timing_finish('row_decode',decode_started and decode_started+job.suspended)
++ job.phase='row_ingest';checkpoint(true)
++ if row.t=='blocks'then
++  local accepted,reason=checkpoint(function()
++   M.reader_row_pending=true
++   M.ingesting_row=row;local world_started=timing_start()
++   local accepted,reason=M.world:ingest(row)
++   timing_finish('world_ingest',world_started);M.ingesting_row=nil
++   return accepted,reason
++  end)
++  if accepted==true and reason=='applied'and row.v==2 and row.session==M.world.session then
++   if accepted_view_session~=row.session then clear_accepted_views();accepted_view_session=row.session end
++   local original
++   for _,event in ipairs(row.lifecycle or{})do if event.op=='player_view'then
++    if not accepted_view_rows[event.player]then
++     assert(accepted_view_count<64,'Accepted player-view cache capacity reached');accepted_view_count=accepted_view_count+1
++    end
++    original=original or J.decode(J.encode(row))
++    accepted_view_rows[event.player]=original
++   end end
++  end
++  if not accepted then M.world_error={reason=reason}end
++  if M.chunk_consumer then
++   local companion_started=timing_start();local suspended=job.suspended
++   job.phase='companion_views_ingest'
++   local routed,why
++   if M.chunk_consumer.cooperative_rows then routed,why=M.chunk_consumer.on_row(row,accepted,reason,checkpoint)
++   else routed,why=checkpoint(function()return M.chunk_consumer.on_row(row,accepted,reason)end)end
++   timing_finish('companion_views_ingest',companion_started and companion_started+job.suspended-suspended)
++   if routed==false then M.chunk_consumer_error=why end
++  end
++  if transport_decoded and accepted~=true then
++   M.world.needs_resync=true;M.chunk_consumer_error='snapshot_transport:world_rejected'
++   error('snapshot_transport:world_rejected',0)
++  end
++  checkpoint(function()observe('on_row',row,accepted,reason,M)end)
++ elseif client and row.t=='material_tint'and visual_pipeline and visual_pipeline.material_runtime then
++  -- This is the SAME authenticated native event journal and reader.
++  local accepted,reason=checkpoint(function()return visual_pipeline.accept_material_tint(row)end)
++  M.material_reply_status={request_id=row.request_id,accepted=accepted,reason=reason}
++ elseif client and(row.t=='entity_visual_asset'or row.t=='entity_visual_cache'or row.t=='entity_visual_cache_chunk')then
++  -- Reuse the sole authenticated journal; capture rows never enter the world reducer.
++  if visual_pipeline then
++   local accepted,reason=checkpoint(function()return visual_pipeline.receive_capture(row)end)
++   M.capture_reply_status={t=row.t,accepted=accepted,reason=reason}
++  end
++ end
++
++end
++local function begin_reader_work(line,clock)
++ local job={line=line,phase='row_decode',suspended=0,checkpoints=0}
++ local function checkpoint(force)
++  if type(force)=='function'then
++   -- Invoke callbacks/row publication on the original Lua/game-thread stack.
++   -- A coroutine only requests the call; it never runs an Unreal/native callback.
++   job.main_call=force;job.main_duration=0
++   local suspended=timing_start();coroutine.yield('reader_main_call')
++   if suspended then job.suspended=job.suspended+os.clock()-suspended-job.main_duration end
++   local result=job.main_result;job.main_result=nil
++   assert(result,'Missing reader main-stack result')
++   if not result[1]then error(result[2],0)end
++   return table.unpack(result,2,result.n)
++  end
++  job.checkpoints=job.checkpoints+1
++  if force or job.checkpoints%32==0 then
++   if job.checkpoints>=4096 or clock()>=job.deadline then
++    local suspended=timing_start();coroutine.yield('reader_prepare')
++    if suspended then job.suspended=job.suspended+os.clock()-suspended end
++   end
++  end
++ end
++ job.co=coroutine.create(function()consume_line(job,checkpoint)end)
++ return job
++end
+ function M.status()
+  local started=timing_start()
+  local n,shapes,drops,model_count=0,0,0,0;local types,unconverted={},{};for _ in pairs(M.items)do drops=drops+1 end
+  for _,a in pairs(M.actors)do n=n+1;shapes=shapes+#a.handles;types[a.id]=(types[a.id]or 0)+1;if a.model then model_count=model_count+1 elseif client and a.visible~=false then unconverted[a.id]=a.model_status or'basic_mesh'end end
+- local result={running=M.running,error=M.error,blocks=n,shapes=shapes,models=model_count,unconverted=unconverted,drops=drops,types=types,pending=queued_count(),changes=M.changes,offset=M.offset,side=client and'client'or'server',render=client and'native_unreal_mesh'or'collision',version=9,model_renderer=models and models.status(),world_state=M.world:status(),world_error=M.world_error,pending_view=M.pending_view,observer_error=M.observer_error,chunk_consumer_error=M.chunk_consumer_error,chunk_consumer=M.chunk_consumer and M.chunk_consumer.status and M.chunk_consumer.status(),visual_pipeline=visual_pipeline and visual_pipeline.status(),context_unavailable=M.context_unavailable,origin=O}
++ local result={running=M.running,error=M.error,blocks=n,shapes=shapes,models=model_count,unconverted=unconverted,drops=drops,types=types,pending=queued_count(),changes=M.changes,offset=M.offset,reader_work={phase=reader_work and reader_work.phase or'idle',pending_row=reader_work~=nil,buffered_bytes=#M.pending},side=client and'client'or'server',render=client and'native_unreal_mesh'or'collision',version=9,model_renderer=models and models.status(),world_state=M.world:status(),world_error=M.world_error,pending_view=M.pending_view,observer_error=M.observer_error,chunk_consumer_error=M.chunk_consumer_error,chunk_consumer=M.chunk_consumer and M.chunk_consumer.status and M.chunk_consumer.status(),visual_pipeline=visual_pipeline and visual_pipeline.status(),context_unavailable=M.context_unavailable,origin=O}
+  timing_finish('status',started)
+  if aggregate_timing then result.resource_timing=timing_snapshot()end
+  return result
+ end
+ M.status_json=function()return J.encode(M.status())end
+ function M.stop(context_alive)
++ clear_reader_work()
+  if context_alive==false or(client and not M.context_alive())then M.abandon();return M.status()end
+  M.running=false
+  -- Shared Models.reset must run last: text/entities and legacy block models
+@@ -395,6 +493,7 @@
+  return M.status()
+ end
+ function M.abandon()
++ clear_reader_work()
+  if visual_pipeline then visual_pipeline.stop(false)end
+  if M.chunk_consumer then M.chunk_consumer.stop(false);M.chunk_consumer=nil end
+  if models and models.abandon_models then models.abandon_models()end
+@@ -447,67 +546,43 @@
+     end
+    end
+   end
+-  local batch_started=timing_start();local read_started=timing_start()
+-  local f=io.open(EVENT_PATH,'rb')
+-  if f then f:seek('set',M.offset);M.pending=M.pending..(f:read(262144)or'');M.offset=f:seek();f:close()end
+-  timing_finish('reader_io',read_started)
+-  while true do
+-   local last=M.pending:find('\n',1,true);if not last then break end
+-   local line=M.pending:sub(1,last-1);M.pending=M.pending:sub(last+1)
+-   if #line>0 then local decode_started=timing_start();local row=J.decode(line)
+-    local transport_decoded=false
+-    if row.t=='blocks'and row.v~=nil and row.v~=2 then
+-     local decoded,expanded=pcall(function()
+-      snapshot_decoder=snapshot_decoder or dofile(dir..'snapshot_transport.lua').new({json=J,world=M.world})
+-      return snapshot_decoder:expand(row)
+-     end)
+-     if not decoded then
+-      M.world.needs_resync=true;M.world_error={reason='snapshot_transport'};M.chunk_consumer_error='snapshot_transport'
+-      if M.chunk_consumer then M.chunk_consumer.on_row(row,false,'snapshot_transport')end
+-      error(expanded,0) -- Original outer pcall stops M.running before any END.
++  local batch_started=timing_start()
++  local clock=M.chunk_consumer and M.chunk_consumer.clock or os.clock
++  local frame_budget=M.chunk_consumer and M.chunk_consumer.frame_budget_ms or 2
++  local pipeline_started=clock()
++  local pipeline_deadline=pipeline_started+frame_budget/1000
++  local reader_deadline=pipeline_started+frame_budget/2000
++  local rows,read_once=0,false
++  while clock()<reader_deadline and rows<128 do
++   if not reader_work then
++    local last=M.pending:find('\n',1,true)
++    if not last then
++     if read_once then break end;read_once=true
++     local read_started=timing_start();local f=io.open(EVENT_PATH,'rb')
++     if f then f:seek('set',M.offset);M.pending=M.pending..(f:read(262144)or'');M.offset=f:seek();f:close()end
++     timing_finish('reader_io',read_started)
++     last=M.pending:find('\n',1,true)
++     if not last then
++      assert(#M.pending<=1048576,'JSON: input exceeds max_bytes');break
+      end
+-     row=expanded;transport_decoded=true
+     end
+-    timing_finish('row_decode',decode_started)
+-    if row.t=='blocks'then
+-     M.ingesting_row=row
+-     local world_started=timing_start()
+-     local accepted,reason=M.world:ingest(row)
+-     timing_finish('world_ingest',world_started)
+-     M.ingesting_row=nil
+-     if accepted==true and reason=='applied'and row.v==2 and row.session==M.world.session then
+-      if accepted_view_session~=row.session then clear_accepted_views();accepted_view_session=row.session end
+-      local original
+-      for _,event in ipairs(row.lifecycle or{})do if event.op=='player_view'then
+-       if not accepted_view_rows[event.player]then
+-        assert(accepted_view_count<64,'Accepted player-view cache capacity reached');accepted_view_count=accepted_view_count+1
+-       end
+-       original=original or J.decode(J.encode(row))
+-       accepted_view_rows[event.player]=original
+-      end end
+-     end
+-     if not accepted then M.world_error={reason=reason}end
+-     if M.chunk_consumer then
+-      local companion_started=timing_start()
+-      local routed,why=M.chunk_consumer.on_row(row,accepted,reason)
+-      timing_finish('companion_views_ingest',companion_started)
+-      if routed==false then M.chunk_consumer_error=why end
+-     end
+-     if transport_decoded and accepted~=true then
+-      M.world.needs_resync=true;M.chunk_consumer_error='snapshot_transport:world_rejected'
+-      error('snapshot_transport:world_rejected',0)
+-     end
+-     observe('on_row',row,accepted,reason,M)
+-    elseif client and row.t=='material_tint'and visual_pipeline and visual_pipeline.material_runtime then
+-     -- This is the SAME authenticated native event journal and reader.
+-     local accepted,reason=visual_pipeline.accept_material_tint(row)
+-     M.material_reply_status={request_id=row.request_id,accepted=accepted,reason=reason}
+-    elseif client and(row.t=='entity_visual_asset'or row.t=='entity_visual_cache'or row.t=='entity_visual_cache_chunk')then
+-     -- Reuse the sole authenticated journal; capture rows never enter the world reducer.
+-     if visual_pipeline then
+-      local accepted,reason=visual_pipeline.receive_capture(row)
+-      M.capture_reply_status={t=row.t,accepted=accepted,reason=reason}
+-     end
++    local line=M.pending:sub(1,last-1);M.pending=M.pending:sub(last+1)
++    rows=rows+1
++    if #line>0 then reader_work=begin_reader_work(line,clock)end
++   end
++   if reader_work then
++    reader_work.deadline=reader_deadline;reader_work.checkpoints=0
++    if reader_work.main_call then
++     local job=reader_work;local callback=job.main_call;job.main_call=nil
++     local started=timing_start();job.main_result=table.pack(pcall(callback))
++     if started then job.main_duration=os.clock()-started end
++     if reader_work~=job then break end -- A lifecycle callback may stop/abandon.
++     if not job.main_result[1]then local why=job.main_result[2];clear_reader_work();error(why,0)end
++    else
++     local resumed,why=coroutine.resume(reader_work.co)
++     if not resumed then clear_reader_work();error(why,0)end
++     if coroutine.status(reader_work.co)=='dead'then clear_reader_work()
++     elseif not reader_work.main_call then break end
+     end
+    end
+   end
+@@ -519,9 +594,15 @@
+    if not M.chunk_consumer or M.chunk_consumer.filter_legacy(q[1],q[2],q[3],q[4],q[5])~=false then apply(table.unpack(q))end
+   end
+   if M.queue_head>#M.queue then M.queue={};M.queue_head=1 end
+-  if M.chunk_consumer then
+-   local chunk_started=timing_start();M.chunk_consumer.tick();timing_finish('chunk_tick',chunk_started)
+-  else M.world:tick(2,128)end
++  -- After World accepts a row, its END callbacks and native schedulers wait
++  -- until ALL child preparations and the original row publication have finished.
++  -- Pure JSON preparation may overlap work already accepted on earlier rows.
++  if not reader_work or reader_work.phase=='row_decode'then
++   local remaining=math.max(0,(pipeline_deadline-clock())*1000)
++   if M.chunk_consumer then
++    local chunk_started=timing_start();M.chunk_consumer.tick(remaining);timing_finish('chunk_tick',chunk_started)
++   else M.world:tick(remaining,128)end
++  end
+   if visual_pipeline then
+    local visual_started=timing_start()
+    local time=StaticFindObject('/Script/Engine.Default__GameplayStatics')
+--- a/client/snapshot_transport.lua
++++ b/client/snapshot_transport.lua
+@@ -23,11 +23,12 @@
+  return setmetatable({json=J,array_mt=getmetatable(J.array()),world=assert(options.world,'Existing World reducer required')},Decoder)
+ end
+ function Decoder:_array(value)return type(value)=='table'and getmetatable(value)==self.array_mt end
+-function Decoder:_clone(value,seen)
++function Decoder:_clone(value,seen,checkpoint)
++ if checkpoint then checkpoint()end
+  if type(value)~='table'or value==self.json.null then return value end
+  seen=seen or{};if seen[value]then reject('cycle')end;seen[value]=true
+  local result={}
+- for k,v in pairs(value)do result[k]=self:_clone(v,seen)end
++ for k,v in pairs(value)do result[k]=self:_clone(v,seen,checkpoint)end
+  seen[value]=nil
+  -- Preserve the SAME decoder's empty-array/object distinction and null identity.
+  return setmetatable(result,getmetatable(value))
+@@ -43,10 +44,11 @@
+  if (w.last_gap_seq or 0)>=(stage.begin_seq or row.seq)then reject('snapshot_sequence_gap')end
+  return stage
+ end
+-function Decoder:_body_scope(row,ops)
++function Decoder:_body_scope(row,ops,checkpoint)
+  if not self:_fresh(row)then return end -- Original duplicate/retired-row rules still decide.
+  local id
+  for _,op in ipairs(ops)do
++  if checkpoint then checkpoint()end
+   if type(op)~='table'or not text(op.snapshot)or not coordinate(op.at,3)then reject('snapshot_operation')end
+   id=id or op.snapshot;if op.snapshot~=id then reject('mixed_snapshots')end
+   self:_stage(row,id,op.at)
+@@ -65,19 +67,19 @@
+   or not same(stage.at,event.at,2)or not same(stage.bounds,event.bounds,6)then reject('snapshot_scope')end
+  if event.op=='snapshot_end'and(w.last_gap_seq or 0)>=(stage.begin_seq or row.seq)then reject('snapshot_sequence_gap')end
+ end
+-function Decoder:expand(row)
++function Decoder:expand(row,checkpoint)
+  if type(row)~='table'or row.t~='blocks'or row.v~=3 or row.encoding~=M.encoding then reject('encoding')end
+  if not text(row.session)or not text(row.dim)or not integer(row.seq)or row.seq<1
+   or not integer(row.op_count)or row.op_count<0 or row.op_count>MAX_OPS then reject('envelope')end
+  local w=self.world
+  if self:_fresh(row)and w.session==row.session and w.seq>0 and row.seq>w.seq+1 then reject('sequence_gap')end
+- local out={};for k,v in pairs(row)do if not RESERVED[k]then out[k]=self:_clone(v)end end
++ local out={};for k,v in pairs(row)do if not RESERVED[k]then out[k]=self:_clone(v,nil,checkpoint)end end
+  out.v=2
+  if row.mode=='full'then
+   if row.palette~=nil or row.refs~=nil or row.snapshot~=nil or not self:_array(row.ops)or #row.ops~=row.op_count then reject('full_row')end
+   if row.op_count>0 then
+    if row.lifecycle~=nil and(not self:_array(row.lifecycle)or #row.lifecycle~=0)then reject('mixed_body_lifecycle')end
+-   self:_body_scope(out,out.ops)
++   self:_body_scope(out,out.ops,checkpoint)
+   else
+    if not self:_array(row.lifecycle)then reject('snapshot_lifecycle')end
+    self:_lifecycle_scope(out,out.lifecycle)
+@@ -87,18 +89,20 @@
+    or #row.refs~=row.op_count or #row.palette<1 or #row.palette>row.op_count then reject('palette_row')end
+   if row.lifecycle~=nil and(not self:_array(row.lifecycle)or #row.lifecycle~=0)then reject('mixed_body_lifecycle')end
+   for _,template in ipairs(row.palette)do
++   if checkpoint then checkpoint()end
+    if type(template)~='table'or getmetatable(template)~=nil or template.at~=nil or template.snapshot~=nil then reject('template')end
+   end
+   out.ops=self.json.array();local referenced={}
+   for _,ref in ipairs(row.refs)do
++   if checkpoint then checkpoint()end
+    if not self:_array(ref)or #ref~=4 or not integer(ref[1])or ref[1]<1 or ref[1]>#row.palette then reject('reference')end
+    local at={ref[2],ref[3],ref[4]};if not coordinate(at,3)then reject('coordinate')end
+-   local op=self:_clone(row.palette[ref[1]])
++   local op=self:_clone(row.palette[ref[1]],nil,checkpoint)
+    referenced[ref[1]]=true
+    op.at=self.json.array(at);op.snapshot=row.snapshot;out.ops[#out.ops+1]=op
+   end
+-  for i=1,#row.palette do if not referenced[i]then reject('unused_template')end end
+-  self:_body_scope(out,out.ops)
++  for i=1,#row.palette do if not referenced[i]then reject('unused_template')end;if checkpoint then checkpoint()end end
++  self:_body_scope(out,out.ops,checkpoint)
+  else reject('mode')end
+  -- The original World:ingest still validates the complete reconstructed op set
+  -- before mutation. All downstream consumers receive this same complete v2 row.

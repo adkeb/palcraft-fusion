@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "base": "frozen103 + approved105v2",
+  "paired_files": {
+    "chunk_geometry.lua": "84a2c0477ca9bb08fba387f5a4e011c3f89566221b5bc2eb4e5f0647658bfae4",
+    "material_live_wiring.lua": "59594d74856d121f556f4c8b7b3a3d9bc72e1c9e1409308172d0268da830ed41"
+  },
+  "source_approved": true,
+  "runtime_accepted": false,
+  "actual_retired_packet_why_proven": false,
+  "resource81_and_original_commit_fences_preserved": true
+}

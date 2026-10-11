@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "current_recipe_status": "Dedicated original fresh106 compile completed after one missing-import repair",
+  "current_recipe_status": "Dedicated original fresh106 compilation of approved104v3 completed once",
   "production_source_count": 106,
-  "project_class_count": 180,
-  "MC_jar_sha256": "b32a25d8b2e8254b3f19efb744843adef51e172ba2f3e7365d3c5c1456205f69",
-  "MC_jar_bytes": 601958,
-  "full_source_archive_sha256": "c4ec8694ca1ca2c4b1122ca336747dbd4d1d1d1df51ab0ed86e20a62e8ce08bc",
-  "source_approval_handoff_v4_sha256": "031a570021152877e88e661509f77c9ffd5351dc50eca681c9786dd09732c251",
+  "project_class_count": 191,
+  "MC_jar_sha256": "fd6c9ada9bc1f4f92a8fdde0acda2944417e1767c4f1c23889d86e4c6b1e409c",
+  "MC_jar_bytes": 631943,
+  "full_source_archive_sha256": "a09cd56ff62c2f4e6a70428ec5b7161cc8c429143fa8a2c03844f3a1e5a78b75",
+  "source_approval_handoff_v3_sha256": "c967a37c691943254797a71262508f830e400990b73a6dc654a895ac47689d62",
   "old_project_class_reuse": 0,
   "old_project_JAR_on_classpath": false,
   "original_actual_compile_commands": [
@@ -23,8 +23,10 @@
       "exit_code": 0
     }
   ],
-  "prior93_build_evidence": "PRIOR93-BUILD-EVIDENCE.json",
-  "first_fresh_compile_failure_preserved": true,
+  "prior103_build_evidence": "PRIOR103-BUILD-EVIDENCE.json",
+  "only_changed_prior_project_class": "WorldBridge.class",
+  "added_project_classes": 11,
+  "metadata_and_resources_preserved": true,
   "portable_builder_CLI_executed": false,
   "runtime_or_full_delivery_verified": false
 }
