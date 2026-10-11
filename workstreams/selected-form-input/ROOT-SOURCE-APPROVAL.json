@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "approved_utc": "2026-10-11T18:18:14.610102+00:00",
+  "approved": true,
+  "HF": "d8698cde6166a8ed5e577d969301025b97501a597b07949888552093b7adc09d",
+  "handoff_sha256": "d8698cde6166a8ed5e577d969301025b97501a597b07949888552093b7adc09d",
+  "source_sha256": "51ab093be992a3429e7ad3fad61c18f2d9be418da41411f471376fc15eb934b3",
+  "complete_patch_read": true,
+  "persistent_selection_and_fresh_action_gates_separated": true,
+  "original_realm_title_native_explicit_off_and_real_F5_preserved": true,
+  "original_recorded_one_Lua_syntax_actual_wait_zero": true,
+  "normal_package_composition_authorized": true,
+  "CPP_or_Java_build_required": false,
+  "runtime_accepted": false,
+  "network_push": false
+}

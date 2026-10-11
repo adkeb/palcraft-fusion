@@ -1,0 +1,24 @@
+{
+  "scope": "one necessary offline form syntax check",
+  "compiled_only_not_executed": true,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current167-selected-form-input-source/frozen-source/client/form.lua"
+  ],
+  "cwd": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current167-selected-form-input-source",
+  "pid": 86643,
+  "started_utc": "2026-10-11T18:14:01.631775+00:00",
+  "actual_wait_exit": 0,
+  "elapsed_seconds": 0.006346334000000002,
+  "stdout": "",
+  "stderr": "",
+  "source_sha256": "51ab093be992a3429e7ad3fad61c18f2d9be418da41411f471376fc15eb934b3",
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "nice": 19,
+  "concurrency": 1,
+  "runtime_actions": false
+}

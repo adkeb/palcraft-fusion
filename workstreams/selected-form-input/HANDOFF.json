@@ -1,0 +1,28 @@
+{
+  "candidate": 167,
+  "source_manifest": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current167-selected-form-input-source/SOURCE-FREEZE.json",
+  "implementation_complete": true,
+  "root_cause": "main marks input stale after300ms without new valid sequence; old form tick treated this (or original unix freshness failure) as mode off. Freshness is an action gate, not a new user selection.",
+  "producer_contract": "Cached native33 Controls writes actual seq+=2 per tick. Build is the persistent selected mode bit; focus is separate. Lost focus releases native attack/use/GUI drag and locomotion; it does not directly clear build. Native WS/connection/camera-suspended and explicit-off policy remains unchanged.",
+  "change": "A fresh actual build=false still invokes original leave. Already active MC form retains its actual camera/hidden weapons across stale input or loss of focus, with locomotion stopped, jump released and mouse baseline reset. No stale sample can create a camera or replay motion; next fresh focused sample rebases counts.",
+  "preserved": [
+    "original freshness limits and real seq/timestamps",
+    "actual F5/explicit mode-off",
+    "main actual realm/Title/death reset, form stop/abandon and native WS epoch rules",
+    "original weapons/current equipment restoration144",
+    "original fluid/form speed146",
+    "original ACK/material/food costs"
+  ],
+  "not_added": [
+    "fake active flag",
+    "keepalive/jiggle",
+    "timer/RPC/diagnostic",
+    "CPP/main/Java change"
+  ],
+  "validation": {
+    "one_syntax_pid": 86643,
+    "actual_wait_exit": 0,
+    "runtime_verified": false
+  },
+  "integration": "one Lua replacement on166 baseline for168; no native/MC build"
+}

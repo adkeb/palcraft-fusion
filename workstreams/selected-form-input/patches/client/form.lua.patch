@@ -1,0 +1,49 @@
+--- a/client/form.lua
++++ b/client/form.lua
+@@ -132,7 +132,12 @@
+ function M.tick(pc,input,now_ms)
+  now_ms=now_ms or os.clock()*1000
+  if M.active and(not same(pc,M.pc)or not same(pc.Pawn,M.pawn)or not live(M.camera))then leave('possession_changed')end
+- if not(fresh(input)and input.build==true)then leave('mode_off_or_stale_input');return false end
++ local input_fresh=fresh(input)
++ -- Mode is the producer's persistent choice; freshness only grants actions.
++ -- An unchanged/torn/paused input sample cannot manufacture a mode-off edge.
++ if input_fresh and input.build~=true then leave('mode_off');return false end
++ if not input_fresh and not M.active then return false end
++ input=input or{}
+  local pawn=pc.Pawn
+  if not M.active then
+   M.pc=pc;M.pawn=pawn;M.view=pc:GetViewTarget();M.movement=pawn.CharacterMovement;M.capsule=pawn.CapsuleComponent
+@@ -151,7 +156,7 @@
+   maintain_weapons(true);M.next_weapons=now_ms+100
+  end
+  M.frames=M.frames+1
+- local looking=not input.menu and input.focus==true
++ local looking=input_fresh and not input.menu and input.focus==true
+  local mx,my=input.mouse_x or 0,input.mouse_y or 0
+  local dx,dy=mx-M.mouse_x,my-M.mouse_y
+  -- Baseline cumulative counts on focus/menu/reconnect transitions; never replay
+@@ -159,10 +164,12 @@
+  if looking and M.was_looking and M.input_generation==input.generation then
+   M.yaw=(M.yaw+dx*0.10+180)%360-180;M.pitch=math.max(-85,math.min(85,M.pitch-dy*0.10))
+  end
++ if not looking and M.was_looking then M.movement:StopMovementImmediately()end
+  M.mouse_x=mx;M.mouse_y=my;M.was_looking=looking;M.input_generation=input.generation
+  local rotation={Pitch=M.pitch,Yaw=M.yaw,Roll=0};pc:SetControlRotation(rotation)
+- pc.bShowMouseCursor=input.menu==true
+- local speed=input.sneak and 130 or(input.sprint and 560 or 430)
++ pc.bShowMouseCursor=input_fresh and input.menu==true
++ local sneaking=looking and input.sneak==true
++ local speed=sneaking and 130 or(looking and input.sprint and 560 or 430)
+  -- Update the uncapped base even while the actual lava speed remains40.
+  -- Leaving lava then restores the current form speed; F5 updates that base
+  -- back to the Pal speed without dropping an active fluid limit.
+@@ -177,7 +184,7 @@
+  end
+  local jumping=looking and input.jump==true
+  if jumping and not M.jump_down then pawn:Jump()elseif not jumping and M.jump_down then pawn:StopJumping()end;M.jump_down=jumping
+- local p=pawn:K2_GetActorLocation();p.Z=p.Z-M.capsule:GetScaledCapsuleHalfHeight()+(input.sneak and 147 or 162)
++ local p=pawn:K2_GetActorLocation();p.Z=p.Z-M.capsule:GetScaledCapsuleHalfHeight()+(sneaking and 147 or 162)
+  M.camera:K2_SetActorLocation(p,false,{},true);M.camera:K2_SetActorRotation(rotation,false)
+  if now_ms>=M.next_weapons then maintain_weapons(false);M.next_weapons=now_ms+100 end
+  return true

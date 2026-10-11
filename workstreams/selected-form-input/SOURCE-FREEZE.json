@@ -1,0 +1,30 @@
+{
+  "candidate": 167,
+  "scope": "source-only",
+  "frozen": true,
+  "implementation_units": 1,
+  "replaced": 1,
+  "added": 0,
+  "main_cpp_java_changes": 0,
+  "baseline": "exact164 form including144/146/156; unchanged in166",
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current167-selected-form-input-source/frozen-source/client/form.lua",
+      "bytes": 11744,
+      "sha256": "51ab093be992a3429e7ad3fad61c18f2d9be418da41411f471376fc15eb934b3",
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current167-selected-form-input-source/baseline164/client/form.lua",
+      "baseline_sha256": "0293282f2ed8695daa417d92724225608acc7dec943b4045312b61cfe530da52",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current167-selected-form-input-source/patches/client/form.lua.patch",
+      "patch_sha256": "4e5e8177043ee92047a88072bffa81bca2ec6100ec93e5654dfb390476d682b5",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/form.lua"
+    }
+  ],
+  "syntax": {
+    "receipt": "syntax-receipt.json",
+    "receipt_sha256": "c43407cea7ee2db8e9ab989a00bd5c740639b3e91a329d29a28e5dd656b5aec4",
+    "pid": 86643,
+    "actual_wait_exit": 0
+  },
+  "runtime_verified": false,
+  "packaged_or_deployed": false
+}
