@@ -3,6 +3,7 @@ package dev.rehan.passthrough;
 import com.google.gson.*;
 import java.io.IOException;
 import java.nio.file.*;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,10 +15,24 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Projectile;
+import dev.rehan.passthrough.session.BridgeSessions;
 import java.util.function.Function;
 
 /** Trusted server-file transport. Observing clients never get an entity damage operation. */
 public final class PalEntityBridge {
+    /** Implemented on the actual Projectile by the existing mixin, from its persisted EntityReference. */
+    public interface ProjectileIdentity { UUID passthrough$ownerUuid(); }
+    public static UUID projectileOwnerUuid(Projectile p) {
+        if(p instanceof ProjectileIdentity identity)return identity.passthrough$ownerUuid();
+        Entity owner=p.getOwner();return owner==null?null:owner.getUUID();
+    }
+    private static UUID damageSourceUuid(DamageSource damage,Entity fallback) {
+        if(damage.getDirectEntity() instanceof Projectile projectile) {
+            UUID owner=projectileOwnerUuid(projectile);
+            return owner!=null?owner:projectile.getUUID();
+        }
+        return fallback.getUUID();
+    }
     public record HostEntity(String id, String kind, double x, double y, double z, float yaw,
                              float hp, float maxHp, float width, float height, boolean alive,
                              boolean player, String playerUid, String group, String target,
@@ -286,9 +301,9 @@ public final class PalEntityBridge {
         if(attacker!=null&&MobWar.isProxy(attacker))return false;
         // Pal already runs hunger and environmental physics. Only MC starvation must be suppressed altogether.
         if(source.typeHolder().unwrapKey().map(k->k.identifier().toString()).orElse("").equals("minecraft:starve"))return false;
-        JsonObject event=envelope("entity_damage","mc_server");String id=UUID.randomUUID().toString();
+        JsonObject event=envelope("entity_damage","mc_server");String id=hitId(source,h.id());
         event.addProperty("id",id);event.addProperty("source_epoch",epoch);event.addProperty("target_epoch",palEpoch);
-        event.addProperty("target",h.id());event.addProperty("source",EntityCombatLedger.mcId((attacker!=null?attacker:p).getUUID()));
+        event.addProperty("target",h.id());event.addProperty("source",EntityCombatLedger.mcId(damageSourceUuid(source,attacker!=null?attacker:p)));
         event.addProperty("dimension",p.level().dimension().identifier().toString());
         event.addProperty("source_kind",attacker!=null?BuiltInRegistries.ENTITY_TYPE.getKey(attacker.getType()).toString():"minecraft:environment");
         event.addProperty("source_player",attacker instanceof ServerPlayer);event.addProperty("environment",attacker==null);
@@ -297,7 +312,8 @@ public final class PalEntityBridge {
         event.addProperty("amount",amount);
         event.addProperty("kind",source.typeHolder().unwrapKey().map(k->k.identifier().toString()).orElse("minecraft:generic"));
         event.addProperty("x",attacker!=null?attacker.getX():p.getX());event.addProperty("y",attacker!=null?attacker.getY():p.getY());event.addProperty("z",attacker!=null?attacker.getZ():p.getZ());
-        try{write(ROOT.resolve("mc-hit-"+id+".json"),event);pending.put(id,ticks);outgoing++;return true;}
+        addProjectileEvidence(event,source);
+        try{return persistHit(event);}
         catch(IOException e){error=e.toString();return false;}
     }
 
@@ -319,13 +335,13 @@ public final class PalEntityBridge {
         boolean environment=attacker==null;
         if(environment&&(host.player()||!Set.of("minecraft:lava","minecraft:in_fire","minecraft:on_fire").contains(kind)))return false;
         if (attacker != null && MobWar.isProxy(attacker)) return false; // imported damage never echoes back
-        String id = UUID.randomUUID().toString();
+        String id = hitId(damage,host.id());
         JsonObject event = envelope("entity_damage", "mc_server");
         event.addProperty("id", id);
         event.addProperty("source_epoch", epoch);
         event.addProperty("target_epoch", palEpoch);
         event.addProperty("target", host.id());
-        event.addProperty("source", EntityCombatLedger.mcId((environment?proxy:attacker).getUUID()));
+        event.addProperty("source", EntityCombatLedger.mcId(damageSourceUuid(damage,environment?proxy:attacker)));
         event.addProperty("source_kind",environment?"minecraft:environment_proxy":BuiltInRegistries.ENTITY_TYPE.getKey(attacker.getType()).toString());
         event.addProperty("environment",environment);event.addProperty("source_proxy",environment);
         event.addProperty("dimension",proxy.level().dimension().identifier().toString());
@@ -335,13 +351,54 @@ public final class PalEntityBridge {
         event.addProperty("kind",kind);
         Entity from=environment?proxy:attacker;
         event.addProperty("x", from.getX()); event.addProperty("y",from.getY()); event.addProperty("z",from.getZ());
+        addProjectileEvidence(event,damage);
         try {
-            write(ROOT.resolve("mc-hit-"+id+".json"),event);
-            pending.put(id,ticks);
-            outgoing++;
-            Passthrough.events.accept(event.toString()); // observers may display it; must never apply it
-            return true;
+            return persistHit(event);
         } catch (IOException e) { error = e.toString(); return false; }
+    }
+
+    /** The real direct projectile and real target define one contact, including piercing's distinct targets. */
+    private static String hitId(DamageSource damage,String target) {
+        if (damage.getDirectEntity() instanceof Projectile p) {
+            String kind=damage.typeHolder().unwrapKey().map(k->k.identifier().toString()).orElse("minecraft:generic");
+            return UUID.nameUUIDFromBytes(("palcraft:projectile-contact\n"+p.getUUID()+"\n"+target+"\n"+kind)
+                    .getBytes(StandardCharsets.UTF_8)).toString();
+        }
+        return UUID.randomUUID().toString();
+    }
+
+    private static void addProjectileEvidence(JsonObject event,DamageSource damage) {
+        event.addProperty("mc_epoch",BridgeSessions.mcEpoch());
+        if (!(damage.getDirectEntity() instanceof Projectile p)) return;
+        event.addProperty("direct_entity",EntityCombatLedger.mcId(p.getUUID()));
+        event.addProperty("direct_kind",BuiltInRegistries.ENTITY_TYPE.getKey(p.getType()).toString());
+        UUID owner=projectileOwnerUuid(p);
+        event.addProperty("projectile_owner_present",owner!=null);
+        event.addProperty("projectile_owner_loaded",p.getOwner()!=null);
+        if (owner!=null) event.addProperty("projectile_owner",EntityCombatLedger.mcId(owner));
+        event.addProperty("contact_dimension",p.level().dimension().identifier().toString());
+        event.addProperty("contact_x",p.getX());event.addProperty("contact_y",p.getY());event.addProperty("contact_z",p.getZ());
+        event.addProperty("contact_authority","vanilla_server_hurt");
+    }
+
+    private static boolean persistHit(JsonObject event) throws IOException {
+        String id=str(event,"id");Path path=ROOT.resolve("mc-hit-"+id+".json");
+        JsonObject prior=read(path);
+        if (prior!=null) {
+            // Keep the first durable intent. Changed epochs/owners/amounts remain an explicit hold;
+            // an MC crash or reconnect cannot manufacture a second native hit for the same arrow.
+            for(String key:List.of("session","source_epoch","target_epoch","target","source","source_kind","kind","dimension",
+                    "environment","source_player","source_proxy","player_session","mc_epoch","direct_entity","direct_kind",
+                    "projectile_owner_present","projectile_owner_loaded","projectile_owner","contact_dimension","contact_authority","contact_x","contact_y","contact_z")) {
+                if(!Objects.equals(prior.get(key),event.get(key))) { error="projectile_contact_conflict_or_stale_epoch:"+id;rejected++;return false; }
+            }
+            if(number(prior,"amount")!=number(event,"amount")) { error="projectile_contact_amount_conflict:"+id;rejected++;return false; }
+            pending.put(id,ticks);return true;
+        }
+        write(path,event); // mandatory before vanilla consumes the arrow or the Pal processor can mutate HP
+        pending.put(id,ticks);outgoing++;
+        Passthrough.events.accept(event.toString()); // observation only; never a client damage operation
+        return true;
     }
 
     /** Native deaths are notifications only; MC already ran its normal death/loot path. */
@@ -350,21 +407,25 @@ public final class PalEntityBridge {
         JsonObject event = envelope("entity_death", "mc_server");
         event.addProperty("entity",EntityCombatLedger.mcId(e.getUUID()));
         event.addProperty("drop_owner","minecraft");
+        event.addProperty("dimension",e.level().dimension().identifier().toString());
         if (source.getEntity()!=null) event.addProperty("killer",EntityCombatLedger.mcId(source.getEntity().getUUID()));
+        addProjectileEvidence(event,source);
         Passthrough.events.accept(event.toString());
     }
 
     private static void publish(MinecraftServer server) throws IOException {
         JsonObject state = envelope("entity_snapshot","mc_server");
         state.addProperty("epoch",epoch); state.addProperty("revision",++revision);
+        state.addProperty("mc_epoch",BridgeSessions.mcEpoch());
         state.addProperty("ready",ready());
         JsonArray rows = new JsonArray();
         Set<UUID> seen = new HashSet<>();
-        outer: for (ServerLevel level : server.getAllLevels()) {
+        // Short-lived projectiles must be published before a dense body population fills the existing 512-row cap.
+        outer: for (boolean projectiles : List.of(true,false)) for (ServerLevel level : server.getAllLevels()) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (player.level()!=level) continue;
                 for (Entity e : level.getEntities((Entity)null,player.getBoundingBox().inflate(96),
-                        a -> (a instanceof Mob || a instanceof Projectile) && !MobWar.isProxy(a))) {
+                        a -> (projectiles?a instanceof Projectile:a instanceof Mob) && !MobWar.isProxy(a))) {
                     if (!seen.add(e.getUUID())) continue;
                     rows.add(row(e,level));
                     if (rows.size()>=LIMIT) break outer;
@@ -372,6 +433,7 @@ public final class PalEntityBridge {
             }
         }
         state.add("entities", rows);
+        state.addProperty("entity_limit_reached",rows.size()>=LIMIT);
         state.add("host_proxies",MobWar.proxySnapshot());
         JsonArray confirmedViews=new JsonArray();
         for(ServerPlayer p:server.getPlayerList().getPlayers()){
@@ -397,6 +459,8 @@ public final class PalEntityBridge {
     private static JsonObject row(Entity e, ServerLevel level) {
         JsonObject r = new JsonObject();
         r.addProperty("id",EntityCombatLedger.mcId(e.getUUID())); r.addProperty("entity_id",e.getId());
+        r.addProperty("uuid",e.getUUID().toString());
+        r.addProperty("source_epoch",epoch);r.addProperty("mc_epoch",BridgeSessions.mcEpoch());
         r.addProperty("kind",BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString());
         r.addProperty("dimension",level.dimension().identifier().toString());
         r.addProperty("category",e instanceof Mob?"mob":"projectile");
@@ -423,7 +487,23 @@ public final class PalEntityBridge {
         }
         if(e instanceof net.minecraft.world.entity.monster.Creeper creeper)r.addProperty("swelling",creeper.getSwelling(1));
         if(e instanceof net.minecraft.world.entity.animal.pig.Pig pig)r.addProperty("pig_variant",pig.getVariant().unwrapKey().map(k->k.identifier().toString()).orElse("minecraft:temperate"));
-        if (e instanceof Projectile p && p.getOwner()!=null) r.addProperty("owner",EntityCombatLedger.mcId(p.getOwner().getUUID()));
+        if (e instanceof Projectile p) {
+            UUID owner=projectileOwnerUuid(p);if(owner!=null)r.addProperty("owner",EntityCombatLedger.mcId(owner));
+            r.addProperty("age",e.tickCount);
+            r.addProperty("damage_authority","mc_server");r.addProperty("visual_only",true);
+            JsonArray scopes=new JsonArray();
+            for(ServerPlayer player:level.getServer().getPlayerList().getPlayers()) {
+                if(player.level()!=level||!player.getBoundingBox().inflate(96).intersects(e.getBoundingBox()))continue;
+                JsonObject binding=playerSession.apply(player);if(binding==null)continue;
+                JsonObject view=WorldCompatibility.playerView(player);if(view.get("waiting_ack").getAsBoolean())continue;
+                JsonObject scope=new JsonObject();scope.addProperty("mc_uuid",player.getUUID().toString());
+                scope.addProperty("pal_uid",str(binding,"pal_uid"));scope.addProperty("session_id",str(binding,"session_id"));
+                scope.addProperty("generation",binding.get("generation").getAsLong());scope.addProperty("mc_epoch",BridgeSessions.mcEpoch());
+                scope.addProperty("world_session",str(view,"world_session"));scope.addProperty("dim",str(view,"dim"));
+                scope.addProperty("view",view.get("view").getAsLong());scopes.add(scope);
+            }
+            r.add("view_scopes",scopes);
+        }
         return r;
     }
 

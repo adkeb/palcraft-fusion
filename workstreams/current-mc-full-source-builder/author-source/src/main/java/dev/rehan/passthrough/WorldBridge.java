@@ -3,7 +3,6 @@ package dev.rehan.passthrough;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.core.registries.BuiltInRegistries;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -12,10 +11,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -206,14 +201,10 @@ public final class WorldBridge {
 		});
 	}
 
-	/** Arrows the host already hit something with (they stay where they hit and aren't reported again). */
-	private static final String HIT_TAG = "passthrough_hit";
-
-	/** Every server tick: block changes, and projectiles in flight for the host to trace through its own world. */
+	/** Projectiles share PalEntityBridge's UUID/epoch/dimension snapshots and vanilla server collision. */
 	static void tick(final MinecraftServer s) {
 		WorldCompatibility.tick(s);
 		if (Passthrough.active) {
-			reportProjectiles(s.overworld());
             reportDrops(s);
 		}
 
@@ -245,63 +236,10 @@ public final class WorldBridge {
         }
     }
 
-	/**
-	 * Steve's arrows (bow, crossbow) and crossbow fireworks in flight: {"t":"proj","p":[[id,kind,x,y,z],...]}. Mobs'
-	 * arrows aren't traced by the host: they hit its people's proxies here.
-	 */
-	private static void reportProjectiles(final ServerLevel level) {
-		StringBuilder b = null;
-		for (Entity e : level.getAllEntities()) {
-			String kind = null;
-			if (!(e instanceof Projectile projectile) || !(projectile.getOwner() instanceof Player)) {
-				continue;
-			}
-
-			if (e instanceof AbstractArrow arrow && !arrow.entityTags().contains(HIT_TAG) && arrow.getDeltaMovement().lengthSqr() > 1.0E-4) {
-				kind = "arrow";
-			} else if (e instanceof FireworkRocketEntity rocket && rocket.isShotAtAngle()) {
-				kind = "firework"; // not the ones boosting an elytra flight
-			}
-
-			if (kind != null) {
-				b = b == null ? new StringBuilder("{\"t\":\"proj\",\"p\":[") : b.append(',');
-				b.append(String.format(Locale.ROOT, "[%d,\"%s\",%.3f,%.3f,%.3f]", e.getId(), kind, e.getX(), e.getY(), e.getZ()));
-			}
-		}
-
-		if (b != null) {
-			Passthrough.events.accept(b.append("]}").toString());
-		}
-	}
-
-	/**
-	 * The host traced a projectile into something of its own: a firework bursts there; an arrow goes into a person
-	 * or car (gone) or sticks where it hit a wall.
-	 */
+	/** Runtime handles and client traces cannot move, discard or damage a real projectile. */
+	@Deprecated
 	public static void projectileHit(final int id, final double x, final double y, final double z, final boolean stick) {
-		MinecraftServer s = server;
-		if (s == null) {
-			return;
-		}
-
-		s.execute(() -> {
-			ServerLevel level = s.overworld();
-			Entity e = level.getEntity(id);
-			if (e instanceof FireworkRocketEntity) {
-				e.setPos(x, y, z);
-				level.broadcastEntityEvent(e, (byte) 17);
-				e.discard();
-			} else if (e instanceof AbstractArrow) {
-				if (stick) {
-					e.setPos(x, y, z);
-					e.setDeltaMovement(Vec3.ZERO);
-					e.setNoGravity(true);
-					e.addTag(HIT_TAG);
-				} else {
-					e.discard();
-				}
-			}
-		});
+		Passthrough.LOG.warn("Rejected legacy projhit for runtime entity {}; vanilla server collision owns impact", id);
 	}
 
 	/** Server thread, from Level.setBlock: remember the change; flushed once per tick. */

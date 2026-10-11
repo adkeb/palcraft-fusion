@@ -1,0 +1,64 @@
+--- a/client/models.lua
++++ b/client/models.lua
+@@ -118,16 +118,41 @@
+ end
+ M.capabilities={version=6,opaque=true,cutout=false,translucent=false,tint=false,animation=false,dynamic=false,
+  compound_collision=false,hidden_prepare=true,atomic_pages=true}
++local function bound_model_object(state,component)
++ if not(state.ctx:IsValid()and component and component:IsValid()and component:GetAddress()==state.component)then return nil end
++ local object=component:GetOwner();local owner=object and object:IsValid()and object:GetOwner()
++ if object and object:IsValid()and object:GetAddress()==state.actor and owner and owner:IsValid()and owner:GetAddress()==state.ctx:GetAddress()then
++  state.object=object;state.root=component;return object
++ end
++end
++-- Resolve each missing component in one real UObject enumeration. Existing
++-- native lifetime tokens remain authoritative; this only caches Lua wrappers.
++local function model_objects(wanted)
++ local found,missing={},{}
++ for actor in pairs(wanted)do
++  local state=model_states[actor]
++  if state then
++   local object=bound_model_object(state,state.root)
++   if object then found[actor]=object else missing[state.component]=state end
++  end
++ end
++ if next(missing)then
++  for _,component in ipairs(FindAllOf('ProceduralMeshComponent')or{})do
++   if component:IsValid()then
++    local state=missing[component:GetAddress()]
++    if state then
++     local object=bound_model_object(state,component)
++     if object then found[state.actor]=object;missing[state.component]=nil end
++    end
++   end
++  end
++ end
++ return found
++end
+ local function current_model(actor)
+  local state=assert(model_states[actor],'Unknown model lifetime')
+  assert(state.ctx:IsValid(),'Model world unloaded')
+- if state.object and state.object:IsValid()and state.root and state.root:IsValid()then return state end
+- for _,component in ipairs(FindAllOf('ProceduralMeshComponent')or{})do
+-  if component:IsValid()and component:GetAddress()==state.component then
+-   local object=component:GetOwner();local owner=object and object:IsValid()and object:GetOwner()
+-   if object and object:IsValid()and object:GetAddress()==actor and owner and owner:IsValid()and owner:GetAddress()==state.ctx:GetAddress()then state.object=object;state.root=component;return state end
+-  end
+- end
++ if model_objects({[actor]=true})[actor]then return state end
+  error('Model Actor/component lifetime changed')
+ end
+ function M.update_groups(actor,groups)
+@@ -286,10 +311,10 @@
+  assert(not state or h.state==state,'Model handle is not '..tostring(state))
+ end
+ local function actor_objects(fresh,old)
+- local wanted,found={},{}
++ local wanted={}
+  for _,h in ipairs(fresh)do wanted[h.actor]=true end
+  for _,h in ipairs(old)do wanted[h.actor]=true end
+- for _,a in ipairs(FindAllOf('Actor')or{})do if a:IsValid()and wanted[a:GetAddress()]then found[a:GetAddress()]=a end end
++ local found=model_objects(wanted)
+  for _,h in ipairs(fresh)do assert(found[h.actor],'Prepared actor unavailable')end
+  return found
+ end

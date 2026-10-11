@@ -1,0 +1,1195 @@
+--- a/client/capture/capture_runtime_binding.lua
++++ b/client/capture/capture_runtime_binding.lua
+@@ -23,7 +23,9 @@
+  function api.on_lifecycle(event)
+   local op=event.op
+   if op=='session_reset'or op=='world_unload'or op=='resync_required'or op=='player_view'or op=='chunk_unload'then
+-   cache.reset();renderer.suspend();api.reason='capture_lifecycle:'..op
++   -- This is an MC lifecycle event, not proof that the owning Pal UWorld died.
++   -- The consumer also checks each mesh's actual original native context.
++   cache.reset();renderer.suspend(event.context_alive~=false);api.reason='capture_lifecycle:'..op
+   end
+  end
+  function api.stop(context_alive)
+--- a/client/capture/captured_entity_visuals.lua
++++ b/client/capture/captured_entity_visuals.lua
+@@ -49,9 +49,41 @@
+  if not frame then return nil,'renderer_capture_not_attached' end
+  if frame.id and frame.id~=row.id then return nil,'different_entity_capture' end
+  if frame.dimension and frame.dimension~=row.dimension then return nil,'different_dimension_capture' end
++ if row.category=='projectile'and(frame.category~='projectile'or frame.kind~=row.kind or frame.mc_epoch~=row.mc_epoch)then
++  return nil,'different_projectile_capture'
++ end
+  -- Existing authority/session/epoch binding is the observer's responsibility;
+  -- this pure provider never creates a second authorization protocol.
+- return M.capture(frame)
++ local groups,effects=M.capture(frame)
++ if not groups then return nil,effects end
++ if row.category=='projectile'and frame.rotation_model=='arrow_yaw_pitch'then
++  for _,k in ipairs({'yaw','pitch'})do
++   if type(row[k])~='number'or type(frame[k])~='number'then return nil,'arrow_rotation_unavailable'end
++  end
++  -- The actual 26.3 ArrowRenderer captured Y(yaw-90)*Z(pitch).
++  -- Replace only that basis with the server's current yaw/pitch. The original
++  -- model, UVs, RGBA, normals and shake animation are retained, with no new mesh template.
++  local old_y,old_p=math.rad(frame.yaw-90),math.rad(frame.pitch)
++  local new_y,new_p=math.rad(row.yaw-90),math.rad(row.pitch)
++  local cy,sy,cp,sp=math.cos(-old_y),math.sin(-old_y),math.cos(-old_p),math.sin(-old_p)
++  local ny,ns,np,nps=math.cos(new_y),math.sin(new_y),math.cos(new_p),math.sin(new_p)
++  local function rotate(X,Y,Z)
++   local x,y,z=X,Z,-Y -- native (x,-z,y) -> original MC axes
++   x,z=cy*x+sy*z,-sy*x+cy*z
++   x,y=cp*x-sp*y,sp*x+cp*y
++   x,y=np*x-nps*y,nps*x+np*y
++   x,z=ny*x+ns*z,-ns*x+ny*z
++   return x,-z,y
++  end
++  for _,g in ipairs(groups)do
++   g.authoritative_projectile_rotation=true
++   for _,v in ipairs(g.vertices)do
++    v[1],v[2],v[3]=rotate(v[1],v[2],v[3]);v[4],v[5],v[6]=rotate(v[4],v[5],v[6])
++   end
++  end
++  effects.authoritative_projectile_rotation=true
++ end
++ return groups,effects
+ end
+ function M.actor_yaw()return 0 end
+ return M
+--- a/client/capture/captured_native_consumer.lua
++++ b/client/capture/captured_native_consumer.lua
+@@ -1,5 +1,5 @@
+--- Real native consumer for the existing exact-Actor observer and authenticated
+--- capture cache. No transport, authority spawn, HP/AI/collider changes.
++-- Actual captured meshes: mobs bind their exact replicated body; projectiles
++-- use only the MC UUID's committed view and a visual ProceduralMesh lifetime.
+ local M={version=1}
+ local function valid(o)return o and o:IsValid()end
+ local function same_topology(a,b)
+@@ -15,7 +15,7 @@
+  local Models,Capture=assert(o.models),assert(o.capture)
+  assert(Models.version>=6,'Original vertex RGBA native consumer required')
+  assert(type(o.read_visual)=='function'and type(o.verify_visual)=='function','Existing authenticated visual cache callbacks required')
+- local A={};local retained={};local stats={created=0,updates=0,rebuilds=0,removed=0,pending=0};local diagnostic
++ local A={};local retained={};local stats={created=0,updates=0,rebuilds=0,removed=0,pending=0,released_on_hold=0};local diagnostic
+  local function groups(row,actor)
+   local frame,scope=o.read_visual(row)
+   if not frame then return nil,'authenticated_capture_pending'end
+@@ -34,14 +34,24 @@
+  local function origin()return type(o.origin)=='function'and o.origin()or o.origin end
+  local function location(row,O)return{X=O.X+row.x*100,Y=O.Y-row.z*100,Z=O.Z+(row.y-(O.y_origin or 64))*100}end
+  local function create(row,actor,data,binding)
+-  assert(valid(actor),'Exact authoritative Actor unavailable')
+-  local mesh=binding and binding.mesh or actor:GetMainMesh();assert(valid(mesh),'Actual body visual mesh unavailable')
+-  local b=binding or{actor=actor,actor_address=actor:GetAddress(),mesh=mesh,was_visible=mesh:IsVisible()}
++  local projectile=row.category=='projectile';local b=binding
++  if projectile then
++   assert(actor==nil and row.visual_only==true and row.damage_authority=='mc_server','Projectile cannot have a Pal combat body')
++   b=b or{category='projectile',source_epoch=row.source_epoch,mc_epoch=row.mc_epoch,owner=row.owner,dimension=row.dimension}
++  else
++   assert(valid(actor),'Exact authoritative Actor unavailable')
++   local mesh=binding and binding.mesh or actor:GetMainMesh();assert(valid(mesh),'Actual body visual mesh unavailable')
++   b=b or{category='mob',actor=actor,actor_address=actor:GetAddress(),mesh=mesh,was_visible=mesh:IsVisible()}
++  end
+   local O=assert(origin(),'Committed capture origin required')
+-  local model=Models.spawn_groups(o.context(),O,data,{row.x,row.y,row.z},{hidden=true})
+-  Models.set_actor_pose(model,location(row,O),0);Models.set_visible(model,true)
+-  b.mesh:SetVisibility(false,false)
+-  local h={model=model,binding=b,row_id=row.id,groups=data};retained[h]=true;stats.created=stats.created+1;return h
++  local native_context=o.context()
++  local model=Models.spawn_groups(native_context,O,data,{row.x,row.y,row.z},{hidden=true})
++  local ok,why=pcall(function()
++   Models.set_actor_pose(model,location(row,O),0);Models.set_visible(model,true)
++   if valid(b.mesh)then b.mesh:SetVisibility(false,false)end
++  end)
++  if not ok then Models.release_model(model,true);error(why)end
++  local h={model=model,native_context=native_context,binding=b,row_id=row.id,groups=data,row_yaw=row.yaw,row_pitch=row.pitch};retained[h]=true;stats.created=stats.created+1;return h
+  end
+  function A.spawn(row,actor)
+   local data,frame=groups(row,actor)
+@@ -49,37 +59,58 @@
+   local h=create(row,actor,data);h.capture_seq=frame.seq;return h
+  end
+  function A.update(h,row,actor)
+-  assert(retained[h]and h.row_id==row.id and valid(actor)and actor:GetAddress()==h.binding.actor_address,'Capture Actor binding changed')
++  assert(retained[h]and h.row_id==row.id,'Capture entity identity changed')
++  if h.binding.category=='projectile'then
++   assert(actor==nil and row.category=='projectile'and row.source_epoch==h.binding.source_epoch
++    and row.mc_epoch==h.binding.mc_epoch and row.dimension==h.binding.dimension and row.owner==h.binding.owner,'Projectile capture authority changed')
++  else assert(valid(actor)and actor:GetAddress()==h.binding.actor_address,'Capture Actor binding changed')end
+   local data,frame=groups(row,actor)
+   if not data then
+-   Models.set_visible(h.model,false);if valid(h.binding.mesh)then h.binding.mesh:SetVisibility(h.binding.was_visible,false)end
++   if h.model then
++    if h.binding.category=='projectile'then
++     if Models.release_model(h.model,true)then stats.released_on_hold=stats.released_on_hold+1 end;h.model=nil
++    else Models.set_visible(h.model,false)end
++   end
++   if valid(h.binding.mesh)then h.binding.mesh:SetVisibility(h.binding.was_visible,false)end
+    diagnostic=frame;stats.pending=stats.pending+1;return false,frame
+   end
+-  if frame.seq~=h.capture_seq then
++  if not h.model then
++   local fresh=create(row,actor,data,h.binding);retained[fresh]=nil;h.model=fresh.model;h.native_context=fresh.native_context
++   h.groups=data;h.capture_seq=frame.seq;h.row_yaw=row.yaw;h.row_pitch=row.pitch;stats.rebuilds=stats.rebuilds+1
++  elseif frame.seq~=h.capture_seq or row.category=='projectile'and frame.rotation_model=='arrow_yaw_pitch'
++   and(row.yaw~=h.row_yaw or row.pitch~=h.row_pitch)then
+    if same_topology(data,h.groups)then Models.update_groups(h.model,data)
+    else
+-    local fresh=create(row,actor,data,h.binding);Models.release_model(h.model,true)
+-    retained[fresh]=nil;h.model=fresh.model;stats.rebuilds=stats.rebuilds+1
++    local fresh=create(row,actor,data,h.binding);local ok,why=pcall(Models.release_model,h.model,true)
++    if not ok then Models.release_model(fresh.model,true);retained[fresh]=nil;error(why)end
++    retained[fresh]=nil;h.model=fresh.model;h.native_context=fresh.native_context;stats.rebuilds=stats.rebuilds+1
+    end
+-   h.groups=data;h.capture_seq=frame.seq;stats.updates=stats.updates+1
++   h.groups=data;h.capture_seq=frame.seq;h.row_yaw=row.yaw;h.row_pitch=row.pitch;stats.updates=stats.updates+1
+   end
+-  Models.set_actor_pose(h.model,location(row,origin()),0);Models.set_visible(h.model,true);h.binding.mesh:SetVisibility(false,false)
++  Models.set_actor_pose(h.model,location(row,origin()),0);Models.set_visible(h.model,true)
++  if valid(h.binding.mesh)then h.binding.mesh:SetVisibility(false,false)end
+   return true
+  end
+- function A.suspend()
++ function A.suspend(context_alive)
+   for h in pairs(retained)do
+-   Models.set_visible(h.model,false)
+-   if valid(h.binding.mesh)then h.binding.mesh:SetVisibility(h.binding.was_visible,false)end
++   local native_alive=context_alive~=false and valid(h.native_context)
++   if h.model then
++    if h.binding.category=='projectile'or not native_alive then
++     if Models.release_model(h.model,native_alive)then stats.released_on_hold=stats.released_on_hold+1 end;h.model=nil
++    else Models.set_visible(h.model,false)end
++   end
++   if native_alive and valid(h.binding.mesh)then h.binding.mesh:SetVisibility(h.binding.was_visible,false)end
+   end
+  end
+  function A.remove(h,context_alive)
+   if not retained[h]then return end
+-  Models.release_model(h.model,context_alive~=false)
++  if h.model then Models.release_model(h.model,context_alive~=false);h.model=nil end
+   if context_alive~=false and valid(h.binding.mesh)then h.binding.mesh:SetVisibility(h.binding.was_visible,false)end
+   retained[h]=nil;stats.removed=stats.removed+1
+  end
+  function A.stop(context_alive)local handles={};for h in pairs(retained)do handles[#handles+1]=h end;for _,h in ipairs(handles)do A.remove(h,context_alive)end end
+- function A.status()return{version=1,stats=stats,diagnostic=diagnostic,authority='visual_only',vertex_rgba_consumed=true,world_orientation_baked=true,native_yaw=0,engine_verified=false}end
++ function A.status()return{version=1,stats=stats,diagnostic=diagnostic,authority='visual_only',vertex_rgba_consumed=true,world_orientation_baked=true,
++  arrow_authority_rotation=true,projectile_pal_body_spawns=0,native_yaw=0,engine_verified=false}end
+  return A
+ end
+ return M
+--- a/client/capture/entity_capture_cache.lua
++++ b/client/capture/entity_capture_cache.lua
+@@ -3,11 +3,12 @@
+ local dir=assert(debug.getinfo(1,'S').source:match('^@(.*[/\\])'))
+ local Blob=dofile(dir..'capture_blob.lua')
+ local M={}
+-local keys={'mc_uuid','world_session','dim','view','mapping'}
++local keys={'mc_uuid','world_session','dim','view','mapping','mc_epoch','pal_uid','session_id','generation'}
+ local function same(a,b)if not a or not b then return false end;for _,k in ipairs(keys)do if a[k]~=b[k]then return false end end;return true end
+ function M.binding_request(fence,bounds)
+  return{t='entity_visual_view',op='bind',mc_uuid=fence.mc_uuid,world_session=fence.world_session,dim=fence.dim,
+-  view=fence.view,mapping=fence.mapping,bounds={table.unpack(bounds)}}
++  view=fence.view,mapping=fence.mapping,mc_epoch=fence.mc_epoch,pal_uid=fence.pal_uid,
++  session_id=fence.session_id,generation=fence.generation,bounds={table.unpack(bounds)}}
+ end
+ function M.new(o)
+  assert(o.root and type(o.current_view)=='function'and type(o.verify_host_session)=='function','Existing authenticated view and host verifier required')
+@@ -80,6 +81,8 @@
+   local fence,why=accepts(scope);if not fence then return nil,why end
+   local entry=C.rows[row.id]
+   if not entry or entry.frame~=frame or frame.id~=row.id or frame.dimension~=row.dimension or row.dimension~=fence.dim then return nil,'capture_entity_binding_mismatch'end
++  if row.category=='projectile'and(frame.category~='projectile'or frame.mc_epoch~=row.mc_epoch
++   or frame.owner~=nil and frame.owner~=row.owner or row.mc_epoch~=fence.mc_epoch)then return nil,'capture_projectile_owner_or_epoch_mismatch'end
+   if now()-(entry.created_ms or 0)>5000 then return nil,'capture_pose_stale'end
+   if o.verify_actor and o.verify_actor(row,actor)~=true then return nil,'capture_actor_binding_mismatch'end
+   return true
+--- a/client/entities.lua
++++ b/client/entities.lua
+@@ -23,7 +23,7 @@
+    pin_realm(proof)
+   end
+  end
+- local M={running=true,views={},revision=-1,pending_models=true,phase='waiting_for_authority'};local actor_bindings={}
++ local M={running=true,views={},revision=-1,pending_models=true,phase='waiting_for_authority'};local actor_bindings,projectile_bindings={},{}
+  local function read(name)
+   if o.read then return o.read(name)end
+   local f=io.open(root..name,'rb');if not f then return end;local raw=f:read('*a');f:close();assert(#raw<=1048576,'Observer snapshot too large');return J.decode(raw)
+@@ -44,9 +44,16 @@
+  end
+  local function clear_views(context_alive)
+   if o.renderer then for _,v in pairs(M.views)do if v.render_handle then o.renderer.remove(v.render_handle,context_alive)end end end
+-  M.views={};M.rendered=0;M.pending_models=true;actor_bindings={}
++  M.views={};M.rendered=0;M.native_bodies=0;M.projectile_views=0;M.pending_models=true;actor_bindings={};projectile_bindings={}
+  end
+  function M.verify_actor(row,actor)
++  if row.category=='projectile'then
++   local binding=projectile_bindings[row.id]
++   return M.running and actor==nil and binding~=nil and binding.row==row
++    and row.id=='mc:'..row.uuid and binding.projection.uuid==row.uuid and binding.projection.owner==row.owner
++    and binding.projection.source_epoch==row.source_epoch and binding.projection.mc_epoch==row.mc_epoch
++    and binding.projection.dimension==row.dimension
++  end
+   local binding=actor_bindings[row.id]
+   return M.running and binding~=nil and binding.row==row and binding.row.dimension==row.dimension
+    and binding.actor==actor and live(actor)and actor:GetAddress()==binding.address
+@@ -60,12 +67,33 @@
+   end
+   return false
+  end
++ local function inside(r,b)
++  return b and r.x>=b[1]and r.y>=b[2]and r.z>=b[3]and r.x<b[4]and r.y<b[5]and r.z<b[6]
++ end
++ local function projectile_matches(b,r,scene,state,pal)
++  if not scene or not scene.fence or not inside(r,scene.bounds)or not body_matches(b,scene)
++   or b.category~='projectile'or b.visual_only~=true or b.phase~='active'or b.id~=r.id or b.uuid~=r.uuid
++   or r.id~='mc:'..r.uuid or b.owner~=r.owner or b.dimension~=r.dimension or b.source_epoch~=state.epoch
++   or r.source_epoch~=state.epoch or b.mc_epoch~=state.mc_epoch or r.mc_epoch~=state.mc_epoch
++   or scene.fence.mc_epoch~=state.mc_epoch or b.projection_epoch~=pal.epoch then return false end
++  if scene.region_id and b.region_id~=scene.region_id then return false end
++  for _,v in ipairs(b.scopes or{})do
++   if v.mc_uuid==scene.fence.mc_uuid and v.pal_uid==o.player_uid and v.world_session==scene.fence.world_session
++    and v.view==scene.fence.view and v.mc_epoch==state.mc_epoch and v.session_id==scene.fence.session_id
++    and v.generation==scene.fence.generation and inside(r,v.bounds)then return true end
++  end
++  return false
++ end
+  function M.tick(pc)
+   assert(IsInGameThread(),'Observer tick must run on game thread')
+   if not M.running then return end
+   if not live(pc)or not session(pc)then clear_views(false);M.phase='other_or_unloaded_session';return end
+   local state=read('mc-state.json');local pal=read('pal-state.json')
+-  if not fresh(state)or not fresh(pal)or state.session~=o.session or pal.session~=o.session then clear_views();M.phase='authority_stale';return end
++  if not fresh(state)or not fresh(pal)or state.session~=o.session or pal.session~=o.session
++   or state.authority~='mc_server'or pal.authority~='pal_server'then clear_views();M.phase='authority_stale';return end
++  if M.source_epoch~=state.epoch or M.mc_epoch~=state.mc_epoch or M.projection_epoch~=pal.epoch then
++   clear_views();M.source_epoch=state.epoch;M.mc_epoch=state.mc_epoch;M.projection_epoch=pal.epoch
++  end
+   local actors={};local utility=StaticFindObject('/Script/Pal.Default__PalUtility')
+   for _,a in ipairs(FindAllOf('PalCharacter')or{})do
+    if live(a)and utility and utility:IsValid()then
+@@ -80,16 +108,28 @@
+   local bindings={};local scene=o.current_view and o.current_view()
+   for _,b in ipairs(pal.bodies or{})do if b.source_epoch==state.epoch and b.body_epoch==pal.epoch and b.phase=='active'
+    and body_matches(b,scene)then bindings[b.id]=b end end
++  local projections={}
++  for _,b in ipairs(pal.projectiles or{})do
++   if b.source_epoch==state.epoch and b.mc_epoch==state.mc_epoch and b.projection_epoch==pal.epoch then
++    projections[b.id]=projections[b.id]or{};projections[b.id][#projections[b.id]+1]=b
++   end
++  end
+   -- Publish the actual current snapshot/native_id/Actor pairing BEFORE calling
+   -- the captured renderer, including the first spawn. No nearest-Actor lookup.
+-  actor_bindings={}
++  actor_bindings={};projectile_bindings={}
+   for _,r in ipairs(state.entities or{})do
+    if r.category=='mob'and(r.alive or(r.death_time or 0)>0 and(r.death_time or 0)<=20)then
+     local b=bindings[r.id];local a=b and b.dimension==r.dimension and actors[b.native_id]
+     if a then actor_bindings[r.id]={row=r,actor=a,address=a:GetAddress(),native_id=b.native_id,body_epoch=pal.epoch}end
+-   end
+-  end
+-  local next_views={};local rendered=0
++   elseif r.category=='projectile'and r.alive and r.visual_only==true and r.damage_authority=='mc_server'then
++    for _,projection in ipairs(projections[r.id]or{})do
++     if projectile_matches(projection,r,scene,state,pal)then
++      projectile_bindings[r.id]={row=r,projection=projection};break
++     end
++    end
++   end
++  end
++  local next_views={};local rendered,native_bodies,projectile_views=0,0,0
+   for _,r in ipairs(state.entities or{})do
+    if r.category=='mob'and(r.alive or(r.death_time or 0)>0 and(r.death_time or 0)<=20)then
+     local binding=bindings[r.id];local a=binding and binding.dimension==r.dimension and actors[binding.native_id]
+@@ -109,11 +149,30 @@
+       end
+      end
+      next_views[r.id]=view
+-    end
++     native_bodies=native_bodies+1
++    end
++   elseif r.category=='projectile'and projectile_bindings[r.id]then
++    local binding=projectile_bindings[r.id];local prior=M.views[r.id]
++    local key=J.encode({state.epoch,state.mc_epoch,pal.epoch,scene.fence.world_session,scene.fence.dim,
++     scene.fence.view,scene.fence.mapping,scene.fence.session_id,scene.fence.generation,binding.projection.region_id,scene.origin,scene.bounds})
++    if prior and prior.render_handle and(prior.category~='projectile'or prior.scope_key~=key or prior.owner~=r.owner)then
++     o.renderer.remove(prior.render_handle);prior=nil
++    end
++    local view={id=r.id,kind=r.kind,category='projectile',owner=r.owner,state=r,scope_key=key,
++     render='authenticated_projectile_model_pending',source_epoch=state.epoch,mc_epoch=state.mc_epoch}
++    if o.renderer then
++     local handle=prior and prior.render_handle or o.renderer.spawn(r,nil)
++     if handle then
++      local ready=o.renderer.update(handle,r,nil);view.render_handle=handle
++      if ready~=false then view.render='mc_world_projectile';rendered=rendered+1 end
++     end
++    end
++    next_views[r.id]=view;projectile_views=projectile_views+1
+    end
+   end
+   if o.renderer then for id,v in pairs(M.views)do if not next_views[id]and v.render_handle then o.renderer.remove(v.render_handle)end end end
+   M.views=next_views;M.revision=state.revision;M.phase='observing_native_bodies';M.rendered=rendered
++  M.native_bodies=native_bodies;M.projectile_views=projectile_views
+   local n=0;for _ in pairs(next_views)do n=n+1 end;M.pending_models=not o.renderer or rendered<n
+  end
+  function M.vitals(pc)
+@@ -132,7 +191,8 @@
+  end
+  function M.status()
+   local n=0;for _ in pairs(M.views)do n=n+1 end
+-  return {running=M.running,phase=M.phase,authority='observer_only',native_bodies=n,mc_models=M.rendered or 0,
++  return {running=M.running,phase=M.phase,authority='observer_only',native_bodies=M.native_bodies or 0,
++   projectile_views=M.projectile_views or 0,observed_views=n,mc_models=M.rendered or 0,
+    pending_mc_models_and_animations=M.pending_models,damage_events_sent=0,combat_bodies_spawned=0,revision=M.revision}
+  end
+  function M.stop(context_alive)
+--- a/client/runtime/client_options.lua
++++ b/client/runtime/client_options.lua
+@@ -138,6 +138,8 @@
+   local s=view_bridge.status();local m=s.mapping
+   if s.held or not m or m.world_session~=v.world_session or m.dim~=v.dim or m.view~=v.view then return end
+   local origin,bounds,mapping
++  local binding=w.features.mc_binding
++  if not binding or type(binding.mc_epoch)~='string'then return end
+   if w.chunks then
+    local t=w.chunks.views.active_view
+    if not t or t.released or t.world_session~=v.world_session or t.dim~=v.dim or t.view~=v.view then return end
+@@ -151,8 +153,9 @@
+    origin,bounds=c.origin,receipt.bounds
+    mapping='per-block-origin:'..J.encode({origin.X,origin.Y,origin.Z,origin.y_origin or 64})
+   end
+-  return{fence={world_session=v.world_session,dim=v.dim,view=v.view,mapping=mapping,mc_uuid=v.player},
+-   origin=origin,bounds={table.unpack(bounds)}}
++  return{fence={world_session=v.world_session,dim=v.dim,view=v.view,mapping=mapping,mc_uuid=v.player,mc_epoch=binding.mc_epoch,
++   pal_uid=binding.pal_uid,session_id=binding.session_id,generation=binding.generation},
++   region_id=w.chunks and mapping or m.region_id,origin=origin,bounds={table.unpack(bounds)}}
+  end
+  if options.entity_visuals_enabled then
+   local function current_host()
+--- a/mc/src/client/java/dev/rehan/passthrough/client/EntityCaptureExporter.java
++++ b/mc/src/client/java/dev/rehan/passthrough/client/EntityCaptureExporter.java
+@@ -10,8 +10,11 @@
+ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.renderer.state.level.CameraRenderState;
++import net.minecraft.client.renderer.texture.TextureAtlas;
++import com.mojang.blaze3d.platform.TextureUtil;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.world.entity.Entity;
++import net.minecraft.world.entity.projectile.Projectile;
+ 
+ /** Bounded capture invoked by the existing render thread and authenticated
+  * HostLink connection. No service, new login, authority or entity mutation. */
+@@ -19,16 +22,19 @@
+     private static final Gson JSON=new Gson();
+     private static final String PRODUCER=UUID.randomUUID().toString();
+     private static final Path ROOT=Path.of(System.getProperty("palcraft.bridgeDir","D:/PalworldServer-LAN/PalCraft-Dev/bridge"),"entity-capture-v1");
+-    private record Binding(String uuid,String session,String dim,long view,String mapping,int[] bounds,long guestEpoch,Consumer<JsonObject> send){}
++    private record Binding(String uuid,String session,String dim,long view,String mapping,String mcEpoch,String palUid,String sessionId,long generation,int[] bounds,long guestEpoch,Consumer<JsonObject> send){}
+     private record Texture(String sha,int bytes,byte[] png){}
++    private record AtlasExport(Path png,long requestedMs){}
+     private static Binding binding;
+     private static boolean initialized;
+-    private static long epoch,seq,nextFrame;
++    private static long epoch,seq,nextFrame,resourceEpoch;
++    private static int atlasRequestsRemaining;
+     private static final Map<String,JsonObject> captures=new LinkedHashMap<>();
+     private static final Map<String,Long> capturedAt=new HashMap<>();
+     private static final Map<String,Texture> textures=new HashMap<>();
++    private static final Map<String,AtlasExport> atlasExports=new HashMap<>();
+     private static final Set<String> sentTextures=new HashSet<>();
+-    private static final int PER_FRAME=2,MAX_ENTITIES=64,MAX_VERTICES=60000,ASSET_CHUNK=48*1024,MAX_PNG=8*1024*1024,MAX_CACHE=8*1024*1024;
++    private static final int PER_FRAME=2,PROJECTILES_PER_FRAME=4,MAX_ENTITIES=64,MAX_VERTICES=60000,ASSET_CHUNK=48*1024,MAX_PNG=8*1024*1024,MAX_CACHE=8*1024*1024;
+     private EntityCaptureExporter(){}
+     public static void initialize(){
+         if(initialized)return;initialized=true;
+@@ -51,37 +57,66 @@
+         for(int i=0;i<6;i++)bounds[i]=array.get(i).getAsInt();
+         for(int i=0;i<3;i++)if(bounds[i]>=bounds[i+3])throw new IllegalArgumentException("Empty capture view");
+         String mapping=request.get("mapping").getAsString();if(mapping.isBlank())throw new IllegalArgumentException("Committed mapping required");
+-        binding=new Binding(mc.player.getUUID().toString(),view.get("world_session").getAsString(),view.get("dim").getAsString(),view.get("view").getAsLong(),mapping,bounds,GuestSession.epoch(),sender);
++        JsonObject nativeBinding=trusted.getAsJsonObject("native_binding");
++        if(nativeBinding==null||!nativeBinding.has("mc_epoch")||!request.has("mc_epoch")
++            ||!request.get("mc_epoch").equals(nativeBinding.get("mc_epoch")))throw new IllegalArgumentException("Actual MC capture epoch required");
++        for(String key:List.of("pal_uid","session_id","generation"))if(!request.has(key)||!request.get(key).equals(nativeBinding.get(key)))
++            throw new IllegalArgumentException("Entity capture native connection changed: "+key);
++        binding=new Binding(mc.player.getUUID().toString(),view.get("world_session").getAsString(),view.get("dim").getAsString(),view.get("view").getAsLong(),mapping,
++            nativeBinding.get("mc_epoch").getAsString(),nativeBinding.get("pal_uid").getAsString(),nativeBinding.get("session_id").getAsString(),nativeBinding.get("generation").getAsLong(),bounds,GuestSession.epoch(),sender);
+         epoch++;seq=0;captures.clear();capturedAt.clear();sentTextures.clear();nextFrame=0;
+     }
+     public static void unbind(){binding=null;epoch++;captures.clear();capturedAt.clear();sentTextures.clear();nextFrame=0;}
+-    public static void invalidateResources(){epoch++;seq=0;captures.clear();textures.clear();sentTextures.clear();capturedAt.clear();nextFrame=0;}
++    public static void invalidateResources(){epoch++;resourceEpoch++;seq=0;captures.clear();textures.clear();atlasExports.clear();sentTextures.clear();capturedAt.clear();nextFrame=0;}
+     private static JsonObject envelope(String type,Binding b){
+         JsonObject result=new JsonObject();result.addProperty("t",type);result.addProperty("schema",1);
+         result.addProperty("source","minecraft:entity_renderer_capture_v1");result.addProperty("read_only",true);
+         result.addProperty("mc_uuid",b.uuid);result.addProperty("world_session",b.session);result.addProperty("dim",b.dim);
+         result.addProperty("view",b.view);result.addProperty("mapping",b.mapping);result.addProperty("producer",PRODUCER);
++        result.addProperty("mc_epoch",b.mcEpoch);
++        result.addProperty("pal_uid",b.palUid);result.addProperty("session_id",b.sessionId);result.addProperty("generation",b.generation);
+         result.addProperty("epoch",epoch);result.addProperty("seq",++seq);result.addProperty("created_ms",System.currentTimeMillis());return result;
+     }
+     private static boolean inside(Entity entity,int[] b){return entity.getX()>=b[0]&&entity.getY()>=b[1]&&entity.getZ()>=b[2]&&entity.getX()<b[3]&&entity.getY()<b[4]&&entity.getZ()<b[5];}
+     private static boolean current(Binding b){
+         if(b!=binding||b.guestEpoch!=GuestSession.epoch()||!GuestSession.ready())return false;
+         JsonObject trusted=ClientBridge.trustedWorldView();if(trusted==null)return false;JsonObject v=trusted.getAsJsonObject("world_view");
+-        return !v.get("waiting_ack").getAsBoolean()&&v.get("world_session").getAsString().equals(b.session)&&v.get("dim").getAsString().equals(b.dim)&&v.get("view").getAsLong()==b.view;
++        JsonObject nativeBinding=trusted.getAsJsonObject("native_binding");
++        return nativeBinding!=null&&nativeBinding.has("mc_epoch")&&nativeBinding.get("mc_epoch").getAsString().equals(b.mcEpoch)
++            &&nativeBinding.get("pal_uid").getAsString().equals(b.palUid)&&nativeBinding.get("session_id").getAsString().equals(b.sessionId)
++            &&nativeBinding.get("generation").getAsLong()==b.generation
++            &&!v.get("waiting_ack").getAsBoolean()&&v.get("world_session").getAsString().equals(b.session)&&v.get("dim").getAsString().equals(b.dim)&&v.get("view").getAsLong()==b.view;
+     }
+     private static Texture texture(Minecraft mc,String id)throws Exception {
+         Texture old=textures.get(id);if(old!=null)return old;
+         Identifier location=Identifier.parse(id);var resource=mc.getResourceManager().getResource(location);
+-        if(resource.isEmpty()){
+-            String reason=location.getPath().contains("atlas/")?"generated_atlas_cpu_export_missing":location.getPath().contains("skin")?"dynamic_skin_cpu_resource_missing":"resource_pack_png_missing";
+-            throw new IOException(reason+":"+id);
+-        }
+-        byte[] data;try(InputStream in=resource.get().open()){data=in.readNBytes(MAX_PNG+1);}
++        byte[] data;
++        if(resource.isPresent())try(InputStream in=resource.get().open()){data=in.readNBytes(MAX_PNG+1);}
++        else if(mc.getTextureManager().getTexture(location)instanceof TextureAtlas atlas) {
++            AtlasExport export=atlasExports.get(id);
++            if(export==null) {
++                if(atlasRequestsRemaining<=0||atlasExports.size()>=4)throw new IOException("generated_atlas_readback_budget_pending:"+id);
++                var gpu=atlas.getTexture();long pixels=(long)gpu.getWidth(0)*gpu.getHeight(0);
++                if(pixels<=0||pixels>4L*1024*1024)throw new IOException("generated_atlas_pixel_budget_exceeded:"+id);
++                Path folder=ROOT.resolve("atlas-readback/"+PRODUCER+"/"+resourceEpoch);Files.createDirectories(folder);
++                String ticket=UUID.randomUUID().toString();export=new AtlasExport(folder.resolve(ticket+"_0.png"),System.currentTimeMillis());
++                atlasRequestsRemaining--;atlasExports.put(id,export);
++                // Original vanilla asynchronous level-zero readback. Its callback owns and closes
++                // the GPU buffer/NativeImage. No spin, render-thread wait, alternate atlas or PNG synthesis.
++                TextureUtil.writeAsPNG(folder,ticket,gpu,0,color->color);
++            }
++            if(!Files.exists(export.png))throw new IOException((System.currentTimeMillis()-export.requestedMs>5000
++                ?"generated_atlas_readback_failed_or_pending:":"generated_atlas_readback_pending:")+id);
++            if(Files.size(export.png)>MAX_PNG)throw new IOException("generated_atlas_png_budget_exceeded:"+id);
++            data=Files.readAllBytes(export.png);
++        } else throw new IOException((location.getPath().contains("skin")?"dynamic_skin_cpu_resource_missing:":"resource_pack_png_missing:")+id);
+         if(data.length>MAX_PNG||data.length<8||data[0]!=(byte)0x89||data[1]!='P'||data[2]!='N'||data[3]!='G')throw new IOException("not_bounded_png:"+id);
+         String sha=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
+         Files.createDirectories(ROOT.resolve("textures"));Path tmp=ROOT.resolve("textures/"+sha+".tmp"),target=ROOT.resolve("textures/"+sha+".png");
+         if(!Files.exists(target)){Files.write(tmp,data);Files.move(tmp,target,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
+-        Texture result=new Texture(sha,data.length,data);textures.put(id,result);return result;
++        Texture result=new Texture(sha,data.length,data);textures.put(id,result);
++        AtlasExport exported=atlasExports.remove(id);if(exported!=null)Files.deleteIfExists(exported.png);
++        return result;
+     }
+     private static void sendTexture(Binding b,String id,Texture texture){
+         if(sentTextures.contains(texture.sha))return;
+@@ -100,18 +135,23 @@
+         Binding b=binding;if(!initialized||b==null)return;
+         if(!current(b)||mc.level==null||mc.player==null){unbind();return;}
+         long now=System.currentTimeMillis();if(now<nextFrame)return;nextFrame=now+100;
++        atlasRequestsRemaining=1; // one bounded original-atlas request per existing 100 ms capture pass
+         List<Entity> entities=new ArrayList<>();for(Entity entity:mc.level.entitiesForRendering())if(entity!=mc.player&&entity.isAlive()&&inside(entity,b.bounds))entities.add(entity);
+-        entities.sort(Comparator.comparingDouble(e->e.distanceToSqr(mc.player)));
++        // A short-lived arrow must reach the original renderer before stationary bodies consume its slots.
++        entities.sort(Comparator.<Entity>comparingInt(e->e instanceof Projectile?0:1).thenComparingDouble(e->e.distanceToSqr(mc.player)));
+         int scopedEntities=entities.size();
+         if(entities.size()>MAX_ENTITIES)entities=entities.subList(0,MAX_ENTITIES);
+         entities.sort(Comparator.comparingLong(e->capturedAt.getOrDefault(e.getUUID().toString(),0L)));
+         Set<String> present=new HashSet<>();for(Entity entity:entities)present.add("mc:"+entity.getUUID());
+         captures.keySet().removeIf(id->!present.contains(id));
+-        for(int index=0;index<Math.min(PER_FRAME,entities.size());index++){
+-            Entity entity=entities.get(index);String id="mc:"+entity.getUUID();JsonObject row=new JsonObject();row.addProperty("id",id);
++        int projectileBudget=PROJECTILES_PER_FRAME,bodyBudget=PER_FRAME;
++        for(Entity entity:entities){
++            if(entity instanceof Projectile){if(projectileBudget--<=0)continue;}else if(bodyBudget--<=0)continue;
++            String id="mc:"+entity.getUUID();JsonObject row=new JsonObject();row.addProperty("id",id);
+             row.addProperty("dimension",b.dim);row.addProperty("captured_ms",now);
+             try{
+                 JsonObject capture=JSON.toJsonTree(VanillaEntityCapture.entity(entity,camera.cameraEntityPartialTicks,camera,MAX_VERTICES)).getAsJsonObject();
++                capture.addProperty("mc_epoch",b.mcEpoch);
+                 capture.addProperty("captured_ms",now);capture.addProperty("seq",PRODUCER+":"+epoch+":"+(++seq));
+                 JsonObject resolved=new JsonObject();JsonArray errors=new JsonArray();
+                 for(JsonElement element:capture.getAsJsonArray("batches")){
+--- a/mc/src/client/java/dev/rehan/passthrough/client/visual/VanillaEntityCapture.java
++++ b/mc/src/client/java/dev/rehan/passthrough/client/visual/VanillaEntityCapture.java
+@@ -6,16 +6,21 @@
+ import java.nio.file.*;
+ import java.util.*;
+ import com.mojang.blaze3d.vertex.*;
++import dev.rehan.passthrough.PalEntityBridge;
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.model.Model;
+ import net.minecraft.client.renderer.*;
+ import net.minecraft.client.renderer.entity.EntityRenderer;
+ import net.minecraft.client.renderer.entity.state.EntityRenderState;
++import net.minecraft.client.renderer.entity.state.ArrowRenderState;
++import net.minecraft.client.renderer.item.ItemStackRenderState;
+ import net.minecraft.client.renderer.rendertype.RenderType;
+ import net.minecraft.client.renderer.state.level.CameraRenderState;
+ import net.minecraft.client.renderer.texture.UvMapping;
+ import net.minecraft.resources.Identifier;
++import net.minecraft.client.resources.model.geometry.ItemQuads;
+ import net.minecraft.world.entity.Entity;
++import net.minecraft.world.entity.projectile.Projectile;
+ 
+ public final class VanillaEntityCapture implements InvocationHandler {
+     private final List<Map<String,Object>> batches=new ArrayList<>();
+@@ -32,13 +37,14 @@
+         if(method.getDeclaringClass()==Object.class)return switch(name){case"toString"->"VanillaEntityCaptureCollector";case"hashCode"->System.identityHashCode(proxy);case"equals"->proxy==a[0];default->null;};
+         if(name.equals("order")){order=(Integer)a[0];return collector;}
+         if(name.equals("submitModel")&&a.length==9&&a[3]instanceof RenderType){model(a);return null;}
++        if(name.equals("submitItem")&&a.length==8&&a[6]instanceof ItemQuads){item(a);return null;}
+         if(name.equals("submitCustomGeometry")){
+             var type=(RenderType)a[1];var recorder=new Recorder();
+             ((SubmitNodeCollector.CustomGeometryRenderer)a[2]).render(((PoseStack)a[0]).last(),recorder);
+             record(type,recorder.finish(),"custom_geometry",type.primitiveTopology().toString(),0,0);return null;
+         }
+         if(method.isDefault())return InvocationHandler.invokeDefault(proxy,method,a);
+-        // Text/shadow/leash/item/block submissions are not silently declared
++        // Text/shadow/leash/block and unsupported item effects are not silently declared
+         // visible. Their exact missing path remains in this frame's diagnostics.
+         unsupported.merge(name,1,Integer::sum);return null;
+     }
+@@ -49,6 +55,24 @@
+         UvMapping mapping=(UvMapping)a[7];var recorder=new Recorder();VertexConsumer sink=mapping==null?recorder:mapping.wrap(recorder);
+         model.setupAnim(state);model.renderToBuffer(pose,sink,light,overlay,color);
+         record(type,recorder.finish(),model.getClass().getName(),"QUADS",light,overlay);
++    }
++    private void item(Object[] a)throws ReflectiveOperationException {
++        // Exact 26.3 submitItem inputs already include the original item model transforms,
++        // camera-facing firework basis, baked atlas UVs and tint layers. No replacement model.
++        PoseStack pose=(PoseStack)a[0];int light=(Integer)a[2],overlay=(Integer)a[3],outline=(Integer)a[4];
++        if(outline!=0){unsupported.merge("submitItemOutline",1,Integer::sum);return;}
++        if(a[7]!=ItemStackRenderState.FoilType.NONE){unsupported.merge("submitItemFoil_"+a[7],1,Integer::sum);return;}
++        int[] tints=(int[])a[5];ItemQuads quads=(ItemQuads)a[6];
++        var recorders=new LinkedHashMap<RenderType,Recorder>();var instance=new QuadInstance();
++        instance.setLightCoords(light);instance.setOverlayCoords(overlay);
++        for(var quad:quads.all()) {
++            var material=quad.materialInfo();int index=material.tintIndex();
++            instance.setColor(material.isTinted()&&index>=0&&index<tints.length?tints[index]:-1);
++            // The same vanilla VertexConsumer routine used by ItemFeatureRenderer owns
++            // positions, normals, atlas UVs, vertex color and material light emission.
++            recorders.computeIfAbsent(material.itemRenderType(),ignored->new Recorder()).putBakedQuad(pose.last(),quad,instance);
++        }
++        for(var entry:recorders.entrySet())record(entry.getKey(),entry.getValue().finish(),"actual_item_submit_quads","QUADS",light,overlay);
+     }
+     private static Object field(Object value,String name)throws ReflectiveOperationException {
+         Class<?> type=value.getClass();while(type!=null){try{Field f=type.getDeclaredField(name);f.setAccessible(true);return f.get(value);}catch(NoSuchFieldException e){type=type.getSuperclass();}}
+@@ -88,6 +112,16 @@
+         frame.put("mc_uuid",entity.getUUID().toString());frame.put("id","mc:"+entity.getUUID());
+         frame.put("kind",net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
+         frame.put("dimension",entity.level().dimension().identifier().toString());
++        frame.put("category",entity instanceof Projectile?"projectile":"entity");
++        if(entity instanceof Projectile projectile) {
++            UUID owner=PalEntityBridge.projectileOwnerUuid(projectile);
++            if(owner!=null)frame.put("owner","mc:"+owner);
++        }
++        if(state instanceof ArrowRenderState arrow) {
++            // Exact 26.3 ArrowRenderer basis: Y(yRot - 90) followed by Z(xRot).
++            // Its own model animation/shake remains in the original vertex stream.
++            frame.put("rotation_model","arrow_yaw_pitch");frame.put("yaw",arrow.yRot);frame.put("pitch",arrow.xRot);
++        }
+         frame.put("x",state.x);frame.put("y",state.y);frame.put("z",state.z);return frame;
+     }
+     public static boolean exportTexture(Identifier texture,Path root)throws IOException {
+--- a/mc/src/main/java/dev/rehan/passthrough/PalEntityBridge.java
++++ b/mc/src/main/java/dev/rehan/passthrough/PalEntityBridge.java
+@@ -3,6 +3,7 @@
+ import com.google.gson.*;
+ import java.io.IOException;
+ import java.nio.file.*;
++import java.nio.charset.StandardCharsets;
+ import java.time.Instant;
+ import java.util.*;
+ import net.minecraft.core.registries.BuiltInRegistries;
+@@ -14,10 +15,24 @@
+ import net.minecraft.world.entity.LivingEntity;
+ import net.minecraft.world.entity.Mob;
+ import net.minecraft.world.entity.projectile.Projectile;
++import dev.rehan.passthrough.session.BridgeSessions;
+ import java.util.function.Function;
+ 
+ /** Trusted server-file transport. Observing clients never get an entity damage operation. */
+ public final class PalEntityBridge {
++    /** Implemented on the actual Projectile by the existing mixin, from its persisted EntityReference. */
++    public interface ProjectileIdentity { UUID passthrough$ownerUuid(); }
++    public static UUID projectileOwnerUuid(Projectile p) {
++        if(p instanceof ProjectileIdentity identity)return identity.passthrough$ownerUuid();
++        Entity owner=p.getOwner();return owner==null?null:owner.getUUID();
++    }
++    private static UUID damageSourceUuid(DamageSource damage,Entity fallback) {
++        if(damage.getDirectEntity() instanceof Projectile projectile) {
++            UUID owner=projectileOwnerUuid(projectile);
++            return owner!=null?owner:projectile.getUUID();
++        }
++        return fallback.getUUID();
++    }
+     public record HostEntity(String id, String kind, double x, double y, double z, float yaw,
+                              float hp, float maxHp, float width, float height, boolean alive,
+                              boolean player, String playerUid, String group, String target,
+@@ -286,9 +301,9 @@
+         if(attacker!=null&&MobWar.isProxy(attacker))return false;
+         // Pal already runs hunger and environmental physics. Only MC starvation must be suppressed altogether.
+         if(source.typeHolder().unwrapKey().map(k->k.identifier().toString()).orElse("").equals("minecraft:starve"))return false;
+-        JsonObject event=envelope("entity_damage","mc_server");String id=UUID.randomUUID().toString();
++        JsonObject event=envelope("entity_damage","mc_server");String id=hitId(source,h.id());
+         event.addProperty("id",id);event.addProperty("source_epoch",epoch);event.addProperty("target_epoch",palEpoch);
+-        event.addProperty("target",h.id());event.addProperty("source",EntityCombatLedger.mcId((attacker!=null?attacker:p).getUUID()));
++        event.addProperty("target",h.id());event.addProperty("source",EntityCombatLedger.mcId(damageSourceUuid(source,attacker!=null?attacker:p)));
+         event.addProperty("dimension",p.level().dimension().identifier().toString());
+         event.addProperty("source_kind",attacker!=null?BuiltInRegistries.ENTITY_TYPE.getKey(attacker.getType()).toString():"minecraft:environment");
+         event.addProperty("source_player",attacker instanceof ServerPlayer);event.addProperty("environment",attacker==null);
+@@ -297,7 +312,8 @@
+         event.addProperty("amount",amount);
+         event.addProperty("kind",source.typeHolder().unwrapKey().map(k->k.identifier().toString()).orElse("minecraft:generic"));
+         event.addProperty("x",attacker!=null?attacker.getX():p.getX());event.addProperty("y",attacker!=null?attacker.getY():p.getY());event.addProperty("z",attacker!=null?attacker.getZ():p.getZ());
+-        try{write(ROOT.resolve("mc-hit-"+id+".json"),event);pending.put(id,ticks);outgoing++;return true;}
++        addProjectileEvidence(event,source);
++        try{return persistHit(event);}
+         catch(IOException e){error=e.toString();return false;}
+     }
+ 
+@@ -319,13 +335,13 @@
+         boolean environment=attacker==null;
+         if(environment&&(host.player()||!Set.of("minecraft:lava","minecraft:in_fire","minecraft:on_fire").contains(kind)))return false;
+         if (attacker != null && MobWar.isProxy(attacker)) return false; // imported damage never echoes back
+-        String id = UUID.randomUUID().toString();
++        String id = hitId(damage,host.id());
+         JsonObject event = envelope("entity_damage", "mc_server");
+         event.addProperty("id", id);
+         event.addProperty("source_epoch", epoch);
+         event.addProperty("target_epoch", palEpoch);
+         event.addProperty("target", host.id());
+-        event.addProperty("source", EntityCombatLedger.mcId((environment?proxy:attacker).getUUID()));
++        event.addProperty("source", EntityCombatLedger.mcId(damageSourceUuid(damage,environment?proxy:attacker)));
+         event.addProperty("source_kind",environment?"minecraft:environment_proxy":BuiltInRegistries.ENTITY_TYPE.getKey(attacker.getType()).toString());
+         event.addProperty("environment",environment);event.addProperty("source_proxy",environment);
+         event.addProperty("dimension",proxy.level().dimension().identifier().toString());
+@@ -335,13 +351,54 @@
+         event.addProperty("kind",kind);
+         Entity from=environment?proxy:attacker;
+         event.addProperty("x", from.getX()); event.addProperty("y",from.getY()); event.addProperty("z",from.getZ());
++        addProjectileEvidence(event,damage);
+         try {
+-            write(ROOT.resolve("mc-hit-"+id+".json"),event);
+-            pending.put(id,ticks);
+-            outgoing++;
+-            Passthrough.events.accept(event.toString()); // observers may display it; must never apply it
+-            return true;
++            return persistHit(event);
+         } catch (IOException e) { error = e.toString(); return false; }
++    }
++
++    /** The real direct projectile and real target define one contact, including piercing's distinct targets. */
++    private static String hitId(DamageSource damage,String target) {
++        if (damage.getDirectEntity() instanceof Projectile p) {
++            String kind=damage.typeHolder().unwrapKey().map(k->k.identifier().toString()).orElse("minecraft:generic");
++            return UUID.nameUUIDFromBytes(("palcraft:projectile-contact\n"+p.getUUID()+"\n"+target+"\n"+kind)
++                    .getBytes(StandardCharsets.UTF_8)).toString();
++        }
++        return UUID.randomUUID().toString();
++    }
++
++    private static void addProjectileEvidence(JsonObject event,DamageSource damage) {
++        event.addProperty("mc_epoch",BridgeSessions.mcEpoch());
++        if (!(damage.getDirectEntity() instanceof Projectile p)) return;
++        event.addProperty("direct_entity",EntityCombatLedger.mcId(p.getUUID()));
++        event.addProperty("direct_kind",BuiltInRegistries.ENTITY_TYPE.getKey(p.getType()).toString());
++        UUID owner=projectileOwnerUuid(p);
++        event.addProperty("projectile_owner_present",owner!=null);
++        event.addProperty("projectile_owner_loaded",p.getOwner()!=null);
++        if (owner!=null) event.addProperty("projectile_owner",EntityCombatLedger.mcId(owner));
++        event.addProperty("contact_dimension",p.level().dimension().identifier().toString());
++        event.addProperty("contact_x",p.getX());event.addProperty("contact_y",p.getY());event.addProperty("contact_z",p.getZ());
++        event.addProperty("contact_authority","vanilla_server_hurt");
++    }
++
++    private static boolean persistHit(JsonObject event) throws IOException {
++        String id=str(event,"id");Path path=ROOT.resolve("mc-hit-"+id+".json");
++        JsonObject prior=read(path);
++        if (prior!=null) {
++            // Keep the first durable intent. Changed epochs/owners/amounts remain an explicit hold;
++            // an MC crash or reconnect cannot manufacture a second native hit for the same arrow.
++            for(String key:List.of("session","source_epoch","target_epoch","target","source","source_kind","kind","dimension",
++                    "environment","source_player","source_proxy","player_session","mc_epoch","direct_entity","direct_kind",
++                    "projectile_owner_present","projectile_owner_loaded","projectile_owner","contact_dimension","contact_authority","contact_x","contact_y","contact_z")) {
++                if(!Objects.equals(prior.get(key),event.get(key))) { error="projectile_contact_conflict_or_stale_epoch:"+id;rejected++;return false; }
++            }
++            if(number(prior,"amount")!=number(event,"amount")) { error="projectile_contact_amount_conflict:"+id;rejected++;return false; }
++            pending.put(id,ticks);return true;
++        }
++        write(path,event); // mandatory before vanilla consumes the arrow or the Pal processor can mutate HP
++        pending.put(id,ticks);outgoing++;
++        Passthrough.events.accept(event.toString()); // observation only; never a client damage operation
++        return true;
+     }
+ 
+     /** Native deaths are notifications only; MC already ran its normal death/loot path. */
+@@ -350,21 +407,25 @@
+         JsonObject event = envelope("entity_death", "mc_server");
+         event.addProperty("entity",EntityCombatLedger.mcId(e.getUUID()));
+         event.addProperty("drop_owner","minecraft");
++        event.addProperty("dimension",e.level().dimension().identifier().toString());
+         if (source.getEntity()!=null) event.addProperty("killer",EntityCombatLedger.mcId(source.getEntity().getUUID()));
++        addProjectileEvidence(event,source);
+         Passthrough.events.accept(event.toString());
+     }
+ 
+     private static void publish(MinecraftServer server) throws IOException {
+         JsonObject state = envelope("entity_snapshot","mc_server");
+         state.addProperty("epoch",epoch); state.addProperty("revision",++revision);
++        state.addProperty("mc_epoch",BridgeSessions.mcEpoch());
+         state.addProperty("ready",ready());
+         JsonArray rows = new JsonArray();
+         Set<UUID> seen = new HashSet<>();
+-        outer: for (ServerLevel level : server.getAllLevels()) {
++        // Short-lived projectiles must be published before a dense body population fills the existing 512-row cap.
++        outer: for (boolean projectiles : List.of(true,false)) for (ServerLevel level : server.getAllLevels()) {
+             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                 if (player.level()!=level) continue;
+                 for (Entity e : level.getEntities((Entity)null,player.getBoundingBox().inflate(96),
+-                        a -> (a instanceof Mob || a instanceof Projectile) && !MobWar.isProxy(a))) {
++                        a -> (projectiles?a instanceof Projectile:a instanceof Mob) && !MobWar.isProxy(a))) {
+                     if (!seen.add(e.getUUID())) continue;
+                     rows.add(row(e,level));
+                     if (rows.size()>=LIMIT) break outer;
+@@ -372,6 +433,7 @@
+             }
+         }
+         state.add("entities", rows);
++        state.addProperty("entity_limit_reached",rows.size()>=LIMIT);
+         state.add("host_proxies",MobWar.proxySnapshot());
+         JsonArray confirmedViews=new JsonArray();
+         for(ServerPlayer p:server.getPlayerList().getPlayers()){
+@@ -397,6 +459,8 @@
+     private static JsonObject row(Entity e, ServerLevel level) {
+         JsonObject r = new JsonObject();
+         r.addProperty("id",EntityCombatLedger.mcId(e.getUUID())); r.addProperty("entity_id",e.getId());
++        r.addProperty("uuid",e.getUUID().toString());
++        r.addProperty("source_epoch",epoch);r.addProperty("mc_epoch",BridgeSessions.mcEpoch());
+         r.addProperty("kind",BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString());
+         r.addProperty("dimension",level.dimension().identifier().toString());
+         r.addProperty("category",e instanceof Mob?"mob":"projectile");
+@@ -423,7 +487,23 @@
+         }
+         if(e instanceof net.minecraft.world.entity.monster.Creeper creeper)r.addProperty("swelling",creeper.getSwelling(1));
+         if(e instanceof net.minecraft.world.entity.animal.pig.Pig pig)r.addProperty("pig_variant",pig.getVariant().unwrapKey().map(k->k.identifier().toString()).orElse("minecraft:temperate"));
+-        if (e instanceof Projectile p && p.getOwner()!=null) r.addProperty("owner",EntityCombatLedger.mcId(p.getOwner().getUUID()));
++        if (e instanceof Projectile p) {
++            UUID owner=projectileOwnerUuid(p);if(owner!=null)r.addProperty("owner",EntityCombatLedger.mcId(owner));
++            r.addProperty("age",e.tickCount);
++            r.addProperty("damage_authority","mc_server");r.addProperty("visual_only",true);
++            JsonArray scopes=new JsonArray();
++            for(ServerPlayer player:level.getServer().getPlayerList().getPlayers()) {
++                if(player.level()!=level||!player.getBoundingBox().inflate(96).intersects(e.getBoundingBox()))continue;
++                JsonObject binding=playerSession.apply(player);if(binding==null)continue;
++                JsonObject view=WorldCompatibility.playerView(player);if(view.get("waiting_ack").getAsBoolean())continue;
++                JsonObject scope=new JsonObject();scope.addProperty("mc_uuid",player.getUUID().toString());
++                scope.addProperty("pal_uid",str(binding,"pal_uid"));scope.addProperty("session_id",str(binding,"session_id"));
++                scope.addProperty("generation",binding.get("generation").getAsLong());scope.addProperty("mc_epoch",BridgeSessions.mcEpoch());
++                scope.addProperty("world_session",str(view,"world_session"));scope.addProperty("dim",str(view,"dim"));
++                scope.addProperty("view",view.get("view").getAsLong());scopes.add(scope);
++            }
++            r.add("view_scopes",scopes);
++        }
+         return r;
+     }
+ 
+--- a/mc/src/main/java/dev/rehan/passthrough/WorldBridge.java
++++ b/mc/src/main/java/dev/rehan/passthrough/WorldBridge.java
+@@ -3,7 +3,6 @@
+ import com.google.gson.JsonArray;
+ import com.google.gson.JsonObject;
+ import net.minecraft.core.registries.BuiltInRegistries;
+-import java.util.Locale;
+ import java.util.Map;
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+@@ -12,10 +11,6 @@
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.entity.Entity;
+-import net.minecraft.world.entity.player.Player;
+-import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+-import net.minecraft.world.entity.projectile.Projectile;
+-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.state.BlockState;
+@@ -206,14 +201,10 @@
+ 		});
+ 	}
+ 
+-	/** Arrows the host already hit something with (they stay where they hit and aren't reported again). */
+-	private static final String HIT_TAG = "passthrough_hit";
+-
+-	/** Every server tick: block changes, and projectiles in flight for the host to trace through its own world. */
++	/** Projectiles share PalEntityBridge's UUID/epoch/dimension snapshots and vanilla server collision. */
+ 	static void tick(final MinecraftServer s) {
+ 		WorldCompatibility.tick(s);
+ 		if (Passthrough.active) {
+-			reportProjectiles(s.overworld());
+             reportDrops(s);
+ 		}
+ 
+@@ -245,63 +236,10 @@
+         }
+     }
+ 
+-	/**
+-	 * Steve's arrows (bow, crossbow) and crossbow fireworks in flight: {"t":"proj","p":[[id,kind,x,y,z],...]}. Mobs'
+-	 * arrows aren't traced by the host: they hit its people's proxies here.
+-	 */
+-	private static void reportProjectiles(final ServerLevel level) {
+-		StringBuilder b = null;
+-		for (Entity e : level.getAllEntities()) {
+-			String kind = null;
+-			if (!(e instanceof Projectile projectile) || !(projectile.getOwner() instanceof Player)) {
+-				continue;
+-			}
+-
+-			if (e instanceof AbstractArrow arrow && !arrow.entityTags().contains(HIT_TAG) && arrow.getDeltaMovement().lengthSqr() > 1.0E-4) {
+-				kind = "arrow";
+-			} else if (e instanceof FireworkRocketEntity rocket && rocket.isShotAtAngle()) {
+-				kind = "firework"; // not the ones boosting an elytra flight
+-			}
+-
+-			if (kind != null) {
+-				b = b == null ? new StringBuilder("{\"t\":\"proj\",\"p\":[") : b.append(',');
+-				b.append(String.format(Locale.ROOT, "[%d,\"%s\",%.3f,%.3f,%.3f]", e.getId(), kind, e.getX(), e.getY(), e.getZ()));
+-			}
+-		}
+-
+-		if (b != null) {
+-			Passthrough.events.accept(b.append("]}").toString());
+-		}
+-	}
+-
+-	/**
+-	 * The host traced a projectile into something of its own: a firework bursts there; an arrow goes into a person
+-	 * or car (gone) or sticks where it hit a wall.
+-	 */
++	/** Runtime handles and client traces cannot move, discard or damage a real projectile. */
++	@Deprecated
+ 	public static void projectileHit(final int id, final double x, final double y, final double z, final boolean stick) {
+-		MinecraftServer s = server;
+-		if (s == null) {
+-			return;
+-		}
+-
+-		s.execute(() -> {
+-			ServerLevel level = s.overworld();
+-			Entity e = level.getEntity(id);
+-			if (e instanceof FireworkRocketEntity) {
+-				e.setPos(x, y, z);
+-				level.broadcastEntityEvent(e, (byte) 17);
+-				e.discard();
+-			} else if (e instanceof AbstractArrow) {
+-				if (stick) {
+-					e.setPos(x, y, z);
+-					e.setDeltaMovement(Vec3.ZERO);
+-					e.setNoGravity(true);
+-					e.addTag(HIT_TAG);
+-				} else {
+-					e.discard();
+-				}
+-			}
+-		});
++		Passthrough.LOG.warn("Rejected legacy projhit for runtime entity {}; vanilla server collision owns impact", id);
+ 	}
+ 
+ 	/** Server thread, from Level.setBlock: remember the change; flushed once per tick. */
+--- a/mc/src/main/java/dev/rehan/passthrough/mixin/ProjectileMixin.java
++++ b/mc/src/main/java/dev/rehan/passthrough/mixin/ProjectileMixin.java
+@@ -1,8 +1,11 @@
+ package dev.rehan.passthrough.mixin;
+ 
+ import dev.rehan.passthrough.MobWar;
++import dev.rehan.passthrough.PalEntityBridge;
+ import net.minecraft.world.entity.Entity;
++import net.minecraft.world.entity.EntityReference;
+ import net.minecraft.world.entity.projectile.Projectile;
++import java.util.UUID;
+ import org.spongepowered.asm.mixin.Mixin;
+ import org.spongepowered.asm.mixin.Shadow;
+ import org.spongepowered.asm.mixin.injection.At;
+@@ -11,7 +14,9 @@
+ 
+ /** Cross-engine projectiles use the MC server's one collision/hurt path for players and mobs alike. */
+ @Mixin(Projectile.class)
+-abstract class ProjectileMixin {
++abstract class ProjectileMixin implements PalEntityBridge.ProjectileIdentity {
++	@Shadow protected EntityReference<Entity> owner;
++	@Override public UUID passthrough$ownerUuid() { return owner==null?null:owner.getUUID(); }
+ 	@Shadow
+ 	public abstract Entity getOwner();
+ 
+--- a/server/entities.lua
++++ b/server/entities.lua
+@@ -70,8 +70,8 @@
+  local database
+  for _,a in ipairs(FindAllOf('PalDatabaseCharacterParameter')or{})do if live(a)then database=a;break end end
+  assert(live(database),'Character database unavailable')
+- local M={running=true,session=session,epoch=epoch,revision=0,ticks=0,bodies={},native={},by_actor={},by_parameter={},
+-  hooks={},errors={},confirmed={spawns=0,native_damage_observations=0,pal_damage=0,deaths=0},unprojected={},scenes={},phase='waiting_for_mc_server'}
++ local M={running=true,session=session,epoch=epoch,revision=0,ticks=0,bodies={},projectiles={},native={},by_actor={},by_parameter={},
++  hooks={},errors={},hit_attribution={},confirmed={spawns=0,native_damage_observations=0,pal_damage=0,deaths=0},unprojected={},scenes={},phase='waiting_for_mc_server'}
+  local function numeric(v)return type(v)=='number'and v or fp:Convert_FixedPoint64ToFloat(v)end
+  local function parameter(a)local cp=a:GetCharacterParameterComponent();assert(live(cp),'Character component unavailable');local ip=cp:GetIndividualParameter();assert(live(ip),'Individual parameter unavailable');return cp,ip end
+  local function id_for(a)
+@@ -83,6 +83,24 @@
+  local function inside(r,b)return r.x>=b[1]and r.y>=b[2]and r.z>=b[3]and r.x<b[4]and r.y<b[5]and r.z<b[6]end
+  local function covered(r,scene)
+   for _,b in ipairs(scene.coverages)do if inside(r,b)then return true end end;return false
++ end
++ local function projectile_projection(r,scene,q)
++  -- An MC contact never requests a Pal Character body. This is only the exact
++  -- UUID's committed native mapping, consumed by the personal visual observer.
++  local scopes=J.array()
++  for _,v in ipairs(scene.players)do if inside(r,v.bounds)and v.mc_epoch==r.mc_epoch then
++   for _,accepted in ipairs(r.view_scopes)do
++    if accepted.mc_uuid==v.mc_uuid and accepted.pal_uid==v.pal_uid and accepted.session_id==v.session_id
++     and accepted.generation==v.generation and accepted.mc_epoch==v.mc_epoch
++     and accepted.world_session==v.world_session and accepted.dim==scene.dim and accepted.view==v.view then
++     scopes[#scopes+1]=v;break
++    end
++   end
++  end end
++  if #scopes==0 then return end
++  return{id=r.id,uuid=r.uuid,kind=r.kind,owner=r.owner,category='projectile',phase='active',visual_only=true,
++   source_epoch=q.epoch,mc_epoch=q.mc_epoch,projection_epoch=epoch,dimension=r.dimension,
++   region_id=scene.region_id,origin=scene.origin,scopes=scopes}
+  end
+  local function body_for(id,target)
+   for _,e in pairs(M.bodies)do
+@@ -190,8 +208,24 @@
+   assert(q.dimension==target.dimension or(q.dimension==nil and target.dimension=='minecraft:overworld'),'Native damage world changed')
+   local cp=target.cp;assert(not cp:IsDead(),'Target already dead')
+   local attacker,binding
+-  if q.source_player then attacker,binding=authenticated_player(q.source:sub(4),q.player_session);assert(attacker,'Verified player unavailable: '..tostring(binding))
+-  elseif not q.environment then local body=body_for(q.source,target);assert(body and body.phase=='active'and live(body.actor),'MC attacker body unavailable');attacker=body.actor end
++  local function held_projectile(reason)
++   return{ok=false,accepted=false,status='held_native_projectile_attacker',reason=reason,
++    native_damage_observed=false,native_route='none',native_mutation_attempted=false,drop_owner='palworld'}
++  end
++  if q.direct_entity then
++   if not q.projectile_owner_present then return held_projectile('actual_projectile_has_no_owner')end
++   if not q.projectile_owner_loaded then return held_projectile('actual_projectile_owner_unloaded')end
++   if q.environment then return held_projectile('projectile_cannot_use_environmental_damage')end
++  end
++  if q.source_player then
++   attacker,binding=authenticated_player(q.source:sub(4),q.player_session)
++   if not attacker and q.direct_entity then return held_projectile('verified_player_unavailable:'..tostring(binding))end
++   assert(attacker,'Verified player unavailable: '..tostring(binding))
++  elseif not q.environment then
++   local body=body_for(q.source,target)
++   if q.direct_entity and(not body or body.phase~='active'or not live(body.actor))then return held_projectile('exact_committed_owner_body_unavailable')end
++   assert(body and body.phase=='active'and live(body.actor),'MC attacker body unavailable');attacker=body.actor
++  end
+   local before,shield_before=numeric(cp:GetHP()),numeric(target.ip:GetShieldHP())
+   local alive_before,dying_before=not cp:IsDead(),cp:IsDying()
+   local power=math.max(1,math.floor(q.amount*scale+.5))
+@@ -208,7 +242,7 @@
+     HitLocation=target.actor:K2_GetActorLocation(),IsLeanBack=false,IsBlow=false,SneakAttackRate=1,DamageRatePerCollision=1,
+     PvPBuildingDamageRate=1,PvPPlayerToGuildPalDamageRate=1,CollectionObjectDamageRate=1,WeaponDamageRatePvP=1,
+     bAttackableToFriend=false,NoDamage=false,IgnoreShield=false,IgnorePlayerEquipItemDamage=false,bCannotKill=false,
+-    bIsExplosionDamage=q.kind:find('explosion',1,true)~=nil}
++    bIsExplosionDamage=q.kind=='minecraft:fireworks'or q.kind:find('explosion',1,true)~=nil}
+    local info=utility:MakeDamageInfo(make)
+    -- The native calculator, friendly-fire checks, shield/armor, AI retaliation and death pipeline remain enabled.
+    info.AttackerGroupID=plain_guid(ip:GetGroupId())
+@@ -222,7 +256,7 @@
+    status=changed and'applied'or observed and'blocked_by_native_rules'or'pending_native_confirmation',
+    before_hp=before,after_hp=after,before_shield=shield_before,after_shield=shield_after,alive=not cp:IsDead(),dying=cp:IsDying(),
+    before_alive=alive_before,before_dying=dying_before,
+-   native_route=q.environment and'SlipDamage'or'ProcessDamageAndPlayEffectsByDamageInfo',player_attributed=binding~=nil,drop_owner='palworld'}
++   native_route=q.environment and'SlipDamage'or'ProcessDamageAndPlayEffectsByDamageInfo',native_mutation_attempted=true,player_attributed=binding~=nil,drop_owner='palworld'}
+  end
+  local protocol=P.new{session=session,epoch=epoch,read=read,write=write,now=now,apply=function(q)
+   M.current_apply_serial=M.damage_serial or 0;M.applying_damage=q
+@@ -290,6 +324,11 @@
+   else
+    local defender=id_for(owner)
+    M.last_native_damage={defender=defender,serial=M.damage_serial,amount=result.Damage}
++   local expected=M.applying_damage
++   if expected and expected.target==defender and P.finite(result.Damage)and result.Damage>0 then
++    M.hit_attribution[defender]={id=expected.id,source=expected.source,direct_entity=expected.direct_entity,
++     projectile_owner=expected.projectile_owner,dimension=expected.dimension,source_epoch=expected.source_epoch,mc_epoch=expected.mc_epoch}
++   else M.hit_attribution[defender]=nil end -- a later ordinary Pal hit retains its own native killer
+   end
+  end
+  local function hook(path,pre,post)
+@@ -312,7 +351,12 @@
+   local ok,id=pcall(id_for,a);if not ok then M.errors.death=tostring(id);return end
+   if not M.dead_seen then M.dead_seen={}end
+   if not M.dead_seen[id]then M.dead_seen[id]=true;M.confirmed.deaths=M.confirmed.deaths+1
+-   write('pal-death-'..guid(ids:NewGuid())..'.json',{v=1,t='entity_death',authority='pal_server',session=session,epoch=epoch,entity=id,drop_owner='palworld',unix=now()})
++   local event={v=1,t='entity_death',authority='pal_server',session=session,epoch=epoch,entity=id,drop_owner='palworld',unix=now()}
++   local hit=M.hit_attribution[id]
++   if hit then event.contact_id=hit.id;event.killer=hit.source;event.direct_entity=hit.direct_entity;event.projectile_owner=hit.projectile_owner
++    event.dimension=hit.dimension;event.source_epoch=hit.source_epoch;event.mc_epoch=hit.mc_epoch end
++   write('pal-death-'..guid(ids:NewGuid())..'.json',event)
++   M.hit_attribution[id]=nil
+   end
+  end)
+  local function scan()
+@@ -383,7 +427,8 @@
+    bodies[#bodies+1]={id=e.id,native_id=e.native_id,kind=e.state.kind,dimension=e.state.dimension,phase=e.phase,
+     source_epoch=protocol.source_epoch,body_epoch=epoch,actor_name=e.actor:GetFullName(),region_id=e.scene.region_id,origin=e.scene.origin,scopes=scopes}
+   end end
+-  M.revision=M.revision+1;write('pal-state.json',{v=1,t='entity_snapshot',authority='pal_server',session=session,epoch=epoch,revision=M.revision,unix=now(),entities=rows,food=food,bodies=bodies})
++  local projectiles=J.array();for _,p in pairs(M.projectiles)do projectiles[#projectiles+1]=p end
++  M.revision=M.revision+1;write('pal-state.json',{v=1,t='entity_snapshot',authority='pal_server',session=session,epoch=epoch,revision=M.revision,unix=now(),entities=rows,food=food,bodies=bodies,projectiles=projectiles})
+  end
+  function M.tick()
+   assert(IsInGameThread(),'Entity tick must run on game thread');if not M.running then return M.status()end
+@@ -395,7 +440,7 @@
+     local changed,new_epoch=protocol.snapshot(q)
+     M.scenes={};for _,scene in ipairs(o.views(q))do M.scenes[scene.region_id]=scene end
+     if changed then
+-     if new_epoch then for _,e in pairs(M.bodies)do remove(e)end;M.bodies={}end
++     if new_epoch then for _,e in pairs(M.bodies)do remove(e)end;M.bodies={};M.projectiles={};M.hit_attribution={}end
+      M.mc_seen=now();M.phase='active';local wanted={};M.unprojected={}
+      local spawned=0
+      for _,r in ipairs(q.entities)do
+@@ -411,9 +456,21 @@
+      end
+      for id,e in pairs(M.bodies)do if not wanted[id]then e.missing=(e.missing or 0)+1;if not M.scenes[e.scene.region_id]or e.missing>2 then remove(e);M.bodies[id]=nil end end end
+     end
+-   else M.scenes={}end
++    -- A ticket/connection can retire while the MC revision is unchanged. Reconcile
++    -- only the visual projections against the current committed scenes on this same tick.
++    local projected={}
++    for _,r in ipairs(q.entities)do if r.category=='projectile'and r.alive then
++     local represented=false
++     for id,scene in pairs(M.scenes)do if r.dimension==scene.dim and covered(r,scene)then
++      local projection=projectile_projection(r,scene,q)
++      if projection then projected[r.id..'/'..id]=projection;represented=true end
++     end end
++     M.unprojected[r.id]=not represented and r.dimension or nil
++    end end
++    M.projectiles=projected
++   else M.scenes={};M.projectiles={}end
+    scan()
+-   if M.mc_seen and now()-M.mc_seen>3 then for _,e in pairs(M.bodies)do remove(e)end;M.bodies={};M.phase='mc_server_stale'end
++   if M.mc_seen and now()-M.mc_seen>3 then for _,e in pairs(M.bodies)do remove(e)end;M.bodies={};M.projectiles={};M.phase='mc_server_stale'end
+    -- Reliable journal: scan the IDs from the authority index, not a filesystem shell or client payload.
+    local index=read('mc-hits.json')
+    if index and index.session==session and index.epoch==protocol.source_epoch then
+@@ -433,8 +490,9 @@
+  end
+  function M.status()
+   local n=0;local bodies=J.array();for id,e in pairs(M.bodies)do n=n+1;bodies[#bodies+1]={id=id,phase=e.phase,species=e.species,actor_name=e.actor and live(e.actor)and e.actor:GetFullName()or nil,render='native_pal_surrogate_pending_mc_model'}end
++  local projectile_count=0;for _ in pairs(M.projectiles)do projectile_count=projectile_count+1 end
+   return {v=1,t='entity_status',authority='pal_server',running=M.running,phase=M.phase,session=session,epoch=epoch,
+-   bodies=n,mappings=bodies,errors=M.errors,confirmed=M.confirmed,pending={mc_models_and_animations=true,native_spawn_and_hooks=M.confirmed.spawns==0,native_despawn_confirmation=M.cleanup_pending or 0},
++   bodies=n,mappings=bodies,projectile_projections=projectile_count,projectile_body_spawns=0,errors=M.errors,confirmed=M.confirmed,pending={mc_models_and_animations=true,native_spawn_and_hooks=M.confirmed.spawns==0,native_despawn_confirmation=M.cleanup_pending or 0},
+    unprojected=M.unprojected,applied=protocol.applied,rejected=protocol.rejected,uncertain=protocol.uncertain,suppressed_surrogate_attacks=M.suppressed_surrogate_attacks or 0,
+    player_health_authority='pal_server',food_authority='pal_server',mc_food_use=food_native and'paid_vanilla_to_native_processor'or'waiting_verified_mc_food_session',
+    food=food_native and food_native.status()or{enabled=o.food_enabled~=false,phase=M.food_phase or'waiting_verified_mc_session',error=food_error},food_ledger=food_protocol and{applied=food_protocol.applied,pending=food_protocol.pending,rejected=food_protocol.rejected}or nil,
+@@ -444,7 +502,7 @@
+   assert(IsInGameThread(),'Entity stop must run on game thread');current_authority(gs);M.running=false
+   if food_native then food_native.stop()end
+   M.cleanup_pending=0
+-  for _,e in pairs(M.bodies)do remove(e);if live(e.handle)and live(e.handle:TryGetIndividualActor())then M.cleanup_pending=M.cleanup_pending+1 end end;M.bodies={}
++  for _,e in pairs(M.bodies)do remove(e);if live(e.handle)and live(e.handle:TryGetIndividualActor())then M.cleanup_pending=M.cleanup_pending+1 end end;M.bodies={};M.projectiles={}
+   for _,h in pairs(M.hooks)do UnregisterHook(h.path,h.pre,h.post)end;M.hooks={};M.phase=M.cleanup_pending>0 and'stop_requested_pending_native_despawn'or'stopped'
+   write('pal-status.json',M.status());return M.status()
+  end
+--- a/server/entity_protocol.lua
++++ b/server/entity_protocol.lua
+@@ -10,7 +10,7 @@
+ end
+ function P.finite(n)return type(n)=='number'and n==n and n~=math.huge and n~=-math.huge end
+ local function safe(q,k)assert(P.token(q[k]),'Invalid '..k);return q[k]end
+-function P.validate_hit(q,session,epoch,source_epoch,authority)
++function P.validate_hit(q,session,epoch,source_epoch,authority,mc_epoch)
+  assert(type(q)=='table'and q.v==1 and q.t=='entity_damage'and q.authority==authority,'Invalid authority envelope')
+  assert(P.uuid(q.id),'Invalid event ID')
+  assert(safe(q,'session')==session,'Stale session')
+@@ -20,13 +20,31 @@
+  assert(authority~='mc_server'or(q.source:sub(1,3)=='mc:'and q.target:sub(1,4)=='pal:'),'Wrong authority direction')
+  assert(P.finite(q.amount)and q.amount>0 and q.amount<=P.MAX_DAMAGE,'Invalid damage')
+  assert(type(q.kind)=='string'and #q.kind<=96 and #q.kind>0 and not q.kind:find('[^%w_:./%-]'),'Invalid damage kind')
++ if q.direct_entity~=nil then
++  assert(authority=='mc_server'and P.entity_id(q.direct_entity)and q.direct_entity:sub(1,3)=='mc:','Actual MC direct projectile required')
++  assert(P.token(q.mc_epoch)and q.mc_epoch==mc_epoch and q.contact_authority=='vanilla_server_hurt'and q.contact_dimension==q.dimension,'Projectile contact authority changed')
++  assert(type(q.direct_kind)=='string'and #q.direct_kind<=128,'Projectile kind unavailable')
++  assert(type(q.projectile_owner_present)=='boolean'and type(q.projectile_owner_loaded)=='boolean','Projectile owner state unavailable')
++  if q.projectile_owner_present then
++   assert(P.entity_id(q.projectile_owner)and q.projectile_owner==q.source,'Projectile owner attribution changed')
++  else assert(q.projectile_owner==nil and q.source==q.direct_entity and not q.source_player,'Ownerless projectile attribution changed')end
++  -- A real but unloaded owner is availability evidence, not native authorization.
++  -- apply records the explicit held receipt before resolving an attacker or mutating native HP.
++  for _,k in ipairs({'contact_x','contact_y','contact_z'})do assert(P.finite(q[k]),'Invalid projectile contact position')end
++  if q.source_player then assert(q.player_session and q.player_session.mc_epoch==q.mc_epoch,'Projectile player MC epoch changed')end
++ end
+  return true
+ end
+ -- Include all combat semantics; reusing an ID for a different attacker/amount is a conflict, not another hit.
+ function P.fingerprint(q)
+  return table.concat({tostring(q.session),tostring(q.target_epoch),tostring(q.source_epoch),tostring(q.target),tostring(q.source),P.finite(q.amount)and('%.17g'):format(q.amount)or tostring(q.amount),tostring(q.kind),
+   tostring(q.environment==true),tostring(q.source_player==true),tostring(q.source_proxy==true),q.player_session and tostring(q.player_session.session_id)or'',
+-  q.player_session and tostring(q.player_session.generation)or''},'|')
++  q.player_session and tostring(q.player_session.generation)or'',q.player_session and tostring(q.player_session.mc_uuid)or'',
++  q.player_session and tostring(q.player_session.pal_uid)or'',q.player_session and tostring(q.player_session.world_id)or'',
++  q.player_session and tostring(q.player_session.server_session_id)or'',q.player_session and tostring(q.player_session.mc_epoch)or'',
++  tostring(q.dimension or''),tostring(q.mc_epoch or''),tostring(q.direct_entity or''),tostring(q.direct_kind or''),
++  tostring(q.projectile_owner_present),tostring(q.projectile_owner_loaded),tostring(q.projectile_owner or''),tostring(q.contact_dimension or''),tostring(q.contact_authority or''),
++  tostring(q.contact_x or''),tostring(q.contact_y or''),tostring(q.contact_z or'')},'|')
+ end
+ function P.validate_snapshot(q,session,now)
+  assert(type(q)=='table'and q.v==1 and q.t=='entity_snapshot'and q.authority=='mc_server','Invalid MC authority snapshot')
+@@ -42,18 +60,31 @@
+   assert(math.abs(r.x)<=29999900 and math.abs(r.z)<=29999900 and math.abs(r.y)<=100000,'Entity outside bridge bounds')
+   assert(r.width>0 and r.width<=64 and r.height>0 and r.height<=64,'Invalid entity dimensions')
+   if r.category=='mob'then assert(P.finite(r.hp)and P.finite(r.max_hp)and r.hp>=0 and r.max_hp>0,'Invalid health')end
++  if r.category=='projectile'then
++   assert(r.uuid==r.id:sub(4)and r.source_epoch==q.epoch and P.token(q.mc_epoch)and r.mc_epoch==q.mc_epoch,'Projectile UUID or MC epoch changed')
++   assert(r.damage_authority=='mc_server'and r.visual_only==true,'Projectile cannot acquire Pal damage authority')
++   assert(type(r.dimension)=='string'and #r.dimension>0 and #r.dimension<=128,'Projectile dimension unavailable')
++   if r.owner~=nil then assert(P.entity_id(r.owner)and r.owner:sub(1,3)=='mc:','Actual projectile owner required')end
++   for _,k in ipairs({'pitch','vx','vy','vz'})do assert(P.finite(r[k]),'Invalid projectile '..k)end
++   assert(type(r.view_scopes)=='table'and #r.view_scopes<=P.MAX_ENTITIES,'Projectile views unavailable')
++   for _,v in ipairs(r.view_scopes)do
++    assert(P.uuid(v.mc_uuid)and P.uuid(v.pal_uid)and P.token(v.session_id)and P.token(v.world_session)
++     and v.mc_epoch==q.mc_epoch and v.dim==r.dimension and P.finite(v.view)and v.view>=0 and v.view%1==0
++     and P.finite(v.generation)and v.generation>=1 and v.generation%1==0,'Invalid projectile view scope')
++   end
++  end
+  end
+  return true
+ end
+ function P.new(o)
+  assert(P.token(o.session)and P.token(o.epoch),'Server authority required')
+  assert(type(o.read)=='function'and type(o.write)=='function'and type(o.apply)=='function','Durable storage and native apply required')
+- local M={session=o.session,epoch=o.epoch,source_epoch=nil,revision=-1,applied=0,rejected=0,uncertain=0}
++ local M={session=o.session,epoch=o.epoch,source_epoch=nil,mc_epoch=nil,revision=-1,applied=0,rejected=0,uncertain=0}
+  function M.snapshot(q)
+   P.validate_snapshot(q,M.session,o.now())
+-  if M.source_epoch==q.epoch and q.revision<=M.revision then return false end
+-  local changed=M.source_epoch~=q.epoch
+-  M.source_epoch=q.epoch;M.revision=q.revision
++  if M.source_epoch==q.epoch and M.mc_epoch==q.mc_epoch and q.revision<=M.revision then return false end
++  local changed=M.source_epoch~=q.epoch or M.mc_epoch~=q.mc_epoch
++  M.source_epoch=q.epoch;M.mc_epoch=q.mc_epoch;M.revision=q.revision
+   return true,changed
+  end
+  function M.hit(q)
+@@ -64,13 +95,19 @@
+    if prior.fingerprint~=P.fingerprint(q)then return {v=1,t='entity_result',id=q.id,ok=false,status='id_conflict'}end
+    return prior -- in_flight/native_error stay uncertain forever; no automatic native retry
+   end
+-  local valid,why=pcall(P.validate_hit,q,M.session,M.epoch,M.source_epoch,'mc_server')
++  local valid,why=pcall(P.validate_hit,q,M.session,M.epoch,M.source_epoch,'mc_server',M.mc_epoch)
+   if not valid then
+    M.rejected=M.rejected+1
+    local r={v=1,t='entity_result',id=q.id,ok=false,status='rejected',error=tostring(why),fingerprint=P.fingerprint(q)}
+    o.write(path,r);return r
+   end
+   local r={v=1,t='entity_result',id=q.id,session=M.session,epoch=M.epoch,ok=false,status='in_flight',fingerprint=P.fingerprint(q),drop_owner='palworld'}
++  if q.direct_entity then
++   r.direct_entity=q.direct_entity;r.direct_kind=q.direct_kind;r.projectile_owner=q.projectile_owner
++   r.projectile_owner_present=q.projectile_owner_present;r.projectile_owner_loaded=q.projectile_owner_loaded;r.source=q.source;r.target=q.target
++   r.dimension=q.dimension;r.mc_epoch=q.mc_epoch;r.contact_authority=q.contact_authority
++   r.source_epoch=q.source_epoch;r.contact_x=q.contact_x;r.contact_y=q.contact_y;r.contact_z=q.contact_z
++  end
+   o.write(path,r) -- durability is mandatory before any native mutation
+   local ok,result=pcall(o.apply,q)
+   if not ok then r.status='native_error';r.error=tostring(result);M.uncertain=M.uncertain+1

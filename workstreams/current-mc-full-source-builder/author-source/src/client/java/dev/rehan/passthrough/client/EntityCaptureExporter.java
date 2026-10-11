@@ -10,8 +10,11 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import com.mojang.blaze3d.platform.TextureUtil;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
 
 /** Bounded capture invoked by the existing render thread and authenticated
  * HostLink connection. No service, new login, authority or entity mutation. */
@@ -19,16 +22,19 @@ public final class EntityCaptureExporter {
     private static final Gson JSON=new Gson();
     private static final String PRODUCER=UUID.randomUUID().toString();
     private static final Path ROOT=Path.of(System.getProperty("palcraft.bridgeDir","D:/PalworldServer-LAN/PalCraft-Dev/bridge"),"entity-capture-v1");
-    private record Binding(String uuid,String session,String dim,long view,String mapping,int[] bounds,long guestEpoch,Consumer<JsonObject> send){}
+    private record Binding(String uuid,String session,String dim,long view,String mapping,String mcEpoch,String palUid,String sessionId,long generation,int[] bounds,long guestEpoch,Consumer<JsonObject> send){}
     private record Texture(String sha,int bytes,byte[] png){}
+    private record AtlasExport(Path png,long requestedMs){}
     private static Binding binding;
     private static boolean initialized;
-    private static long epoch,seq,nextFrame;
+    private static long epoch,seq,nextFrame,resourceEpoch;
+    private static int atlasRequestsRemaining;
     private static final Map<String,JsonObject> captures=new LinkedHashMap<>();
     private static final Map<String,Long> capturedAt=new HashMap<>();
     private static final Map<String,Texture> textures=new HashMap<>();
+    private static final Map<String,AtlasExport> atlasExports=new HashMap<>();
     private static final Set<String> sentTextures=new HashSet<>();
-    private static final int PER_FRAME=2,MAX_ENTITIES=64,MAX_VERTICES=60000,ASSET_CHUNK=48*1024,MAX_PNG=8*1024*1024,MAX_CACHE=8*1024*1024;
+    private static final int PER_FRAME=2,PROJECTILES_PER_FRAME=4,MAX_ENTITIES=64,MAX_VERTICES=60000,ASSET_CHUNK=48*1024,MAX_PNG=8*1024*1024,MAX_CACHE=8*1024*1024;
     private EntityCaptureExporter(){}
     public static void initialize(){
         if(initialized)return;initialized=true;
@@ -51,37 +57,66 @@ public final class EntityCaptureExporter {
         for(int i=0;i<6;i++)bounds[i]=array.get(i).getAsInt();
         for(int i=0;i<3;i++)if(bounds[i]>=bounds[i+3])throw new IllegalArgumentException("Empty capture view");
         String mapping=request.get("mapping").getAsString();if(mapping.isBlank())throw new IllegalArgumentException("Committed mapping required");
-        binding=new Binding(mc.player.getUUID().toString(),view.get("world_session").getAsString(),view.get("dim").getAsString(),view.get("view").getAsLong(),mapping,bounds,GuestSession.epoch(),sender);
+        JsonObject nativeBinding=trusted.getAsJsonObject("native_binding");
+        if(nativeBinding==null||!nativeBinding.has("mc_epoch")||!request.has("mc_epoch")
+            ||!request.get("mc_epoch").equals(nativeBinding.get("mc_epoch")))throw new IllegalArgumentException("Actual MC capture epoch required");
+        for(String key:List.of("pal_uid","session_id","generation"))if(!request.has(key)||!request.get(key).equals(nativeBinding.get(key)))
+            throw new IllegalArgumentException("Entity capture native connection changed: "+key);
+        binding=new Binding(mc.player.getUUID().toString(),view.get("world_session").getAsString(),view.get("dim").getAsString(),view.get("view").getAsLong(),mapping,
+            nativeBinding.get("mc_epoch").getAsString(),nativeBinding.get("pal_uid").getAsString(),nativeBinding.get("session_id").getAsString(),nativeBinding.get("generation").getAsLong(),bounds,GuestSession.epoch(),sender);
         epoch++;seq=0;captures.clear();capturedAt.clear();sentTextures.clear();nextFrame=0;
     }
     public static void unbind(){binding=null;epoch++;captures.clear();capturedAt.clear();sentTextures.clear();nextFrame=0;}
-    public static void invalidateResources(){epoch++;seq=0;captures.clear();textures.clear();sentTextures.clear();capturedAt.clear();nextFrame=0;}
+    public static void invalidateResources(){epoch++;resourceEpoch++;seq=0;captures.clear();textures.clear();atlasExports.clear();sentTextures.clear();capturedAt.clear();nextFrame=0;}
     private static JsonObject envelope(String type,Binding b){
         JsonObject result=new JsonObject();result.addProperty("t",type);result.addProperty("schema",1);
         result.addProperty("source","minecraft:entity_renderer_capture_v1");result.addProperty("read_only",true);
         result.addProperty("mc_uuid",b.uuid);result.addProperty("world_session",b.session);result.addProperty("dim",b.dim);
         result.addProperty("view",b.view);result.addProperty("mapping",b.mapping);result.addProperty("producer",PRODUCER);
+        result.addProperty("mc_epoch",b.mcEpoch);
+        result.addProperty("pal_uid",b.palUid);result.addProperty("session_id",b.sessionId);result.addProperty("generation",b.generation);
         result.addProperty("epoch",epoch);result.addProperty("seq",++seq);result.addProperty("created_ms",System.currentTimeMillis());return result;
     }
     private static boolean inside(Entity entity,int[] b){return entity.getX()>=b[0]&&entity.getY()>=b[1]&&entity.getZ()>=b[2]&&entity.getX()<b[3]&&entity.getY()<b[4]&&entity.getZ()<b[5];}
     private static boolean current(Binding b){
         if(b!=binding||b.guestEpoch!=GuestSession.epoch()||!GuestSession.ready())return false;
         JsonObject trusted=ClientBridge.trustedWorldView();if(trusted==null)return false;JsonObject v=trusted.getAsJsonObject("world_view");
-        return !v.get("waiting_ack").getAsBoolean()&&v.get("world_session").getAsString().equals(b.session)&&v.get("dim").getAsString().equals(b.dim)&&v.get("view").getAsLong()==b.view;
+        JsonObject nativeBinding=trusted.getAsJsonObject("native_binding");
+        return nativeBinding!=null&&nativeBinding.has("mc_epoch")&&nativeBinding.get("mc_epoch").getAsString().equals(b.mcEpoch)
+            &&nativeBinding.get("pal_uid").getAsString().equals(b.palUid)&&nativeBinding.get("session_id").getAsString().equals(b.sessionId)
+            &&nativeBinding.get("generation").getAsLong()==b.generation
+            &&!v.get("waiting_ack").getAsBoolean()&&v.get("world_session").getAsString().equals(b.session)&&v.get("dim").getAsString().equals(b.dim)&&v.get("view").getAsLong()==b.view;
     }
     private static Texture texture(Minecraft mc,String id)throws Exception {
         Texture old=textures.get(id);if(old!=null)return old;
         Identifier location=Identifier.parse(id);var resource=mc.getResourceManager().getResource(location);
-        if(resource.isEmpty()){
-            String reason=location.getPath().contains("atlas/")?"generated_atlas_cpu_export_missing":location.getPath().contains("skin")?"dynamic_skin_cpu_resource_missing":"resource_pack_png_missing";
-            throw new IOException(reason+":"+id);
-        }
-        byte[] data;try(InputStream in=resource.get().open()){data=in.readNBytes(MAX_PNG+1);}
+        byte[] data;
+        if(resource.isPresent())try(InputStream in=resource.get().open()){data=in.readNBytes(MAX_PNG+1);}
+        else if(mc.getTextureManager().getTexture(location)instanceof TextureAtlas atlas) {
+            AtlasExport export=atlasExports.get(id);
+            if(export==null) {
+                if(atlasRequestsRemaining<=0||atlasExports.size()>=4)throw new IOException("generated_atlas_readback_budget_pending:"+id);
+                var gpu=atlas.getTexture();long pixels=(long)gpu.getWidth(0)*gpu.getHeight(0);
+                if(pixels<=0||pixels>4L*1024*1024)throw new IOException("generated_atlas_pixel_budget_exceeded:"+id);
+                Path folder=ROOT.resolve("atlas-readback/"+PRODUCER+"/"+resourceEpoch);Files.createDirectories(folder);
+                String ticket=UUID.randomUUID().toString();export=new AtlasExport(folder.resolve(ticket+"_0.png"),System.currentTimeMillis());
+                atlasRequestsRemaining--;atlasExports.put(id,export);
+                // Original vanilla asynchronous level-zero readback. Its callback owns and closes
+                // the GPU buffer/NativeImage. No spin, render-thread wait, alternate atlas or PNG synthesis.
+                TextureUtil.writeAsPNG(folder,ticket,gpu,0,color->color);
+            }
+            if(!Files.exists(export.png))throw new IOException((System.currentTimeMillis()-export.requestedMs>5000
+                ?"generated_atlas_readback_failed_or_pending:":"generated_atlas_readback_pending:")+id);
+            if(Files.size(export.png)>MAX_PNG)throw new IOException("generated_atlas_png_budget_exceeded:"+id);
+            data=Files.readAllBytes(export.png);
+        } else throw new IOException((location.getPath().contains("skin")?"dynamic_skin_cpu_resource_missing:":"resource_pack_png_missing:")+id);
         if(data.length>MAX_PNG||data.length<8||data[0]!=(byte)0x89||data[1]!='P'||data[2]!='N'||data[3]!='G')throw new IOException("not_bounded_png:"+id);
         String sha=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
         Files.createDirectories(ROOT.resolve("textures"));Path tmp=ROOT.resolve("textures/"+sha+".tmp"),target=ROOT.resolve("textures/"+sha+".png");
         if(!Files.exists(target)){Files.write(tmp,data);Files.move(tmp,target,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
-        Texture result=new Texture(sha,data.length,data);textures.put(id,result);return result;
+        Texture result=new Texture(sha,data.length,data);textures.put(id,result);
+        AtlasExport exported=atlasExports.remove(id);if(exported!=null)Files.deleteIfExists(exported.png);
+        return result;
     }
     private static void sendTexture(Binding b,String id,Texture texture){
         if(sentTextures.contains(texture.sha))return;
@@ -100,18 +135,23 @@ public final class EntityCaptureExporter {
         Binding b=binding;if(!initialized||b==null)return;
         if(!current(b)||mc.level==null||mc.player==null){unbind();return;}
         long now=System.currentTimeMillis();if(now<nextFrame)return;nextFrame=now+100;
+        atlasRequestsRemaining=1; // one bounded original-atlas request per existing 100 ms capture pass
         List<Entity> entities=new ArrayList<>();for(Entity entity:mc.level.entitiesForRendering())if(entity!=mc.player&&entity.isAlive()&&inside(entity,b.bounds))entities.add(entity);
-        entities.sort(Comparator.comparingDouble(e->e.distanceToSqr(mc.player)));
+        // A short-lived arrow must reach the original renderer before stationary bodies consume its slots.
+        entities.sort(Comparator.<Entity>comparingInt(e->e instanceof Projectile?0:1).thenComparingDouble(e->e.distanceToSqr(mc.player)));
         int scopedEntities=entities.size();
         if(entities.size()>MAX_ENTITIES)entities=entities.subList(0,MAX_ENTITIES);
         entities.sort(Comparator.comparingLong(e->capturedAt.getOrDefault(e.getUUID().toString(),0L)));
         Set<String> present=new HashSet<>();for(Entity entity:entities)present.add("mc:"+entity.getUUID());
         captures.keySet().removeIf(id->!present.contains(id));
-        for(int index=0;index<Math.min(PER_FRAME,entities.size());index++){
-            Entity entity=entities.get(index);String id="mc:"+entity.getUUID();JsonObject row=new JsonObject();row.addProperty("id",id);
+        int projectileBudget=PROJECTILES_PER_FRAME,bodyBudget=PER_FRAME;
+        for(Entity entity:entities){
+            if(entity instanceof Projectile){if(projectileBudget--<=0)continue;}else if(bodyBudget--<=0)continue;
+            String id="mc:"+entity.getUUID();JsonObject row=new JsonObject();row.addProperty("id",id);
             row.addProperty("dimension",b.dim);row.addProperty("captured_ms",now);
             try{
                 JsonObject capture=JSON.toJsonTree(VanillaEntityCapture.entity(entity,camera.cameraEntityPartialTicks,camera,MAX_VERTICES)).getAsJsonObject();
+                capture.addProperty("mc_epoch",b.mcEpoch);
                 capture.addProperty("captured_ms",now);capture.addProperty("seq",PRODUCER+":"+epoch+":"+(++seq));
                 JsonObject resolved=new JsonObject();JsonArray errors=new JsonArray();
                 for(JsonElement element:capture.getAsJsonArray("batches")){

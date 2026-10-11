@@ -1,0 +1,3 @@
+Snapshot END finalization now uses frame-budgeted logical and native cursors. The whole logical map stays intact until an atomic column-map swap; native coverage waits for actual native commit. Newer deltas, delayed callbacks, cancellation/unload/reconnect, fluid-cache invalidation and stale sequence-gap plans are handled along that same chain.
+
+The six paired Lua sources replace the corresponding client scripts together. world.blocks remains an index/pairs read-only view; native single-call cost and historical index memory still require real gameplay measurement. Static production consumer review and one Lua syntax parse completed; no runtime81 completion, frame-time plateau or full gameplay acceptance is claimed.

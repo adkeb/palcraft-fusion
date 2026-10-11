@@ -1,25 +1,30 @@
 {
   "schema": 1,
-  "evidence_kind": "existing_specific_full_source_build_not_this_CLI_execution",
-  "production_sources": 106,
-  "excluded_test_sources": 6,
-  "fresh_generated_project_classes": 178,
-  "only_changed_project_classes": [
-    "dev/rehan/passthrough/client/ClientPalLife.class"
-  ],
-  "other_generated_project_classes_equal_previous_baseline": 177,
-  "actual_existing_compiler_wait_exit_codes": [
-    0,
-    0,
-    0
-  ],
+  "current_recipe_status": "Dedicated original fresh106 compile completed after one missing-import repair",
+  "production_source_count": 106,
+  "project_class_count": 180,
+  "MC_jar_sha256": "b32a25d8b2e8254b3f19efb744843adef51e172ba2f3e7365d3c5c1456205f69",
+  "MC_jar_bytes": 601958,
+  "full_source_archive_sha256": "c4ec8694ca1ca2c4b1122ca336747dbd4d1d1d1df51ab0ed86e20a62e8ce08bc",
+  "source_approval_handoff_v4_sha256": "031a570021152877e88e661509f77c9ffd5351dc50eca681c9786dd09732c251",
   "old_project_class_reuse": 0,
-  "existing_JAR_sha256": "90a789fe8d54889fa39fbf91c0a741007a63579d992fe45150b7a5a34c061d05",
-  "existing_complete_source_archive_sha256": "fa8acd93d2ee58996125a86e828d016c349b5db0701539289d9d911cafe032cd",
-  "existing_JDK_version": "25.0.4.1",
-  "Minecraft_version": "26.3",
-  "this_portable_CLI_executed": false,
-  "this_portable_CLI_output_JAR_byte_equality_verified": false,
-  "new_environment_or_complete_player_acceptance_verified": false,
-  "comparison_baseline_JAR_sha256": "d3b57fcee3d17e578a5333023f800d3bf378c647e771f4e0b0ce702bfb798e2c"
+  "old_project_JAR_on_classpath": false,
+  "original_actual_compile_commands": [
+    {
+      "actual_wait_completed": true,
+      "exit_code": 0
+    },
+    {
+      "actual_wait_completed": true,
+      "exit_code": 0
+    },
+    {
+      "actual_wait_completed": true,
+      "exit_code": 0
+    }
+  ],
+  "prior93_build_evidence": "PRIOR93-BUILD-EVIDENCE.json",
+  "first_fresh_compile_failure_preserved": true,
+  "portable_builder_CLI_executed": false,
+  "runtime_or_full_delivery_verified": false
 }

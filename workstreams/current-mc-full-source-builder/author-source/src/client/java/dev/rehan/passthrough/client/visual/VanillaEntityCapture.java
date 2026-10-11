@@ -6,16 +6,21 @@ import java.lang.reflect.*;
 import java.nio.file.*;
 import java.util.*;
 import com.mojang.blaze3d.vertex.*;
+import dev.rehan.passthrough.PalEntityBridge;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.ArrowRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.resources.Identifier;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
 
 public final class VanillaEntityCapture implements InvocationHandler {
     private final List<Map<String,Object>> batches=new ArrayList<>();
@@ -32,13 +37,14 @@ public final class VanillaEntityCapture implements InvocationHandler {
         if(method.getDeclaringClass()==Object.class)return switch(name){case"toString"->"VanillaEntityCaptureCollector";case"hashCode"->System.identityHashCode(proxy);case"equals"->proxy==a[0];default->null;};
         if(name.equals("order")){order=(Integer)a[0];return collector;}
         if(name.equals("submitModel")&&a.length==9&&a[3]instanceof RenderType){model(a);return null;}
+        if(name.equals("submitItem")&&a.length==8&&a[6]instanceof ItemQuads){item(a);return null;}
         if(name.equals("submitCustomGeometry")){
             var type=(RenderType)a[1];var recorder=new Recorder();
             ((SubmitNodeCollector.CustomGeometryRenderer)a[2]).render(((PoseStack)a[0]).last(),recorder);
             record(type,recorder.finish(),"custom_geometry",type.primitiveTopology().toString(),0,0);return null;
         }
         if(method.isDefault())return InvocationHandler.invokeDefault(proxy,method,a);
-        // Text/shadow/leash/item/block submissions are not silently declared
+        // Text/shadow/leash/block and unsupported item effects are not silently declared
         // visible. Their exact missing path remains in this frame's diagnostics.
         unsupported.merge(name,1,Integer::sum);return null;
     }
@@ -49,6 +55,24 @@ public final class VanillaEntityCapture implements InvocationHandler {
         UvMapping mapping=(UvMapping)a[7];var recorder=new Recorder();VertexConsumer sink=mapping==null?recorder:mapping.wrap(recorder);
         model.setupAnim(state);model.renderToBuffer(pose,sink,light,overlay,color);
         record(type,recorder.finish(),model.getClass().getName(),"QUADS",light,overlay);
+    }
+    private void item(Object[] a)throws ReflectiveOperationException {
+        // Exact 26.3 submitItem inputs already include the original item model transforms,
+        // camera-facing firework basis, baked atlas UVs and tint layers. No replacement model.
+        PoseStack pose=(PoseStack)a[0];int light=(Integer)a[2],overlay=(Integer)a[3],outline=(Integer)a[4];
+        if(outline!=0){unsupported.merge("submitItemOutline",1,Integer::sum);return;}
+        if(a[7]!=ItemStackRenderState.FoilType.NONE){unsupported.merge("submitItemFoil_"+a[7],1,Integer::sum);return;}
+        int[] tints=(int[])a[5];ItemQuads quads=(ItemQuads)a[6];
+        var recorders=new LinkedHashMap<RenderType,Recorder>();var instance=new QuadInstance();
+        instance.setLightCoords(light);instance.setOverlayCoords(overlay);
+        for(var quad:quads.all()) {
+            var material=quad.materialInfo();int index=material.tintIndex();
+            instance.setColor(material.isTinted()&&index>=0&&index<tints.length?tints[index]:-1);
+            // The same vanilla VertexConsumer routine used by ItemFeatureRenderer owns
+            // positions, normals, atlas UVs, vertex color and material light emission.
+            recorders.computeIfAbsent(material.itemRenderType(),ignored->new Recorder()).putBakedQuad(pose.last(),quad,instance);
+        }
+        for(var entry:recorders.entrySet())record(entry.getKey(),entry.getValue().finish(),"actual_item_submit_quads","QUADS",light,overlay);
     }
     private static Object field(Object value,String name)throws ReflectiveOperationException {
         Class<?> type=value.getClass();while(type!=null){try{Field f=type.getDeclaredField(name);f.setAccessible(true);return f.get(value);}catch(NoSuchFieldException e){type=type.getSuperclass();}}
@@ -88,6 +112,16 @@ public final class VanillaEntityCapture implements InvocationHandler {
         frame.put("mc_uuid",entity.getUUID().toString());frame.put("id","mc:"+entity.getUUID());
         frame.put("kind",net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
         frame.put("dimension",entity.level().dimension().identifier().toString());
+        frame.put("category",entity instanceof Projectile?"projectile":"entity");
+        if(entity instanceof Projectile projectile) {
+            UUID owner=PalEntityBridge.projectileOwnerUuid(projectile);
+            if(owner!=null)frame.put("owner","mc:"+owner);
+        }
+        if(state instanceof ArrowRenderState arrow) {
+            // Exact 26.3 ArrowRenderer basis: Y(yRot - 90) followed by Z(xRot).
+            // Its own model animation/shake remains in the original vertex stream.
+            frame.put("rotation_model","arrow_yaw_pitch");frame.put("yaw",arrow.yRot);frame.put("pitch",arrow.xRot);
+        }
         frame.put("x",state.x);frame.put("y",state.y);frame.put("z",state.z);return frame;
     }
     public static boolean exportTexture(Identifier texture,Path root)throws IOException {
