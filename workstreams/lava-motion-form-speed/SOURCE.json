@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "source": "source/client/fluid/fluid_physics_core.lua",
+      "sha256": "7d3f06e4a685462a209518c1e1ce0ac183d657113fbf1b919b55dc5704f01e0f"
+    },
+    {
+      "source": "source/client/fluid/fluid_physics_contact.lua",
+      "sha256": "6d94025c898519dfbb225d003a4757534972383686aa0cf35660bc0946ec0e0b"
+    },
+    {
+      "source": "source/server/fluid/fluid_physics_core.lua",
+      "sha256": "7d3f06e4a685462a209518c1e1ce0ac183d657113fbf1b919b55dc5704f01e0f"
+    },
+    {
+      "source": "source/server/fluid/fluid_physics_contact.lua",
+      "sha256": "6d94025c898519dfbb225d003a4757534972383686aa0cf35660bc0946ec0e0b"
+    },
+    {
+      "source": "source/client/form.lua",
+      "sha256": "4433964580572da0de9806ed2def0b848a97a01603d5a3f3cd46bf915ff0d980"
+    }
+  ],
+  "includes": "owned-native-weapon-visibility",
+  "source_reviewed": true,
+  "one_unique_Lua_syntax_pass": true,
+  "runtime_accepted": false,
+  "new_damage_cycle_or_timer": false
+}
