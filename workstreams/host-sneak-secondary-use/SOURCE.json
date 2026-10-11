@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "baseline": "current full109 MC source and candidate136 client",
+  "files": [
+    {
+      "path": "source/mc/src/client/java/dev/rehan/passthrough/client/ClientInput.java",
+      "sha256": "2d955791d917811d88549e42d123c38b2dd84b7f268d5158271bd404a2d24bbc"
+    },
+    {
+      "path": "source/mc/src/client/java/dev/rehan/passthrough/client/HostState.java",
+      "sha256": "2fe5986dd63b7a0aa423470531a7142d1eef48341491ed1cde01d027ffccaceb"
+    },
+    {
+      "path": "source/client/main.lua",
+      "sha256": "eb1235c9caaa0172afa40dd9a205403c5e52abeff46ccac187a35d8822be1db3"
+    }
+  ],
+  "Lua_syntax_checked": true,
+  "production_compile_pending": true,
+  "runtime_accepted": false
+}
