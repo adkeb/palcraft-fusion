@@ -2,6 +2,14 @@
 
 更新于 2026-10-11。目标是完整迁移并达到普通玩家可以使用的水平，原 42 项要求保留。**尚未完成整体验收。**
 
+当前实机为119，Mac CrossOver、Steam 离线单机，原存档和角色继续使用。主要流程已实际完成原木合成、工作台配方、食物使用，以及箱子存取和炉子熔炼；箱子和炉子位置使用了开发夹具调整，普通放置仍待新版实测。
+
+124 已进入统一装包：正常兑换按钮、地面支撑列空值修复、完整资源快照的字段字典传输和正确的 Boar 实体映射一起合入。完整106个生产 Java 源一次编译通过，生成191个class；配对 Python/Lua 语法检查通过。当前完整源码和构建配方已提交本地，未上传 GitHub。
+
+接下来优先完成实际实体战斗、资源世界采集返家和双向兑换，再串起种植、红石、流体与维度旅行。兑换的旧付费建造已经真实扣料，登记阶段还没有找到候选箱，正在完成这条初始化链；保留原交易记录。
+
+以下为历史版本的实测记录，不能替代当前版本结果。
+
 Current runtime: candidate115 completed the normal update and original world load. Current-owner metadata established SetupSaveParameter=913 bytes and SpawnNewCharacter=1024 bytes, with the shared save structure=880 bytes. The native dynamic-frame module compiled once (exit0); candidate119 includes the real entity creation adapter and automatic owner metadata. Actual entity/combat acceptance remains pending.
 
 The single115 resource request used five genuine progress extensions and reached the original180-second cap with target_prepare_timeout. At the original90-second capture:579 callbacks, reader11.123s, decode5.805s, views4.349s, tick_body16.401s. These buckets are nested. Journal backlog was72.755MB, with72 World snapshots pending. All23 material requests received replies without rejection/expiry. Full-region throughput implementation continues; resource mining and return remain unaccepted.

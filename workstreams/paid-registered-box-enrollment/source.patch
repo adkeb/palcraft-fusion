@@ -1,0 +1,87 @@
+--- baseline/server/escrow_setup.lua
++++ source/server/escrow_setup.lua
+@@ -91,9 +91,12 @@
+  end
+  local function boxes(group)
+   local manager,item=one('PalMapObjectManager'),one('PalItemContainerManager');local rows=J.array()
+-  for _,model in ipairs(FindAllOf('PalMapObjectModel')or{})do if live(model)and model.BuildObjectId:ToString()=='ItemChest'and guid(model.GroupIdBelongTo)==group then
+-   local id=guid(model.InstanceId);local registered=manager:FindModel(R.guid_from_string(id))
+-   if live(registered)and registered:GetFullName()==model:GetFullName()then
++  -- Resolve registered construction models from the authoritative registry.
++  -- Resolve its real keys; global UObject enumeration is not a construction census.
++  manager.MapObjectModelMapForServer:ForEach(function(key)
++   local id=guid(key:get());local model=manager:FindModel(R.guid_from_string(id))
++   if live(model)and model.BuildObjectId:ToString()=='ItemChest'and guid(model.GroupIdBelongTo)==group then
++    assert(guid(model.InstanceId)==id,'Registered paid-build model key differs')
+     local cm=model:GetConcreteModel(false);local row
+     if live(cm)then
+      assert(guid(cm:GetModelInstanceId())==id);local module=cm:GetItemContainerModule()
+@@ -113,7 +116,7 @@
+     end
+     rows[#rows+1]=row
+    end
+-  end end
++  end)
+   return rows
+  end
+  local function ground(c,x,y)
+@@ -225,28 +228,53 @@
+  function api.observe(id)
+   assert(IsInGameThread());local prefix='escrow-setup-'..id;local op=assert(store.latest(prefix),'Paid setup intent not found')
+   check_saved_scope(op)
+-  if op.status=='ready_for_saved_enrollment'then return op end
++  -- A ready observation is not permanent: a later save/enrollment needs fresh
++  -- actual ownership, completion, position and emptiness in this loaded world.
+   local after=context(op.before.player_uid);after.chests=boxes(after.guild_id);op.after=after
+   op.material_delta={Wood=after.wood-op.before.wood,Stone=after.stone-op.before.stone}
+   local known={};for _,v in ipairs(op.before.chests)do known[v.model_id]=true end;local selected={}
+-  for _,v in ipairs(after.chests)do if not known[v.model_id]and v.build_player_uid==op.before.player_uid and distance(v.position,op.target.position)<=150 then selected[#selected+1]=v end end
++  local bound_id=op.candidate_model_id or(op.candidate and op.candidate.model_id)
++  for _,v in ipairs(after.chests)do
++   if not known[v.model_id]and v.build_player_uid==op.before.player_uid and distance(v.position,op.target.position)<=150 then
++    if not bound_id or v.model_id==bound_id then selected[#selected+1]=v end
++   end
++  end
+   op.paid_cost_observed=op.native_cost_observed==true or(op.material_delta.Wood==-15 and op.material_delta.Stone==-5)
++  op.candidate=nil
+   if #selected==1 and op.paid_cost_observed then
+    op.candidate=selected[1];op.candidate.source_base_id=op.before.source_base_id
++   op.candidate_model_id=op.candidate.model_id -- never rebind an already identified paid model
+    local model=one('PalMapObjectManager'):FindModel(R.guid_from_string(op.candidate.model_id))
+    local work=live(model.BuildProcess)and model.BuildProcess:GetWorkProgress()or nil
+    if live(work)then op.work_samples=op.work_samples or J.array();op.work_samples[#op.work_samples+1]={unix=os.time(),current=work:GetCurrentWorkAmount(),required=work:GetRequiredWorkAmount(),completed=model.BuildProcess:IsCompleted()}end
+-   op.status=op.candidate.completed and op.candidate.hp>0 and op.candidate.empty and op.candidate.base_id==ZERO and outside(op.candidate.position,after.bases)and'ready_for_saved_enrollment'or'awaiting_normal_work'
+-  else op.status='awaiting_native_cost_and_model';op.observation_reason='Do not repeat the build RPC; retain actual cost/model evidence' end
++   if not op.candidate.completed then
++    op.status='awaiting_normal_work';op.observation_reason='Complete this existing paid model through normal construction work'
++   elseif op.candidate.concrete_pending or op.candidate.container_pending then
++    op.status='awaiting_native_container';op.observation_reason='The existing completed model has not exposed its canonical container yet'
++   elseif not(op.candidate.hp>0)then
++    op.status='paid_model_destroyed';op.observation_reason='The original paid model is destroyed; enrollment is unavailable'
++   elseif not op.candidate.empty then
++    op.status='awaiting_empty_paid_container';op.observation_reason='The original paid container must be actually empty before enrollment'
++   elseif op.candidate.base_id~=ZERO or not outside(op.candidate.position,after.bases)then
++    op.status='paid_model_base_overlap';op.observation_reason='The original paid container overlaps actual base transport or crafting range'
++   else
++    op.status='ready_for_saved_enrollment';op.observation_reason='Wait for a normal actual save, then register this exact paid model'
++   end
++  else
++   op.status=op.paid_cost_observed and'awaiting_registered_paid_model'or'awaiting_native_cost_and_model'
++   op.observation_reason=bound_id and'The original registered paid model is unavailable; do not bind another box or repeat the build RPC'or'Do not repeat the build RPC; retain actual cost/model evidence'
++  end
+   store.append(prefix,op);return op
+  end
+  function api.start_work(id)
+   assert(IsInGameThread());assert(o.allow_build==true,'Normal work execution must be enabled')
+-  local prefix='escrow-setup-'..id;local op=assert(store.latest(prefix));assert(op.paid_cost_observed and op.candidate,'Actual paid construction site required')
++  -- Refresh discovery first: normal loading/registration may have advanced since
++  -- the last observation, and a cached ready/candidate is not a current model.
++  local prefix='escrow-setup-'..id;local op=api.observe(id);assert(op.paid_cost_observed and op.candidate,'Actual paid construction site required')
+   check_saved_scope(op)
+   if op.work_request then return op end
+   local snapshot,c=context(op.before.player_uid);local model=one('PalMapObjectManager'):FindModel(R.guid_from_string(op.candidate.model_id))
+-  assert(live(model)and guid(model.BuildPlayerUId)==snapshot.player_uid,'Actual owned build model changed')
++  assert(live(model)and guid(model.InstanceId)==op.candidate_model_id and guid(model.BuildPlayerUId)==snapshot.player_uid and guid(model.GroupIdBelongTo)==snapshot.guild_id,'Actual owned build model changed')
+   local process=model.BuildProcess;assert(live(process));if process:IsCompleted()then return api.observe(id)end
+   local work=process:GetWorkProgress();assert(live(work),'Native construction work is not ready')
+   local work_id=guid(work:GetWorkId());assert(guid(work.OwnerMapObjectModelId)==op.candidate.model_id,'Native work belongs to another model')
