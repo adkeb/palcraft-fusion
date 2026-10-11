@@ -26,3 +26,5 @@ work-dir和output必须是新路径，已有结果不会覆盖；不指定work-d
 成功后output旁的.build.json和work/build-receipt.json记录本次编译stage、PID、真实wait/exit及输出hash；失败后的编译日志仍留在work。这些是使用者运行入口后产生的本地结果，本目录没有预造成功receipt。
 
 EXISTING-BUILD-EVIDENCE.json只引用此前真实私有完整106源构建：178个全新class，仅ClientInput与GuideProjection两class变化，另外176个与其原基线相同，三个编译进程真实wait0。该事实不等于这个新CLI已经执行。本轮CLI未运行、未重新编译，也未验证全新环境、完整玩家验收或D04全案通过。
+
+2026-10-11：author-source 与 recipe 已同步本地完整 106 源构建的 WorldBridge 支撑列更新。该真实构建仅 WorldBridge.class 相对上一 10.12 JAR 变化，其余 177 类相等；这个便携 CLI 仍未执行，不能以已有专用构建代替新环境验收。

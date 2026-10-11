@@ -27,6 +27,7 @@ public final class WorldBridge {
 	private static volatile MinecraftServer server;
 	/** Barriers we placed (so a reset only removes ours, never the player's builds). */
 	private static final Map<ServerLevel, Set<BlockPos>> barriers = new ConcurrentHashMap<>();
+	private static final Map<ServerLevel, Map<Long, Set<BlockPos>>> barrierColumns = new ConcurrentHashMap<>();
 	/** While placing or removing the host's own ground: those changes aren't news to the host (server thread only). */
 	private static boolean placingGround;
 
@@ -43,6 +44,7 @@ public final class WorldBridge {
 		WorldCompatibility.detach();
 		server = null;
 		barriers.clear();
+		barrierColumns.clear();
 		placingGround = false;
 	}
 
@@ -53,8 +55,24 @@ public final class WorldBridge {
 	static MinecraftServer server() {
 		return server;
 	}
+	private static long columnKey(int x, int z) {
+		return ((long)x << 32) ^ (z & 0xffffffffL);
+	}
+	private static void forgetGroundOwnership(ServerLevel level, BlockPos pos) {
+		Set<BlockPos> placed = barriers.get(level);
+		if (placed != null) placed.remove(pos);
+		Map<Long, Set<BlockPos>> columns = barrierColumns.get(level);
+		if (columns != null) {
+			long key = columnKey(pos.getX(), pos.getZ());
+			Set<BlockPos> column = columns.get(key);
+			if (column != null) {
+				column.remove(pos);
+				if (column.isEmpty()) columns.remove(key, column);
+			}
+		}
+	}
 
-	/** Columns of solid ground from the host: {x, z, yBottom, yTop, ...} in block coordinates (inclusive). Only air is replaced. */
+	/** Measured host columns: {x, z, yBottom, yTop, ...}, inclusive. Update owned support; only air gains barriers. */
 	public static void solid(final int[] columns) {
 		MinecraftServer s = server;
 		if (s != null) solid(s.overworld(), columns);
@@ -68,18 +86,32 @@ public final class WorldBridge {
 			BlockState barrier = Blocks.BARRIER.defaultBlockState();
 			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 			Set<BlockPos> placed = barriers.computeIfAbsent(level, ignored -> ConcurrentHashMap.newKeySet());
+			Map<Long, Set<BlockPos>> ownedColumns = barrierColumns.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>());
 			boolean wasQuiet = placingGround;
 			placingGround = true;
 			try {
 			for (int i = 0; i + 3 < columns.length; i += 4) {
 				int bottom = Math.max(level.getMinY(),columns[i + 2]);
 				int top = Math.min(level.getMaxY(),columns[i + 3]);
+				long key = columnKey(columns[i], columns[i + 1]);
+				Set<BlockPos> previous = ownedColumns.get(key);
+				if (previous != null && level.getChunkSource().getChunkNow(columns[i] >> 4, columns[i + 1] >> 4) != null) {
+					for (BlockPos old : previous) {
+						if (!level.getBlockState(old).is(Blocks.BARRIER)) forgetGroundOwnership(level, old);
+						else if ((old.getY() < bottom || old.getY() > top) &&
+							level.setBlock(old, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
+							forgetGroundOwnership(level, old);
+						}
+					}
+				}
 				for (int y = bottom; y <= top; y++) {
 					pos.set(columns[i], y, columns[i + 1]);
 					if (level.isInWorldBounds(pos) && level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null
 						&& level.getBlockState(pos).isAir()
 						&& level.setBlock(pos, barrier, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
-						placed.add(pos.immutable());
+						BlockPos owned = pos.immutable();
+						placed.add(owned);
+						ownedColumns.computeIfAbsent(key, ignored -> ConcurrentHashMap.newKeySet()).add(owned);
 					}
 				}
 			}
@@ -110,6 +142,7 @@ public final class WorldBridge {
 			}
 			} finally { placingGround = wasQuiet; }
 			barriers.clear();
+			barrierColumns.clear();
 		});
 	}
 
@@ -276,6 +309,7 @@ public final class WorldBridge {
 		onBlockChanged(level, pos, state, 0);
 	}
 	public static void onBlockChanged(final ServerLevel level, final BlockPos pos, final BlockState state, final int flags) {
+		if (!placingGround) forgetGroundOwnership(level, pos);
 		if (!Passthrough.active) return;
 		if (level == level.getServer().overworld()) Nether.onBlockChanged(pos, state);
 		if (!placingGround) WorldCompatibility.blockChanged(level, pos, flags);

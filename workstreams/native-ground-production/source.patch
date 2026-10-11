@@ -1,0 +1,207 @@
+--- a/client/main.lua
++++ b/client/main.lua
+@@ -17,6 +17,7 @@
+ local last_pose,capture_pose
+ local capture_counter,origin_generation,origin_frame=0,0,0
+ local source_epoch
++local ground_batch_scope
+ local enabled=true;local frame=0;local tick_count=0;local terrain_origin;local queue={};local columns=J.array();local identity
+ local pc_cache,game_cache,world_address
+ local commit,collisions,session,camera_file,input_file,native_suspend,native_resume,native_paused
+@@ -86,11 +87,30 @@
+   origin_generation=origin_generation,origin_frame=origin_frame,world_session=m.world_session,dim=m.dim,view=m.view}
+  return pose
+ end
++local function ground_scope(pose,input)
++ view_thread()
++ local s=pose.scope
++ local generation=type(input.generation)=='number'and math.tointeger(input.generation)or nil
++ local sequence=type(input.sequence)=='number'and math.tointeger(input.sequence)or nil
++ -- This original binary input generation is the renderer's successful WS connection generation.
++ if not input_file or input.stale or not sequence or sequence<=0 or sequence%2~=0
++  or not generation or generation<1 or generation>=0xffffffff or not view_state.target_pose_ready
++  or type(s.world_session)~='string'or#s.world_session==0 or type(s.dim)~='string'or#s.dim==0
++  or not math.tointeger(s.view)or s.view<1 or s.origin_generation<1 or s.capture_frame<=s.origin_frame then return nil end
++ return{source_epoch=s.source_epoch,source_generation=generation,source_frame=s.source_frame,capture_frame=s.capture_frame,
++  origin_generation=s.origin_generation,origin_frame=s.origin_frame,world_session=s.world_session,dim=s.dim,view=s.view}
++end
++local function same_ground_context(a,b)
++ for _,key in ipairs({'source_epoch','source_generation','origin_generation','origin_frame','world_session','dim','view'})do
++  if a[key]~=b[key]then return false end
++ end
++ return true
++end
+ local function invalidate_watermark()
+  view_state.watermark=nil;view_state.target_pose_ready=false;os.remove(ROOT..'origin-commit-watermark.json')
+ end
+ local function clear_terrain()
+- terrain_origin=nil;queue={};columns=J.array();os.remove(ROOT..'ground.json')
++ terrain_origin=nil;queue={};columns=J.array();ground_batch_scope=nil;os.remove(ROOT..'ground.json')
+ end
+ function client_view.hold(pc)
+  view_thread();assert(live(pc)and live(pc.Pawn),'World view requires possessed player')
+@@ -152,7 +172,7 @@
+  end
+  m.world_session,m.dim,m.view=world_session,dim,view
+  view_state.native_context=next_context or previous
+- origin_generation=origin_generation+1;origin_frame=capture_counter;invalidate_watermark()
++ origin_generation=origin_generation+1;origin_frame=capture_counter;invalidate_watermark();clear_terrain()
+  view_state.target_pose_ready=true;return true
+ end
+ function client_view.syncView(pc,pal_yaw,pal_pitch,input)
+@@ -271,7 +291,7 @@
+  if collisions then collisions.stop(alive)end
+  reset_features(reason,alive)
+  collisions=nil;session=nil;_G.PalCraftCollisionCompanion=nil
+- terrain_origin=nil;queue={};columns=J.array();game_cache=nil;world_address=nil;next_game=0
++ terrain_origin=nil;queue={};columns=J.array();ground_batch_scope=nil;game_cache=nil;world_address=nil;next_game=0
+  if camera_file then
+   publish(string.pack('<c8I4I4dddddddffffff','PALCRFT1',2,0,os.time(),0,0,0,0,0,0,0,0,0,60,.1,1000000))
+  end
+@@ -698,15 +718,25 @@
+   next_status=now+1000;json('client-status.json',{status='camera_published',unix=os.time(),version=15,frame=frame,camera={x,y,z},feet={px,py,pz},rotation={yaw,pitch,roll},vertical_fov=fov,viewport={width,height},enabled=enabled,grounded=grounded,form=form.status(),features=features:status(),host_input_gate={strict=true,allowed=allowed,actions_allowed=actions_allowed,reason=gate_reason},world_view=client_view.status(),feature_reset_error=feature_reset_error})
+  end
+  stage('camera',started);started=os.clock()
+- if not allowed or view_state.held or view_state.mapping.native_overworld~=true then profile(now);return end
++ if not allowed or view_state.held or view_state.mapping.native_overworld~=true then
++  if terrain_origin or ground_batch_scope then clear_terrain()end
++  profile(now);return
++ end
++ local captured_ground_scope=ground_scope(pose,input)
++ if not captured_ground_scope then
++  if terrain_origin or ground_batch_scope then clear_terrain()end
++  profile(now);return
++ end
++ if terrain_origin and not same_ground_context(terrain_origin.scope,captured_ground_scope)then clear_terrain()end
+  local pawn=pc.Pawn;local feet=pawn:K2_GetActorLocation();feet.Z=feet.Z-pawn.CapsuleComponent:GetScaledCapsuleHalfHeight()
+  local bx,bz=math.floor(px),math.floor(pz)
+  -- Finish nearby sampling before re-centering. Rebuilding the queue every four
+  -- metres used to starve ground publication during continuous walking.
+  local distant=terrain_origin and(math.abs(bx-terrain_origin.x)>32 or math.abs(bz-terrain_origin.z)>32)
+  if not terrain_origin or distant or(#queue==0 and(math.abs(bx-terrain_origin.x)>4 or math.abs(bz-terrain_origin.z)>4))then
+-  terrain_origin={x=bx,z=bz};queue={};columns=J.array()
+-  for xx=bx-16,bx+16,2 do for zz=bz-16,bz+16,2 do queue[#queue+1]={x=xx,z=zz}end end
++  terrain_origin={x=bx,z=bz,scope=captured_ground_scope};queue={};columns=J.array();ground_batch_scope=nil
++  -- Preserve the original 34x34 envelope; each column needs its own native height.
++  for xx=bx-16,bx+17 do for zz=bz-16,bz+17 do queue[#queue+1]={x=xx,z=zz}end end
+   table.sort(queue,function(a,b)return(a.x-bx)^2+(a.z-bz)^2>(b.x-bx)^2+(b.z-bz)^2 end)
+  end
+  if #queue>0 then
+@@ -716,15 +746,18 @@
+    local yes=trace_lib:LineTraceSingle(pawn,{X=wx,Y=wy,Z=feet.Z+250},{X=wx,Y=wy,Z=feet.Z-3000},0,false,{pawn},0,hit,true,color,color,0)
+    stats.terrain_traces=stats.terrain_traces+1;local h=hit.OutHit or hit
+    if yes and h.ImpactPoint then
++    if #columns==0 then ground_batch_scope=captured_ground_scope end
+     local top=math.floor(64+(h.ImpactPoint.Z-O.Z)/100)-1
+-    for dx=0,1 do for dz=0,1 do columns[#columns+1]=p.x+dx;columns[#columns+1]=p.z+dz;columns[#columns+1]=top-2;columns[#columns+1]=top end end
++    columns[#columns+1]=p.x;columns[#columns+1]=p.z;columns[#columns+1]=top-2;columns[#columns+1]=top
+    end
+    if(os.clock()-started)*1000>=1 then break end
+   end
+-  -- solid() only adds barriers into air, so incremental disjoint batches preserve
+-  -- the paid/player-built world while making nearby ground available promptly.
++  -- Only actual native column hits are published; solid() preserves player blocks
++  -- while updating its own support range for each measured column.
+   if #columns>0 and(#queue==0 or now-(terrain_origin.published or 0)>=250)then
+-   json('ground.json',{t='ground',c=columns});columns=J.array();terrain_origin.published=now
++   local packet={t='ground',c=columns}
++   for key,value in pairs(assert(ground_batch_scope,'Measured ground production scope missing'))do packet[key]=value end
++   json('ground.json',packet);columns=J.array();ground_batch_scope=nil;terrain_origin.published=now
+   end
+  end
+  stage('terrain',started);profile(now)
+--- a/mc/src/main/java/dev/rehan/passthrough/WorldBridge.java
++++ b/mc/src/main/java/dev/rehan/passthrough/WorldBridge.java
+@@ -27,6 +27,7 @@
+ 	private static volatile MinecraftServer server;
+ 	/** Barriers we placed (so a reset only removes ours, never the player's builds). */
+ 	private static final Map<ServerLevel, Set<BlockPos>> barriers = new ConcurrentHashMap<>();
++	private static final Map<ServerLevel, Map<Long, Set<BlockPos>>> barrierColumns = new ConcurrentHashMap<>();
+ 	/** While placing or removing the host's own ground: those changes aren't news to the host (server thread only). */
+ 	private static boolean placingGround;
+ 
+@@ -43,6 +44,7 @@
+ 		WorldCompatibility.detach();
+ 		server = null;
+ 		barriers.clear();
++		barrierColumns.clear();
+ 		placingGround = false;
+ 	}
+ 
+@@ -53,8 +55,24 @@
+ 	static MinecraftServer server() {
+ 		return server;
+ 	}
+-
+-	/** Columns of solid ground from the host: {x, z, yBottom, yTop, ...} in block coordinates (inclusive). Only air is replaced. */
++	private static long columnKey(int x, int z) {
++		return ((long)x << 32) ^ (z & 0xffffffffL);
++	}
++	private static void forgetGroundOwnership(ServerLevel level, BlockPos pos) {
++		Set<BlockPos> placed = barriers.get(level);
++		if (placed != null) placed.remove(pos);
++		Map<Long, Set<BlockPos>> columns = barrierColumns.get(level);
++		if (columns != null) {
++			long key = columnKey(pos.getX(), pos.getZ());
++			Set<BlockPos> column = columns.get(key);
++			if (column != null) {
++				column.remove(pos);
++				if (column.isEmpty()) columns.remove(key, column);
++			}
++		}
++	}
++
++	/** Measured host columns: {x, z, yBottom, yTop, ...}, inclusive. Update owned support; only air gains barriers. */
+ 	public static void solid(final int[] columns) {
+ 		MinecraftServer s = server;
+ 		if (s != null) solid(s.overworld(), columns);
+@@ -68,18 +86,32 @@
+ 			BlockState barrier = Blocks.BARRIER.defaultBlockState();
+ 			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+ 			Set<BlockPos> placed = barriers.computeIfAbsent(level, ignored -> ConcurrentHashMap.newKeySet());
++			Map<Long, Set<BlockPos>> ownedColumns = barrierColumns.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>());
+ 			boolean wasQuiet = placingGround;
+ 			placingGround = true;
+ 			try {
+ 			for (int i = 0; i + 3 < columns.length; i += 4) {
+ 				int bottom = Math.max(level.getMinY(),columns[i + 2]);
+ 				int top = Math.min(level.getMaxY(),columns[i + 3]);
++				long key = columnKey(columns[i], columns[i + 1]);
++				Set<BlockPos> previous = ownedColumns.get(key);
++				if (previous != null && level.getChunkSource().getChunkNow(columns[i] >> 4, columns[i + 1] >> 4) != null) {
++					for (BlockPos old : previous) {
++						if (!level.getBlockState(old).is(Blocks.BARRIER)) forgetGroundOwnership(level, old);
++						else if ((old.getY() < bottom || old.getY() > top) &&
++							level.setBlock(old, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
++							forgetGroundOwnership(level, old);
++						}
++					}
++				}
+ 				for (int y = bottom; y <= top; y++) {
+ 					pos.set(columns[i], y, columns[i + 1]);
+ 					if (level.isInWorldBounds(pos) && level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null
+ 						&& level.getBlockState(pos).isAir()
+ 						&& level.setBlock(pos, barrier, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
+-						placed.add(pos.immutable());
++						BlockPos owned = pos.immutable();
++						placed.add(owned);
++						ownedColumns.computeIfAbsent(key, ignored -> ConcurrentHashMap.newKeySet()).add(owned);
+ 					}
+ 				}
+ 			}
+@@ -110,6 +142,7 @@
+ 			}
+ 			} finally { placingGround = wasQuiet; }
+ 			barriers.clear();
++			barrierColumns.clear();
+ 		});
+ 	}
+ 
+@@ -276,6 +309,7 @@
+ 		onBlockChanged(level, pos, state, 0);
+ 	}
+ 	public static void onBlockChanged(final ServerLevel level, final BlockPos pos, final BlockState state, final int flags) {
++		if (!placingGround) forgetGroundOwnership(level, pos);
+ 		if (!Passthrough.active) return;
+ 		if (level == level.getServer().overworld()) Nether.onBlockChanged(pos, state);
+ 		if (!placingGround) WorldCompatibility.blockChanged(level, pos, flags);
