@@ -23,7 +23,7 @@ public final class HostState {
 	public record Pose(
 		long hostFrame, double x, double y, double z, float yaw, float pitch, float roll, float fov,
 		boolean firstPerson, double px, double py, double pz, float bodyYaw, long receivedNanos,
-		boolean drive, float lookYaw, float lookPitch, boolean gun, boolean groundKnown, boolean grounded
+		boolean drive, float lookYaw, float lookPitch, boolean gun, boolean groundKnown, boolean grounded, boolean sneaking
 	) {
 	}
 
@@ -173,7 +173,8 @@ public final class HostState {
 			m.has("look") ? m.getAsJsonArray("look").get(0).getAsFloat() : yaw,
 			m.has("look") ? m.getAsJsonArray("look").get(1).getAsFloat() : r.get(1).getAsFloat(),
 			m.has("gun") && m.get("gun").getAsBoolean(),
-			m.has("g"), m.has("g") && m.get("g").getAsBoolean()
+			m.has("g"), m.has("g") && m.get("g").getAsBoolean(),
+			m.has("sneak") && m.get("sneak").getAsBoolean()
 		);
 		if (!Double.isFinite(next.x()) || !Double.isFinite(next.y()) || !Double.isFinite(next.z())
 			|| !Double.isFinite(next.px()) || !Double.isFinite(next.py()) || !Double.isFinite(next.pz())

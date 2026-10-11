@@ -36,3 +36,5 @@ EXISTING-BUILD-EVIDENCE.json引用当前真实私有完整106源构建：191个�
 2026-10-11：完整源码与配方已同步10.17，包含正常材料兑换按钮及地面支撑列的空值修复。专用生产编译一次生成191个class并退出0，未复用旧项目class；实机功能随整包继续验收。
 
 当前配方与完整源码已同步10.18：109个生产源、197个实际class，新增战斗附加效果桥接。专用全量编译退出0；实机伤害、生成与资源主流程继续整合。
+
+2026-10-11：完整 author-source/recipe 已同步原 Shift 潜行与 secondary-use 配对输入。专用构建从 109 个生产源新生成 197 个项目 class，三个 JVM 实际退出 0，只有 ClientInput、HostState 与其 Pose class 变化；本便携 CLI 仍未执行，实机潜行放置尚未验收。最新专用构建范围见 LATEST-BUILD-EVIDENCE.json。

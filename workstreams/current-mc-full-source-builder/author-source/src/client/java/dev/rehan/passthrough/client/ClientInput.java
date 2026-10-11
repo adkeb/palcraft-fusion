@@ -8,6 +8,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import org.lwjgl.sdl.SDLVideo;
 
 /** Host input, applied on the client thread: the host window has the focus, so Minecraft never sees these itself. */
@@ -18,6 +20,38 @@ public final class ClientInput {
     private static int pointerMods;
     private static net.minecraft.client.gui.screens.Screen pressedScreen, inputScreen;
     private static final java.util.Set<KeyMapping> held = new java.util.HashSet<>();
+    private static boolean hostSneakOwned;
+
+    private static void setHostSneak(Minecraft mc, boolean down) {
+        if (!down && !hostSneakOwned) return;
+        KeyMapping key=mc.options.keyShift;
+        if (key.isDown()!=down) {
+            key.setDown(down);
+            // ToggleKeyMapping ignores a false edge when toggle-crouch is
+            // selected. Drive the captured held level with one toggle edge.
+            if (key.isDown()!=down) key.setDown(true);
+        }
+        ((KeyMappingAccessor)key).passthrough$setClickCount(0);
+        if (down) held.add(key); else held.remove(key);
+        hostSneakOwned=down;
+        LocalPlayer player=mc.player;
+        if (player==null || player.input==null) return;
+        Input before=player.input.keyPresses;
+        if (before.shift()==down) return;
+        // LocalPlayer.isShiftKeyDown reads this original Input record, not the
+        // Entity flag. Preserve locomotion and publish the normal input packet
+        // before any queued useItemOn so the server sees secondary-use too.
+        Input current=new Input(before.forward(),before.backward(),before.left(),before.right(),
+            before.jump(),down,before.sprint());
+        player.input.keyPresses=current;
+        player.connection.send(new ServerboundPlayerInputPacket(current));
+    }
+
+    private static void applyHostSneak(Minecraft mc) {
+        HostState.Pose pose=HostState.live();
+        setHostSneak(mc,buildMode && mc.gui.screen()==null && ClientBridge.worldInteractionsReady()
+            && pose!=null && pose.sneaking());
+    }
 
     static void releaseIfDetached() {
         Minecraft mc=Minecraft.getInstance();
@@ -32,12 +66,14 @@ public final class ClientInput {
             return;
         }
         if(mc.gui.screen()!=inputScreen){releaseAllHostKeys();inputScreen=mc.gui.screen();}
+        applyHostSneak(mc);
     }
 
     public static void releaseAllHostKeys() {
         Minecraft mc=Minecraft.getInstance();
         for(KeyMapping key:held){key.setDown(false);((KeyMappingAccessor)key).passthrough$setClickCount(0);}
         held.clear();
+        setHostSneak(mc,false);
         mc.options.keyAttack.setDown(false);mc.options.keyUse.setDown(false);
         ((KeyMappingAccessor)mc.options.keyAttack).passthrough$setClickCount(0);
         ((KeyMappingAccessor)mc.options.keyUse).passthrough$setClickCount(0);
@@ -73,6 +109,7 @@ public final class ClientInput {
 			if(!close&&!presentation){releaseAllHostKeys();return;}
 		}
 		if(minecraft.gui.screen()!=inputScreen){releaseAllHostKeys();inputScreen=minecraft.gui.screen();}
+		applyHostSneak(minecraft);
 		LocalPlayer player = minecraft.player;
 		switch (m.get("t").getAsString()) {
 			case "mode" -> {
