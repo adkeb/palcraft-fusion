@@ -1,0 +1,116 @@
+--- a/mac/hud_overlay.swift
++++ b/mac/hud_overlay.swift
+@@ -204,6 +204,9 @@
+     private var watchdog: DispatchSourceTimer?
+     private var timers: [Timer] = []
+     private var displayTimer: Timer?
++    private var frameArrival: DispatchSourceUserDataAdd?
++    private var displayWakeup: Timer?
++    private var lastPresentation = -Double.infinity
+     private var displayFPS = 60.0
+     private var powerSeen: String?
+     private var pendingMouseWarp: (request: Double, plan: MacHostMousePlan, token: String, epoch: String)?
+@@ -267,6 +270,10 @@
+             timers.append(timer)
+             RunLoop.main.add(timer, forMode: .common)
+         }
++        let arrival = DispatchSource.makeUserDataAddSource(queue: .main)
++        arrival.setEventHandler { [weak self] in self?.requestFrameDisplay() }
++        frameArrival = arrival
++        arrival.resume()
+         scheduleDisplay()
+         position()
+         network.async { self.connect() }
+@@ -289,6 +296,8 @@
+     func applicationWillTerminate(_ notification: Notification) {
+         timers.forEach { $0.invalidate() }
+         displayTimer?.invalidate()
++        displayWakeup?.invalidate()
++        frameArrival?.cancel()
+         network.async { self.watchdog?.cancel(); self.connection?.cancel() }
+         try? "\(Date().timeIntervalSince1970) 0".write(
+             to: root.appendingPathComponent("platform-focus.txt"), atomically: true, encoding: .utf8)
+@@ -458,6 +467,8 @@
+             $0.acceptedAgeMS = sourceAge * 1000
+             $0.acceptedAt = now
+         }
++        // Coalesce accepted arrivals; the main queue reads only the current mailbox.
++        frameArrival?.add(data: 1)
+     }
+     private func clear() {
+         if shown != nil || panel.isVisible {
+@@ -471,12 +482,27 @@
+     }
+     private func display() {
+         let now = hudMonotonic()
+-        let incoming = state { s -> (DecodedHUD?, Bool) in
++        let incoming = state { s -> (DecodedHUD?, Bool, Bool) in
++            if eligible && s.connected, let frame = s.latest,
++               frame.packet.build && frame.received >= requireReceivedAfter,
++               now - frame.received + frame.sourceAge <= maxAge,
++               now - lastPresentation < 1.0 / displayFPS {
++                return (nil, s.connected, true)
++            }
+             let latest = s.latest
+             s.latest = nil
+-            return (latest, s.connected)
+-        }
+-        guard eligible && incoming.1 else { clear(); return }
++            return (latest, s.connected, false)
++        }
++        guard eligible && incoming.1 else {
++            displayWakeup?.invalidate(); displayWakeup = nil
++            clear(); return
++        }
++        if incoming.2 {
++            requestFrameDisplay()
++            if let frame = shown, now - frame.received + frame.sourceAge <= maxAge { return }
++            clear(); return
++        }
++        displayWakeup?.invalidate(); displayWakeup = nil
+         if let frame = incoming.0 {
+             if frame.received < requireReceivedAfter || !frame.packet.build {
+                 transitionDrops += 1
+@@ -490,6 +516,7 @@
+                 pixels.contents = frame.image
+                 CATransaction.commit()
+                 shown = frame
++                lastPresentation = hudMonotonic()
+                 frames += 1
+             }
+         }
+@@ -507,11 +534,34 @@
+         guard let bytes = try? Data(contentsOf: root.appendingPathComponent(name)) else { return nil }
+         return (try? JSONSerialization.jsonObject(with: bytes)) as? [String: Any]
+     }
++    private func requestFrameDisplay() {
++        let pending = state { ($0.latest, $0.connected) }
++        guard let frame = pending.0 else { return }
++        let now = hudMonotonic()
++        if !eligible || !pending.1 || !frame.packet.build || frame.received < requireReceivedAfter ||
++           now - frame.received + frame.sourceAge > maxAge {
++            displayWakeup?.invalidate(); displayWakeup = nil
++            display(); return
++        }
++        guard displayWakeup == nil else { return }
++        let delay = lastPresentation + 1.0 / displayFPS - now
++        if delay > 0 {
++            let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
++                guard let self = self else { return }
++                self.displayWakeup = nil
++                self.display()
++            }
++            displayWakeup = timer
++            RunLoop.main.add(timer, forMode: .common)
++        } else { display() }
++    }
+     private func scheduleDisplay() {
+         displayTimer?.invalidate()
++        displayWakeup?.invalidate(); displayWakeup = nil
+         let timer = Timer(timeInterval: 1.0 / displayFPS, repeats: true) { [weak self] _ in self?.display() }
+         displayTimer = timer
+         RunLoop.main.add(timer, forMode: .common)
++        requestFrameDisplay()
+     }
+     private func applyOwnedPerformance() {
+         let env = powerEnvironment

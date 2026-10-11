@@ -1,0 +1,71 @@
+--- a/render/controls.cpp
++++ b/render/controls.cpp
+@@ -56,6 +56,11 @@
+ }
+ HWND window=nullptr;WNDPROC original=nullptr;
+ std::mutex queueLock;std::vector<std::string> events;
++struct F5KeyMessage {DWORD stamp=0;int generation=-1;bool odd=false,offOnly=false;};
++F5KeyMessage pendingF5;
++std::atomic<int> f5MessageGeneration{-1};
++std::atomic<bool> f5InactiveOffAllowed{false};
++int f5HandledGeneration=-1;DWORD f5HandledStamp=0; // protected by queueLock
+ uint64_t inputWrites=0,jsonWrites=0,focusReads=0,keyPolls=0,suppressed=0;
+ uint32_t viewportWidth=0,viewportHeight=0;
+ double unixNow(){
+@@ -76,6 +81,20 @@
+  // While the MC form owns input, losing macOS focus does not give the hidden
+  // Pal character back its keyboard/mouse path. Only F5/session exit does that.
+  bool ui=menu.load(),mode=build.load(),live=accepts.load();
++ const bool inactiveOff=!live&&mode&&f5InactiveOffAllowed.load();
++ if(w==VK_F5&&(m==WM_KEYDOWN||m==WM_SYSKEYDOWN)&&!(l&(LPARAM(1)<<30))&&
++    (live||inactiveOff)&&!actionsSuspended.load()&&h==window&&GetForegroundWindow()==h){
++  const DWORD stamp=static_cast<DWORD>(GetMessageTime()),now=static_cast<DWORD>(GetTickCount64());
++  const int generation=f5MessageGeneration.load();
++  if(generation>=0&&now-stamp<=250){
++   std::lock_guard<std::mutex> lock(queueLock);
++   if(f5HandledGeneration!=generation||static_cast<LONG>(stamp-f5HandledStamp)>0){
++    const bool retained=pendingF5.generation==generation&&now-pendingF5.stamp<=250;
++    pendingF5={stamp,generation,retained?!pendingF5.odd:true,inactiveOff||(retained&&pendingF5.offOnly)};
++   }
++  }
++  return 0;
++ }
+  if(!mode||!live)openingChatChar=false;
+  if(ui||mode){
+   if(ui&&m==WM_SETCURSOR){SetCursor(LoadCursorW(nullptr,MAKEINTRESOURCEW(32512)));return TRUE;}
+@@ -190,15 +209,33 @@
+  };
+  if(!ws.connected()||newConnection||(!active&&actionsSuspended.load()))observeBuildMode(false,!ws.connected()?"websocket_disconnected":(newConnection?"connection_generation_changed":"camera_inactive"));
+  if(newConnection)generation=ws.generation();
++ f5MessageGeneration=ws.connected()?generation:-1;
+  formRequests.observed_generation(generation);
+  const int requested=formRequests.take(generation,active&&ws.connected(),newConnection,actionsSuspended.load());
+  if(requested>=0)observeBuildMode(requested==1,"explicit_form_off_request");
++ const bool inactiveF5Off=!active&&build.load()&&!newConnection&&ws.connected()&&pid==GetCurrentProcessId()&&
++  !actionsSuspended.load()&&platformFocused();
++ f5InactiveOffAllowed=inactiveF5Off;
+  static bool was[256]{};bool now[256]{};
+  const int keys[]={'W','A','S','D','E','1','2','3','4','5','6','7','8','9',VK_SPACE,VK_SHIFT,VK_CONTROL,VK_ESCAPE,VK_F5,VK_F6,VK_F7,VK_F8,VK_F9,VK_F10,VK_LBUTTON,VK_RBUTTON};
+  for(int k:keys){now[k]=(GetAsyncKeyState(k)&0x8000)!=0;++keyPolls;}
+  auto rising=[&](int k){return live&&!newConnection&&now[k]&&!was[k];};
+- if(rising(VK_F5))observeBuildMode(!build.load(),"f5_toggle_off");
+- else if(!active&&build.load()&&!newConnection&&now[VK_F5]&&!was[VK_F5]&&ws.connected()&&pid==GetCurrentProcessId()&&!actionsSuspended.load()&&platformFocused())observeBuildMode(false,"f5_toggle_off");
++ F5KeyMessage f5;{std::lock_guard<std::mutex> lock(queueLock);
++  f5=pendingF5;pendingF5={};
++  if(f5HandledGeneration==generation&&static_cast<LONG>(f5.stamp-f5HandledStamp)<=0)f5={};
++ }
++ const bool f5Batch=(live||inactiveF5Off)&&!newConnection&&f5.generation==generation&&
++  static_cast<DWORD>(GetTickCount64())-f5.stamp<=250;
++ auto handledF5=[&](DWORD stamp){std::lock_guard<std::mutex> lock(queueLock);f5HandledGeneration=generation;f5HandledStamp=stamp;};
++ // Keep the fast poll; a handled first-down batch must not also use the same polled press.
++ const bool f5Off=f5Batch&&(f5.offOnly||!live),f5Message=f5Batch&&!f5Off&&f5.odd,f5Poll=!f5Batch&&rising(VK_F5);
++ if(f5Batch||f5Poll)handledF5(f5Batch?f5.stamp:static_cast<DWORD>(GetTickCount64()));
++ if(f5Off)observeBuildMode(false,"f5_message_inactive_off");
++ else if(f5Message||f5Poll){
++  observeBuildMode(!build.load(),f5Message?"f5_message_toggle_off":"f5_toggle_off");
++ }else if(inactiveF5Off&&now[VK_F5]&&!was[VK_F5]){
++  handledF5(static_cast<DWORD>(GetTickCount64()));observeBuildMode(false,"f5_toggle_off");
++ }
+  if(build&&(rising(VK_F8)||(!menu&&rising('E'))))ws.send("{\"t\":\"inventory_toggle\"}");
+  if(build&&!menu&&rising(VK_ESCAPE))observeBuildMode(false,"escape_without_guest_menu");
+  if(observedBuildOff){lastBuildOff.generationAfter=generation;lastBuildOff.f5=now[VK_F5];lastBuildOff.esc=now[VK_ESCAPE];lastBuildOff.requested=requested;}

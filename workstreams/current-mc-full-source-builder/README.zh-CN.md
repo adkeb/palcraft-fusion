@@ -28,3 +28,5 @@ work-dir和output必须是新路径，已有结果不会覆盖；不指定work-d
 EXISTING-BUILD-EVIDENCE.json只引用此前真实私有完整106源构建：178个全新class，仅ClientInput与GuideProjection两class变化，另外176个与其原基线相同，三个编译进程真实wait0。该事实不等于这个新CLI已经执行。本轮CLI未运行、未重新编译，也未验证全新环境、完整玩家验收或D04全案通过。
 
 2026-10-11：author-source 与 recipe 已同步本地完整 106 源构建的 WorldBridge 支撑列更新。该真实构建仅 WorldBridge.class 相对上一 10.12 JAR 变化，其余 177 类相等；这个便携 CLI 仍未执行，不能以已有专用构建代替新环境验收。
+
+2026-10-11：author-source/recipe 再同步当前 ClientPalLife 残留死亡界面修补；原完整 106 源构建相对 10.13 仅该类变化，其余 177 类保持。本便携 CLI 仍未运行，专用构建不替代玩家流程验收。

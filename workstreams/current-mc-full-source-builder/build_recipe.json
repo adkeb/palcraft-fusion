@@ -80,7 +80,7 @@
     "src/main/java/dev/rehan/passthrough/world/WorldStateCodec.java": "f1b14ef159e96f44a57a396585b715ef69fa22703280fbcb0bb7168dbdc908ee",
     "src/client/java/dev/rehan/passthrough/client/ClientBridge.java": "0ead3b7462ab33331cacdfec5ef3d4f6300d444c6671d718a766d75e12fb4af4",
     "src/client/java/dev/rehan/passthrough/client/ClientInput.java": "8fe1b46af2642286ae6b89010a69dda6a4e37e414cbf9e684595c58722c379c3",
-    "src/client/java/dev/rehan/passthrough/client/ClientPalLife.java": "010e1b8e8858611213f7ca33370d8ee70b1d03e05b8679a4df61167891e43f96",
+    "src/client/java/dev/rehan/passthrough/client/ClientPalLife.java": "18a2eb6d7ceaf4ce15f5aa53cc299783304e42b55b59fa881a1506ee12846803",
     "src/client/java/dev/rehan/passthrough/client/EntityCaptureExporter.java": "b3d7a5e784ee12aa0eaf0897f81762f925568a710f12b468ec3560679e3d617c",
     "src/client/java/dev/rehan/passthrough/client/ExchangeScreen.java": "ed19e2d55d160f485b4578ddf0702c27fa95d0fb212b26bc6d6822e51e7bff40",
     "src/client/java/dev/rehan/passthrough/client/FrameExporter.java": "d60d8e799ee39bbf24b5deee0b68d8ad94a237e806633887c143e42b5bb620ef",
