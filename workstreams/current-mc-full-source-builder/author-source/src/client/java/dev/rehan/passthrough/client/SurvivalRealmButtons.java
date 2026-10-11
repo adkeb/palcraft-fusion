@@ -35,7 +35,7 @@ public final class SurvivalRealmButtons {
                     if (mc.player != null && result.has("error")) mc.gui.hud.getChat().addClientSystemMessage(Component.literal(result.get("error").getAsString()));
                 }
             }));
-        }).bounds(screen.width / 2 - 66, screen.height - 26, 132, 20).build();
+        }).bounds(screen.width / 2 + (leave ? 6 : -66), screen.height - 26, 132, 20).build();
         return button;
     }
     private SurvivalRealmButtons() {}

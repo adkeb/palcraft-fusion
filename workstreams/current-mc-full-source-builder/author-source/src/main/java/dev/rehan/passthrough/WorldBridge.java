@@ -757,7 +757,11 @@ public final class WorldBridge {
             Integer nextY(long column,int after){
                 NavigableMap<Integer,String> actual=ownedColumns.get(column);NavigableSet<Integer> uncertain=uncertainColumns.get(column);
                 Integer a=actual==null?null:actual.higherKey(after),b=uncertain==null?null:uncertain.higher(after);
-                return a==null?b:b==null?a:Math.min(a,b);
+                // Keep the nullable frontier boxed until both candidates exist.
+                // A mixed Integer/int ternary unboxes null even on the null branch.
+                if(a==null)return b;
+                if(b==null)return a;
+                return Math.min(a.intValue(),b.intValue());
             }
             BlockPos nextClear(){
                 if(clearColumn==null){clearColumn=ownedColumns.isEmpty()?null:ownedColumns.firstKey();clearY=Integer.MIN_VALUE;}

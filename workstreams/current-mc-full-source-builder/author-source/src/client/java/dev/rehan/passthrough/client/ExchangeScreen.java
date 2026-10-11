@@ -5,10 +5,12 @@ import dev.rehan.passthrough.ResourceExchange;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 /** Player-operated exchange, backed by the real Palworld server inventory. */
-final class ExchangeScreen extends Screen {
+public final class ExchangeScreen extends Screen {
  private static final String[] IDS={"Wood","Stone","Coal","Charcoal"};
  private static final String[] LABELS={"木材 ↔ 橡木原木","石头 ↔ 圆石","煤炭 ↔ 煤炭","木炭 ↔ 木炭"};
  private final Screen parent;
@@ -17,6 +19,21 @@ final class ExchangeScreen extends Screen {
  private int amount=8;
  private String message="读取材料中…";
  ExchangeScreen(Screen parent){super(Component.literal("帕鲁 · MC 材料兑换"));this.parent=parent;}
+ /** A real inventory child widget: vanilla click, Tab focus and activation all
+  * reach the same v3 balance/exchange screen; no private pointer hit region. */
+ public static Button inventoryButton(Screen parent){
+  Minecraft mc=Minecraft.getInstance();
+  if(!(parent instanceof InventoryScreen)||mc.player==null||mc.level==null)return null;
+  boolean returnButton=ClientBridge.survivalRealmEnabled&&ClientBridge.survivalRealmActive;
+  return Button.builder(Component.literal("帕鲁材料兑换"),clicked->{
+   if(mc.gui.screen()!=parent||mc.player==null||mc.level==null)return;
+   if(!ClientBridge.worldInteractionsReady()){
+    mc.gui.hud.getChat().addClientSystemMessage(Component.literal("当前世界仍在准备，完成后可兑换材料"));return;
+   }
+   ClientInput.releaseAllHostKeys();
+   mc.gui.setScreen(new ExchangeScreen(parent));
+  }).bounds(parent.width/2-(returnButton?138:64),parent.height-26,128,20).build();
+ }
  @Override protected void init(){
   int left=width/2-178,top=height/2-64;
   for(int i=0;i<4;i++){final String id=IDS[i];int y=top+i*28;

@@ -92,7 +92,6 @@ public final class ClientInput {
                 double y=m.get("y").getAsDouble()*minecraft.getWindow().getGuiScaledHeight();
                 minecraft.mouseHandler.onMove(minecraft.getWindow().handle(),m.get("x").getAsDouble()*minecraft.getWindow().getWidth(),m.get("y").getAsDouble()*minecraft.getWindow().getHeight(),0,0);
                 var screen=minecraft.gui.screen();
-                if(screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen && m.has("button") && m.get("button").getAsInt()==1 && m.get("down").getAsBoolean() && Math.abs(x-minecraft.getWindow().getGuiScaledWidth()/2.0)<64 && y>=minecraft.getWindow().getGuiScaledHeight()-34 && y<minecraft.getWindow().getGuiScaledHeight()-18){minecraft.gui.setScreen(new ExchangeScreen(screen));pointerButton=-1;return;}
                 screen.mouseMoved(x,y);
                 int mods=m.has("mods")?m.get("mods").getAsInt():0;
                 if(m.has("button")) {

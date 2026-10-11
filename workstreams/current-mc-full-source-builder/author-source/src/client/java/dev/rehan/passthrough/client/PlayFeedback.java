@@ -56,7 +56,6 @@ public final class PlayFeedback {
   if(!Passthrough.active || mc.player==null) return;
   if(mc.gui.screen()!=null) {
    g.centeredText(mc.font,"E / F8 关闭界面 · F5 返回帕鲁",g.guiWidth()/2,12,0xffffffff);
-   if(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen){int x=g.guiWidth()/2,y=g.guiHeight()-34;g.fill(x-64,y,x+64,y+16,0xee20483f);g.centeredText(mc.font,"帕鲁材料兑换",x,y+4,0xffa5ffe1);}
    return;
   }
   PlacementGuide.draw(g);

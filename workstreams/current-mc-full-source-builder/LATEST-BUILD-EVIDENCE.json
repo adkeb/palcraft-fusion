@@ -1,0 +1,29 @@
+{
+  "current": "MC integration10.17",
+  "compile_sources": 106,
+  "project_classes": 191,
+  "real_jvm_pids": [
+    39499,
+    39509,
+    39510
+  ],
+  "actual_wait_exit_codes": [
+    0,
+    0,
+    0
+  ],
+  "single_production_javac": true,
+  "old_project_class_reuse": false,
+  "changed_source_members": [
+    "src/main/java/dev/rehan/passthrough/WorldBridge.java",
+    "src/client/java/dev/rehan/passthrough/client/ClientInput.java",
+    "src/client/java/dev/rehan/passthrough/client/ExchangeScreen.java",
+    "src/client/java/dev/rehan/passthrough/client/PlayFeedback.java",
+    "src/client/java/dev/rehan/passthrough/client/SurvivalRealmButtons.java",
+    "src/client/java/dev/rehan/passthrough/client/mixin/SurvivalRealmScreenMixin.java"
+  ],
+  "jar_sha256": "e67cd6653a8cea0ab6e6cd00cc8e524d14df1f75b8b0ea5c08b77add11cb874e",
+  "fresh_source_zip_sha256": "f0b2b275e6f37d72cb1d58fc10dcf35b69f643ddb05bfc9a1412dc0a9d303b57",
+  "portable_builder_run_this_pass": false,
+  "main_gameplay_accepted": false
+}
