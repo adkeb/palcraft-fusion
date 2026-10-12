@@ -1,0 +1,44 @@
+--- a/server/entity_protocol.lua
++++ b/server/entity_protocol.lua
+@@ -19,6 +19,21 @@
+  assert(P.entity_id(q.source)and P.entity_id(q.target),'Invalid entity ID')
+  assert(authority~='mc_server'or(q.source:sub(1,3)=='mc:'and q.target:sub(1,4)=='pal:'),'Wrong authority direction')
+  assert(P.finite(q.amount)and q.amount<=P.MAX_DAMAGE and(q.amount>0 or(q.effect_only==true and q.amount==0)),'Invalid damage')
++ if q.anonymous_contact~=nil then
++  assert(q.anonymous_contact==true and authority=='mc_server'and q.mc_epoch==mc_epoch,'Anonymous contact MC authority changed')
++  assert(q.contact_authority=='vanilla_server_hurt'and q.contact_dimension==q.dimension and not q.source_player,'Actual anonymous vanilla hurt required')
++  assert(P.entity_id(q.contact_target_entity)and q.contact_target_entity:sub(1,3)=='mc:','Actual contact target required')
++  assert(type(q.explosion_damage)=='boolean','Actual vanilla explosion tag required')
++  assert(q.direct_entity~=nil or q.explosion_damage,'Anonymous contact must be an ownerless projectile or real explosion')
++  if q.direct_entity then assert(q.projectile_owner_present==false and q.projectile_owner_loaded==false,'An unavailable real owner cannot become anonymous')end
++  for _,id in pairs({q.anonymous_direct_entity,q.anonymous_cause_entity})do assert(P.entity_id(id)and id:sub(1,3)=='mc:','Actual anonymous source identity changed')end
++  if q.direct_entity then assert(q.source==q.anonymous_direct_entity and q.anonymous_direct_entity==q.direct_entity,'Ownerless projectile direct source changed')
++  elseif q.anonymous_cause_entity then assert(q.explosion_damage and q.source==q.anonymous_cause_entity,'Actual explosion cause changed')
++  elseif q.anonymous_direct_entity then assert(q.explosion_damage and q.source==q.anonymous_direct_entity,'Actual explosion direct fallback changed')
++  else assert(q.source==q.contact_target_entity and q.explosion_damage,'Source-free explosion scope changed')end
++  for _,k in ipairs({'contact_x','contact_y','contact_z'})do assert(P.finite(q[k]),'Anonymous contact position unavailable')end
++  if q.target_player_session then assert(q.target_player_session.mc_uuid==q.contact_target_entity:sub(4)and q.target_player_session.mc_epoch==q.mc_epoch,'Actual target player contact scope changed')end
++ end
+  if q.effects~=nil or q.fire_ticks~=nil or q.effect_only~=nil then
+   assert(authority=='mc_server'and q.mc_epoch==mc_epoch,'Effect source MC epoch changed')
+   assert(q.effect_origin==(q.effect_only and'vanilla_server_post_hit'or'vanilla_server_contact'),'Actual vanilla effect origin required')
+@@ -61,7 +76,7 @@
+  return table.concat(fields,';')
+ end
+ function P.fingerprint(q)
+- return table.concat({tostring(q.session),tostring(q.target_epoch),tostring(q.source_epoch),tostring(q.target),tostring(q.source),P.finite(q.amount)and('%.17g'):format(q.amount)or tostring(q.amount),tostring(q.kind),
++ local original=table.concat({tostring(q.session),tostring(q.target_epoch),tostring(q.source_epoch),tostring(q.target),tostring(q.source),P.finite(q.amount)and('%.17g'):format(q.amount)or tostring(q.amount),tostring(q.kind),
+   tostring(q.environment==true),tostring(q.source_player==true),tostring(q.source_proxy==true),q.player_session and tostring(q.player_session.session_id)or'',
+   q.player_session and tostring(q.player_session.generation)or'',q.player_session and tostring(q.player_session.mc_uuid)or'',
+   q.player_session and tostring(q.player_session.pal_uid)or'',q.player_session and tostring(q.player_session.world_id)or'',
+@@ -69,6 +84,10 @@
+   tostring(q.dimension or''),tostring(q.mc_epoch or''),tostring(q.direct_entity or''),tostring(q.direct_kind or''),
+   tostring(q.projectile_owner_present),tostring(q.projectile_owner_loaded),tostring(q.projectile_owner or''),tostring(q.contact_dimension or''),tostring(q.contact_authority or''),
+   tostring(q.contact_x or''),tostring(q.contact_y or''),tostring(q.contact_z or''),effect_fingerprint(q)},'|')
++ if not q.anonymous_contact then return original end -- Keep every existing contact/WAL fingerprint unchanged.
++ local b=q.target_player_session or{}
++ return original..'|anonymous_contact|'..table.concat({tostring(q.explosion_damage),tostring(q.contact_target_entity),tostring(q.anonymous_direct_entity or''),tostring(q.anonymous_cause_entity or''),
++  tostring(b.mc_uuid or''),tostring(b.pal_uid or''),tostring(b.world_id or''),tostring(b.server_session_id or''),tostring(b.session_id or''),tostring(b.generation or''),tostring(b.mc_epoch or'')},'|')
+ end
+ function P.validate_snapshot(q,session,now)
+  assert(type(q)=='table'and q.v==1 and q.t=='entity_snapshot'and q.authority=='mc_server','Invalid MC authority snapshot')

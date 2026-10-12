@@ -1,0 +1,79 @@
+--- a/server/entities.lua
++++ b/server/entities.lua
+@@ -343,6 +343,26 @@
+   end
+   error('MC environment source is not the target native Pal proxy')
+  end
++ local function anonymous_contact_target(q,target)
++  assert(q.anonymous_contact==true and q.contact_authority=='vanilla_server_hurt'and q.contact_dimension==target.dimension,'Actual anonymous target contact required')
++  if target.player then
++   local proof=assert(q.target_player_session,'Actual contacted player binding required')
++   local actor=authenticated_player(proof.mc_uuid,proof)
++   assert(actor and actor:GetAddress()==target.actor:GetAddress(),'Anonymous contact player scope changed')
++   return
++  end
++  local state=read('mc-state.json')
++  assert(state and state.session==session and state.epoch==M.protocol.source_epoch and state.mc_epoch==q.mc_epoch
++   and now()-state.unix>=-5 and now()-state.unix<=3,'Fresh MC contact target authority required')
++  local p=target.actor:K2_GetActorLocation();local half=target.actor.CapsuleComponent:GetScaledCapsuleHalfHeight()
++  local x,y,z=mc({X=p.X,Y=p.Y,Z=p.Z-half},target.scene)
++  for _,r in ipairs(state.host_proxies or{})do
++   if r.id==q.contact_target_entity and r.pal_id==q.target and r.dimension==target.dimension then
++    assert((r.x-x)^2+(r.y-y)^2+(r.z-z)^2<=25,'Actual contacted proxy left its native target');return
++   end
++  end
++  error('Anonymous contact is not the current actual native target proxy')
++ end
+  local combat_frame
+  local Effects=dofile(dir..'combat_effects_native.lua')
+  local function native_combat(make,attacker,defender,group)
+@@ -369,12 +389,15 @@
+    return{ok=false,accepted=false,status='held_native_projectile_attacker',reason=reason,
+     native_damage_observed=false,native_route='none',native_mutation_attempted=false,drop_owner='palworld'}
+   end
+-  if q.direct_entity then
++  local anonymous=q.anonymous_contact==true
++  if anonymous then anonymous_contact_target(q,target)end
++  if q.direct_entity and not anonymous then
+    if not q.projectile_owner_present then return held_projectile('actual_projectile_has_no_owner')end
+    if not q.projectile_owner_loaded then return held_projectile('actual_projectile_owner_unloaded')end
+    if q.environment then return held_projectile('projectile_cannot_use_environmental_damage')end
+   end
+-  if q.source_player then
++  if anonymous then -- No current native attacker is needed; keep the actual MC cause identity.
++  elseif q.source_player then
+    attacker,binding=authenticated_player(q.source:sub(4),q.player_session)
+    if not attacker and q.direct_entity then return held_projectile('verified_player_unavailable:'..tostring(binding))end
+    assert(attacker,'Verified player unavailable: '..tostring(binding))
+@@ -393,7 +416,13 @@
+   local alive_before,dying_before=not cp:IsDead(),cp:IsDying()
+   local power=math.max(1,math.floor(q.amount*scale+.5))
+   local frame_receipt
+-  if q.environment then
++  if anonymous then
++   -- Existing native environmental damage consumes this one real vanilla hurt.
++   -- Cached EPalDeadType.Attack=1; native shield remains authoritative.
++   M.hit_attribution[q.target]={id=q.id,source=q.source,direct_entity=q.anonymous_direct_entity,
++    dimension=q.dimension,source_epoch=q.source_epoch,mc_epoch=q.mc_epoch}
++   target.actor.DamageReactionComponent:SlipDamage(power,false,1,false)
++  elseif q.environment then
+    if target.player then
+     local bound=authenticated_player(q.source:sub(4),q.player_session);assert(bound and bound:GetAddress()==target.actor:GetAddress(),'Environmental damage player mismatch')
+    else environmental_proxy(q,target)end
+@@ -414,6 +443,7 @@
+   local after,shield_after=numeric(cp:GetHP()),numeric(target.ip:GetShieldHP())
+   local observed=M.last_native_damage and M.last_native_damage.defender==q.target and M.last_native_damage.serial>M.current_apply_serial
+   local changed=after~=before or shield_after~=shield_before or alive_before~=not cp:IsDead()or dying_before~=cp:IsDying()
++  if anonymous and not changed and not observed and M.hit_attribution[q.target]and M.hit_attribution[q.target].id==q.id then M.hit_attribution[q.target]=nil end
+   if changed then M.confirmed.pal_damage=M.confirmed.pal_damage+1 end
+   local effects
+   if(q.effects and#q.effects>0)or(q.fire_ticks or 0)>0 then
+@@ -425,7 +455,7 @@
+    status=changed and'applied'or observed and'blocked_by_native_rules'or'pending_native_confirmation',
+    before_hp=before,after_hp=after,before_shield=shield_before,after_shield=shield_after,alive=not cp:IsDead(),dying=cp:IsDying(),
+    before_alive=alive_before,before_dying=dying_before,native_effects=effects,native_parameter_frames=frame_receipt,
+-   native_route=q.environment and'SlipDamage'or'ProcessDamageAndPlayEffectsByDamageInfo',native_mutation_attempted=true,player_attributed=binding~=nil,drop_owner='palworld'}
++   native_route=anonymous and'SlipDamage_actual_anonymous_contact'or q.environment and'SlipDamage'or'ProcessDamageAndPlayEffectsByDamageInfo',native_mutation_attempted=true,player_attributed=binding~=nil,drop_owner='palworld'}
+  end
+  local protocol=P.new{session=session,epoch=epoch,read=read,write=write,now=now,apply=function(q)
+   M.current_apply_serial=M.damage_serial or 0;M.applying_damage=q

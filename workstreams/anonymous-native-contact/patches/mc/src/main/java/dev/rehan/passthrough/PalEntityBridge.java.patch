@@ -1,0 +1,79 @@
+--- a/mc/src/main/java/dev/rehan/passthrough/PalEntityBridge.java
++++ b/mc/src/main/java/dev/rehan/passthrough/PalEntityBridge.java
+@@ -11,6 +11,7 @@
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.damagesource.DamageSource;
++import net.minecraft.tags.DamageTypeTags;
+ import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.entity.LivingEntity;
+ import net.minecraft.world.entity.Mob;
+@@ -32,6 +33,35 @@
+             return owner!=null?owner:projectile.getUUID();
+         }
+         return fallback.getUUID();
++    }
++    private static boolean anonymousContact(DamageSource damage) {
++        if(damage.getDirectEntity() instanceof Projectile projectile)
++            return projectileOwnerUuid(projectile)==null;
++        // A creeper/TNT cause can retire before the file consumer runs. Preserve
++        // its real MC identity while using native environmental damage; player
++        // explosions still use that verified player's original native actor.
++        return damage.is(DamageTypeTags.IS_EXPLOSION) && !(damage.getEntity() instanceof ServerPlayer);
++    }
++    /** This actual vanilla contact needs no invented or already-retired Pal attacker. */
++    private static boolean addAnonymousContact(JsonObject event,DamageSource damage,LivingEntity target) {
++        if(!anonymousContact(damage))return true;
++        event.addProperty("anonymous_contact",true);
++        event.addProperty("explosion_damage",damage.is(DamageTypeTags.IS_EXPLOSION));
++        event.addProperty("contact_authority","vanilla_server_hurt");
++        event.addProperty("contact_dimension",target.level().dimension().identifier().toString());
++        event.addProperty("contact_target_entity",EntityCombatLedger.mcId(target.getUUID()));
++        Entity direct=damage.getDirectEntity();
++        if(direct!=null)event.addProperty("anonymous_direct_entity",EntityCombatLedger.mcId(direct.getUUID()));
++        Entity cause=damage.getEntity();
++        if(cause!=null)event.addProperty("anonymous_cause_entity",EntityCombatLedger.mcId(cause.getUUID()));
++        if(!event.has("contact_x")) {
++            event.addProperty("contact_x",target.getX());event.addProperty("contact_y",target.getY());event.addProperty("contact_z",target.getZ());
++        }
++        if(target instanceof ServerPlayer player) {
++            JsonObject binding=playerSession.apply(player);if(binding==null)return false;
++            event.add("target_player_session",binding);
++        }
++        return true;
+     }
+     public record HostEntity(String id, String kind, double x, double y, double z, float yaw,
+                              float hp, float maxHp, float width, float height, boolean alive,
+@@ -314,6 +344,7 @@
+         event.addProperty("kind",source.typeHolder().unwrapKey().map(k->k.identifier().toString()).orElse("minecraft:generic"));
+         event.addProperty("x",attacker!=null?attacker.getX():p.getX());event.addProperty("y",attacker!=null?attacker.getY():p.getY());event.addProperty("z",attacker!=null?attacker.getZ():p.getZ());
+         addProjectileEvidence(event,source);PalCombatEffects.capture(event,source,p);
++        if(!addAnonymousContact(event,source,p))return false;
+         try{boolean persisted=persistHit(event);if(persisted)PalCombatEffects.remember(event,p);return persisted;}
+         catch(IOException e){error=e.toString();return false;}
+     }
+@@ -354,7 +385,7 @@
+         String kind=damage.typeHolder().unwrapKey().map(k -> k.identifier().toString()).orElse("minecraft:generic");
+         boolean environment=attacker==null;
+         if(kind.equals("minecraft:on_fire")&&PalCombatEffects.nativeFireOwnsTick(proxy))return false;
+-        if(environment&&(host.player()||!Set.of("minecraft:lava","minecraft:in_fire","minecraft:on_fire").contains(kind)))return false;
++        if(environment&&!anonymousContact(damage)&&(host.player()||!Set.of("minecraft:lava","minecraft:in_fire","minecraft:on_fire").contains(kind)))return false;
+         if (attacker != null && MobWar.isProxy(attacker)) return false; // imported damage never echoes back
+         String id = hitId(damage,host.id());
+         JsonObject event = envelope("entity_damage", "mc_server");
+@@ -373,6 +404,7 @@
+         Entity from=environment?proxy:attacker;
+         event.addProperty("x", from.getX()); event.addProperty("y",from.getY()); event.addProperty("z",from.getZ());
+         addProjectileEvidence(event,damage);PalCombatEffects.capture(event,damage,proxy);
++        if(!addAnonymousContact(event,damage,proxy))return false;
+         try {
+             boolean persisted=persistHit(event);if(persisted)PalCombatEffects.remember(event,proxy);return persisted;
+         } catch (IOException e) { error = e.toString(); return false; }
+@@ -411,6 +443,7 @@
+             for(String key:List.of("session","source_epoch","target_epoch","target","source","source_kind","kind","dimension",
+                     "environment","source_player","source_proxy","player_session","mc_epoch","direct_entity","direct_kind",
+                     "projectile_owner_present","projectile_owner_loaded","projectile_owner","contact_dimension","contact_authority","contact_x","contact_y","contact_z",
++                    "anonymous_contact","explosion_damage","contact_target_entity","anonymous_direct_entity","anonymous_cause_entity","target_player_session",
+                     "effects","fire_ticks","effect_only","parent_hit","effect_origin")) {
+                 if(!Objects.equals(prior.get(key),event.get(key))) { error="projectile_contact_conflict_or_stale_epoch:"+id;rejected++;return false; }
+             }
