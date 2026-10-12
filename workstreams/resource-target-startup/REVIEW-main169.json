@@ -1,0 +1,45 @@
+{
+  "candidate": 183,
+  "reviewer": "/root/review_main169",
+  "reviewed_utc": "2026-10-12T00:07:26.324551+00:00",
+  "scope": "one complete frozen small diff and original production Client prepare/reset/abort/complete/protocol request contract review",
+  "status": "pass; no source blocker found in authorized scope",
+  "handoff_sha256": "fda2859446253b993e2740ef7192b74b80bcaed2a6d9c7c729a58b008436baa4",
+  "HF_sha256": "eff81156b2f267c08a75601fe98338475617f0c07eed54cbcd396eb210955350",
+  "source_freeze_sha256": "4d34c30da36bf89c9eb33fdb213853bce46b8c407ecabec44560d56a7ae80add",
+  "source_actual_sha256": "4f4defab4dc59b1589aa11a43b300f3d8a61abce3d86e51a70cd40070e05d8c6",
+  "source_actual_bytes": 26924,
+  "baseline182_actual_sha256": "d516587c2c7b8c0d74d8027d6e38e587a828655444cb1628bcb97b9f56992fd4",
+  "patch_actual_sha256": "640b40d2ff75a278a763f676b81b9b0001f16104775cd9924a442afe2732aa1a",
+  "original_contract_dependencies": [
+    {
+      "release_member": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/travel.lua",
+      "actual_sha256": "6f2b72c1c71d37bc0768ad3b2ffb8cded51303692cd96daf7a55d4427c35f96e",
+      "bytes": 12640
+    },
+    {
+      "release_member": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/travel/protocol.lua",
+      "actual_sha256": "ec8138f7b9c15ee31fbcdd3dbadb606fadb2c665291c3e9114e15abd8fa1c300",
+      "bytes": 20176
+    }
+  ],
+  "findings": [],
+  "verified_contracts": [
+    "Original home initial_ticket remains a source reference. A mismatching current real WorldView can gate startup using only an authenticated original prepare mapping and complete required bounds on the installed consumer.",
+    "Startup request fields exactly match original production protocol.request(tx,client): player,world_session,dim,view,Native session_generation/session_id/mc_epoch,mapping,required_bounds,mode,tx. Structural equality covers every actual request field; no synthesized UID/SID/ACK.",
+    "Only real ticket readiness opens world/travel. Target activation, source retirement, mapping/frame commit and final ACK remain under original Client:_prepare/_progress/_handle and on_complete.",
+    "Facade hands the same real prepared ticket to the sole original Client caller. Original Client same-TX dedup, precommit abort/reset release and postcommit recovery ownership remain. Other requests allocate through the original prepare_view.",
+    "Unhanded private target change releases only its owned ticket; same-region replacement obtains a real new reference before releasing the unused prior one. Adopted references remain under original Client cleanup.",
+    "Worker/chunk stop remains original; no HOST/native/Realm broadening, no new timer/native DLL/MC source changes or full81/180s reduction."
+  ],
+  "syntax_reused": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current183-resource-completion-main-play-source/syntax-receipt.json",
+    "actual_sha256": "e4649e29ab5895208d6232602b1bfa34b2047e863ab6bd32168ab60beb530d2f",
+    "actual_pid": 16900,
+    "actual_wait_exit": 0,
+    "rerun_by_reviewer": false
+  },
+  "runtime_verified": false,
+  "full_resource81_or180s_accepted": false,
+  "GUI_RPC_network_or_compile_used": false
+}

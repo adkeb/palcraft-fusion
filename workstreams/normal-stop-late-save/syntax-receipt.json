@@ -1,0 +1,29 @@
+{
+  "scope": "one necessary AST parse of two changed frozen Python sources; no imports/source execution/ownedRoot operations",
+  "pid": 17246,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+    "-c",
+    "import ast,sys,pathlib;[(ast.parse(pathlib.Path(p).read_text(encoding=\"utf-8\"),filename=p),print(p)) for p in sys.argv[1:]]",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/frozen-source/launcher/journal_lifecycle.py",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/frozen-source/installer/core.py"
+  ],
+  "actual_wait_exit": 0,
+  "started_utc": "2026-10-12T00:04:30.667065+00:00",
+  "finished_utc": "2026-10-12T00:04:30.713445+00:00",
+  "sources": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/frozen-source/launcher/journal_lifecycle.py",
+      "sha256": "2f8f47ad40ed0996ae085c59ff7a7c7ea14eff1062f1ba5cddc5845762adcb8a"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/frozen-source/installer/core.py",
+      "sha256": "3318ca38fe122a2f0453f279c6ff55d9b0823718430339e37bf4fc5a832b5e16"
+    }
+  ],
+  "stdout_sha256": "370fe2664fb923a8e0a29069f42b0d638d7b4058ebac562bf1c01af82d5b72c8",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

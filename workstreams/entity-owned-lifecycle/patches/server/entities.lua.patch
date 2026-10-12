@@ -1,0 +1,283 @@
+--- a/server/entities.lua
++++ b/server/entities.lua
+@@ -104,13 +104,56 @@
+  end
+  local function body_for(id,target)
+   for _,e in pairs(M.bodies)do
+-   if e.id==id and e.scene.region_id==target.scene.region_id and e.state.dimension==target.dimension then return e end
+-  end
+- end
+- local function remove(e)
+-  current_authority(e.actor or gs)
+-  if e.actor and live(e.actor)then M.by_actor[e.actor:GetAddress()]=nil end
+-  if e.cp and live(e.cp)then M.by_parameter[e.cp:GetAddress()]=nil end
++   if e.id==id and e.phase=='active'and not e.retiring and not e.scene_pending
++    and e.scene.region_id==target.scene.region_id and e.state.dimension==target.dimension then return e end
++  end
++ end
++ local function guard(e,a)
++  current_authority(a)
++  assert(not live(e.actor)or e.actor:GetAddress()==a:GetAddress(),'Owned native actor changed before retirement')
++  e.actor=a;e.actor_addresses=e.actor_addresses or{};e.actor_addresses[a:GetAddress()]=true;M.by_actor[a:GetAddress()]=e
++  local cp=a:GetCharacterParameterComponent()
++  if live(cp)then
++   e.cp=cp;e.parameter_addresses=e.parameter_addresses or{};e.parameter_addresses[cp:GetAddress()]=true
++   M.by_parameter[cp:GetAddress()]=e
++  end
++  return cp
++ end
++ local function suspend(e)
++  e.scene_pending=true
++  if live(e.actor)then
++   current_authority(e.actor);e.actor:SetActorHiddenInGame(true);e.actor:SetActorEnableCollision(false)
++  end
++  if live(e.ip)then e.ip:SetCanTargetFromAI(false)end
++ end
++ local function retirements()
++  local pending=0
++  for key,e in pairs(M.bodies)do if e.retiring then
++   local a=live(e.handle)and e.handle:TryGetIndividualActor()or nil
++   if live(a)then guard(e,a)end
++   -- A death notification alone is not completed native destruction. Keep the
++   -- original actor/component guards while either real actor remains valid.
++   if live(a)or live(e.actor)then pending=pending+1
++   else
++    for address in pairs(e.actor_addresses or{})do if M.by_actor[address]==e then M.by_actor[address]=nil end end
++    for address in pairs(e.parameter_addresses or{})do if M.by_parameter[address]==e then M.by_parameter[address]=nil end end
++    M.bodies[key]=nil
++   end
++  end end
++  M.cleanup_pending=pending
++  if M.stop_requested and pending==0 then
++   for _,h in pairs(M.hooks)do UnregisterHook(h.path,h.pre,h.post)end;M.hooks={};M.phase='stopped'
++  end
++ end
++ local function remove(e,reason)
++  if e.retiring then return end
++  current_authority(gs)
++  local a=live(e.handle)and e.handle:TryGetIndividualActor()or nil
++  if live(a)then guard(e,a)end
++  e.retiring=true;e.phase='retiring';e.pending_reason=reason
++  suspend(e)
++  -- Mark retirement before the original synchronous/asynchronous death route.
++  -- It must never fall through as an ordinary Pal death/drop event.
+   if live(e.handle)then manager:DespawnCharacterByHandle(e.handle,nil)end
+  end
+  local function awaiting(e,phase,reason)
+@@ -142,9 +185,7 @@
+   assert(a:HasAuthority()and a:IsA('/Script/Pal.PalCharacter')and not a:IsA('/Script/Pal.PalPlayerCharacter'),
+    'Spawned body lacks its actual non-player authority')
+   -- Guard the actual actor/component before activation can initialize or damage it.
+-  e.actor=a;M.by_actor[a:GetAddress()]=e
+-  local cp=a:GetCharacterParameterComponent()
+-  if live(cp)then e.cp=cp;M.by_parameter[cp:GetAddress()]=e end
++  local cp=guard(e,a)
+   local movement=a.CharacterMovement
+   if not live(movement)then return awaiting(e,'awaiting_native_movement')end
+   movement:DisableMovement();a:SetActorEnableCollision(false)
+@@ -202,7 +243,7 @@
+    return awaiting(e,'awaiting_native_controller','controller_has_not_possessed_body')
+   end
+   controller:SetActiveAI(false);movement:DisableMovement();e.controller=controller
+-  if e.phase~='active'then M.confirmed.spawns=M.confirmed.spawns+1 end
++  if not e.spawn_confirmed then M.confirmed.spawns=M.confirmed.spawns+1;e.spawn_confirmed=true end
+   e.phase='active';e.pending_reason=nil;e.initialization_stalled=false
+   return true
+  end
+@@ -215,6 +256,7 @@
+  end
+  local function spawn(r,scene,key)
+   current_authority(gs)
++  for _,e in pairs(M.bodies)do if e.id==r.id and e.retiring then M.unprojected[r.id]='native_retirement_pending';return nil end end
+   assert(M.hooks.damage,'Native damage hook must exist before a body can be spawned')
+   local species=(o.species or DEFAULT_SPECIES)[r.kind]or'SheepBall'
+   local loc=world(r,scene);loc.Z=loc.Z+r.height*50
+@@ -236,19 +278,22 @@
+   M.bodies[key]=e;configure(e);return e
+  end
+  local function update_body(e,r,scene)
+-  e.state=r;e.scene=scene;e.missing=0
++  if e.retiring then return end
++  e.state=r;if scene then e.scene=scene;e.missing=0 end
+   if not e.actor or not live(e.actor)or e.phase~='active'then
+-   if not configure(e)then return end
+-  end
++   if not configure(e)then if not scene then suspend(e)end;return end
++  end
++  -- HP is never written to a real Pal, including while its scene is unavailable.
++  if numeric(e.cp:GetHP())~=e.original_hp then
++   M.errors[e.id]='surrogate_native_hp_changed';M.phase='native_damage_guard_failed';M.running=false
++   error('Native damage guard failed for '..e.id)
++  end
++  if not scene then suspend(e);return end
++  e.scene_pending=false;e.actor:SetActorHiddenInGame(false)
+   local p=world(r,scene);local half=e.actor.CapsuleComponent:GetScaledCapsuleHalfHeight();p.Z=p.Z+half
+   e.actor:K2_SetActorLocation(p,false,{},true);e.actor:K2_SetActorRotation({Pitch=0,Yaw=-90-r.yaw,Roll=0},false)
+   e.actor:SetActorEnableCollision(r.alive==true);e.ip:SetCanTargetFromAI(r.alive==true)
+   e.actor:ForceNetUpdate()
+-  -- HP is never written to a real Pal. Native bodies retain their spawn HP and cannot produce native death loot.
+-  if numeric(e.cp:GetHP())~=e.original_hp then
+-   M.errors[e.id]='surrogate_native_hp_changed';M.phase='native_damage_guard_failed';M.running=false
+-   error('Native damage guard failed for '..e.id)
+-  end
+  end
+  local function authenticated_sessions()
+   local table=read(o.sessions_file or'../auth/authenticated-sessions.json');if not table then return nil,'missing_authenticated_sessions'end
+@@ -407,12 +452,19 @@
+  local function native_damage(context,damage_param)
+   local cp=unwrap(context);if not live(cp)then return end
+   local owner=cp:GetOwner();if not live(owner)or not owner:HasAuthority()then return end
++  local result=unwrap(damage_param);local body=M.by_parameter[cp:GetAddress()]or M.by_actor[owner:GetAddress()]
++  local attacker_body=live(result.Attacker)and M.by_actor[result.Attacker:GetAddress()]
++  -- The actual callback can expose a newly initialized CP before activation
++  -- returns. Keep its owner guard even if the authority/transport check fails.
++  if body then
++   M.by_parameter[cp:GetAddress()]=body;body.cp=cp;body.parameter_addresses=body.parameter_addresses or{}
++   body.parameter_addresses[cp:GetAddress()]=true
++  end
++  if M.stop_requested and not body and not attacker_body then
++   if pcall(current_authority,gs)then retirements()end;return
++  end
+   current_authority(owner)
+-  local result=unwrap(damage_param);local body=M.by_parameter[cp:GetAddress()]or M.by_actor[owner:GetAddress()]
+-  -- Activation may create the component synchronously after by_actor registration.
+-  if body then M.by_parameter[cp:GetAddress()]=body;body.cp=cp end
+   M.damage_serial=(M.damage_serial or 0)+1
+-  local attacker_body=live(result.Attacker)and M.by_actor[result.Attacker:GetAddress()]
+   if not body and attacker_body then
+    local expected=M.applying_damage;local target_id=id_for(owner)
+    if not expected or expected.source~=attacker_body.id or expected.target~=target_id then
+@@ -423,7 +475,7 @@
+   if body then
+    local amount=result.Damage
+    -- Only this server HP-stage hook forwards damage. Client FX and subsequent damage/death hooks never do.
+-   if P.finite(amount)and amount>0 and M.running and protocol.source_epoch then
++   if P.finite(amount)and amount>0 and M.running and not body.retiring and not body.scene_pending and protocol.source_epoch then
+     local attacker=result.Attacker
+     if live(attacker)and not M.by_actor[attacker:GetAddress()]then
+      local from=id_for(attacker);local id=guid(ids:NewGuid())
+@@ -460,8 +512,15 @@
+  end)
+  M.hooks.death=hook('/Script/Pal.PalCharacter:OnDeadCharacter',function()end,function(c,d)
+   local a=unwrap(c);if not live(a)or not a:HasAuthority()then return end
++  local body=M.by_actor[a:GetAddress()]
++  if M.stop_requested and not body then
++   if pcall(current_authority,gs)then retirements()end;return
++  end
+   local valid,why=pcall(current_authority,a);if not valid then M.phase='native_hook_error';M.errors.death=tostring(why);M.running=false;return end
+-  if M.by_actor[a:GetAddress()]then M.phase='unexpected_surrogate_death';M.errors.death='Native death guard failed';M.running=false;return end
++  if body then
++   if body.retiring then body.native_death_seen=true;return end
++   M.phase='unexpected_surrogate_death';M.errors.death='Native death guard failed';M.running=false;return
++  end
+   local ok,id=pcall(id_for,a);if not ok then M.errors.death=tostring(id);return end
+   if not M.dead_seen then M.dead_seen={}end
+   if not M.dead_seen[id]then M.dead_seen[id]=true;M.confirmed.deaths=M.confirmed.deaths+1
+@@ -545,7 +604,7 @@
+   end
+   food.error=food_error;M.food_phase=food.phase
+   local bodies=J.array()
+-  for _,e in pairs(M.bodies)do if e.native_id and e.phase=='active'and live(e.actor)then
++  for _,e in pairs(M.bodies)do if e.native_id and e.phase=='active'and not e.scene_pending and live(e.actor)then
+    local scopes=J.array();for _,v in ipairs(e.scene.players)do if inside(e.state,v.bounds)then scopes[#scopes+1]=v end end
+    bodies[#bodies+1]={id=e.id,native_id=e.native_id,kind=e.state.kind,dimension=e.state.dimension,phase=e.phase,
+     source_epoch=protocol.source_epoch,body_epoch=epoch,actor_name=e.actor:GetFullName(),region_id=e.scene.region_id,origin=e.scene.origin,scopes=scopes}
+@@ -554,7 +613,11 @@
+   M.revision=M.revision+1;write('pal-state.json',{v=1,t='entity_snapshot',authority='pal_server',session=session,epoch=epoch,revision=M.revision,unix=now(),entities=rows,food=food,bodies=bodies,projectiles=projectiles})
+  end
+  function M.tick()
+-  assert(IsInGameThread(),'Entity tick must run on game thread');if not M.running then return M.status()end
++  assert(IsInGameThread(),'Entity tick must run on game thread')
++  if not M.running then
++   if M.stop_requested and pcall(current_authority,gs)then retirements()end
++   return M.status()
++  end
+   local ok,why=pcall(function()
+    current_authority(gs)
+    M.ticks=M.ticks+1;if food_native then food_native.tick()end
+@@ -564,28 +627,44 @@
+     M.scenes={};for _,scene in ipairs(o.views(q))do M.scenes[scene.region_id]=scene end
+     M.player_scenes=o.player_views and o.player_views(q)or{}
+     if changed then
+-     if new_epoch then for _,e in pairs(M.bodies)do remove(e)end;M.bodies={};M.projectiles={};M.hit_attribution={}end
+-     M.mc_seen=now();M.phase='active';local wanted={};M.unprojected={}
++     if new_epoch then for _,e in pairs(M.bodies)do remove(e,'mc_epoch_changed')end;M.projectiles={};M.hit_attribution={}end
++     M.phase='active';local wanted={};M.unprojected={};local mobs={}
++     for _,r in ipairs(q.entities)do if r.category=='mob'then mobs[r.id]=r end end
++     for _,e in pairs(M.bodies)do if not e.retiring then
++      local r=mobs[e.id]
++      if r and(r.dimension~=e.state.dimension or not(r.alive or(r.death_time or 0)>0 and(r.death_time or 0)<=20))then remove(e,'mc_entity_retired')end
++     end end
+      local spawned=0
+      for _,r in ipairs(q.entities)do
+-      if r.category=='mob'and(r.alive or(r.death_time or 0)>0 and(r.death_time or 0)<=20)then
++      if q.ready~=false and r.category=='mob'and(r.alive or(r.death_time or 0)>0 and(r.death_time or 0)<=20)then
+        local represented=false
+        for id,scene in pairs(M.scenes)do if r.dimension==scene.dim and covered(r,scene)then
+         represented=true;local key=r.id..'/'..id;wanted[key]=true;local e=M.bodies[key]
+-        if not e and spawned<4 then e=spawn(r,scene,key);spawned=spawned+1 end
+-        if e then update_body(e,r,scene)end
++        if not e and r.alive and spawned<4 then e=spawn(r,scene,key);spawned=spawned+1 end
++        if e and not e.retiring then update_body(e,r,scene)end
+        end end
+        if not represented then M.unprojected[r.id]=r.dimension end
+       end
+      end
+-     for id,e in pairs(M.bodies)do if not wanted[id]then e.missing=(e.missing or 0)+1;if not M.scenes[e.scene.region_id]or e.missing>2 then remove(e);M.bodies[id]=nil end end end
+-    end
++     for id,e in pairs(M.bodies)do if not e.retiring and not wanted[id]then
++      local r=mobs[e.id];local scene=M.scenes[e.scene.region_id]
++      if r and(r.dimension~=e.state.dimension or not(r.alive or(r.death_time or 0)>0 and(r.death_time or 0)<=20))then
++       remove(e,'mc_entity_retired')
++      elseif r then update_body(e,r,nil)
++      elseif q.ready~=false and not q.entity_limit_reached and scene and covered(e.state,scene)then
++       e.missing=(e.missing or 0)+1
++       if e.missing>2 then remove(e,'mc_entity_missing_in_committed_scene')else suspend(e)end
++      else update_body(e,e.state,nil)end
++     end end
++    end
++    M.mc_seen=now() -- A fresh accepted heartbeat is not an entity revision change.
+     -- Native construction is asynchronous and must progress even when MC has
+     -- no new entity revision. This observes the same handle; never another Spawn.
+     if not changed then
+-     for _,e in pairs(M.bodies)do if e.phase~='active'then
++     for _,e in pairs(M.bodies)do if not e.retiring then
+       local scene=M.scenes[e.scene.region_id]
+-      if scene and e.state.dimension==scene.dim and covered(e.state,scene)then update_body(e,e.state,scene)end
++      if q.ready~=false and scene and e.state.dimension==scene.dim and covered(e.state,scene)then update_body(e,e.state,scene)
++      else update_body(e,e.state,nil)end
+      end end
+     end
+     -- A ticket/connection can retire while the MC revision is unchanged. Reconcile
+@@ -600,9 +679,13 @@
+      M.unprojected[r.id]=not represented and r.dimension or nil
+     end end
+     M.projectiles=projected
+-   else M.scenes={};M.player_scenes={};M.projectiles={}end
++   else
++    M.scenes={};M.player_scenes={};M.projectiles={}
++    for _,e in pairs(M.bodies)do if not e.retiring then update_body(e,e.state,nil)end end
++   end
+    scan()
+-   if M.mc_seen and now()-M.mc_seen>3 then for _,e in pairs(M.bodies)do remove(e)end;M.bodies={};M.projectiles={};M.phase='mc_server_stale'end
++   if M.mc_seen and now()-M.mc_seen>3 then M.projectiles={};M.phase='mc_server_stale'end
++   retirements()
+    -- Reliable journal: scan the IDs from the authority index, not a filesystem shell or client payload.
+    local index=read('mc-hits.json')
+    if index and index.session==session and index.epoch==protocol.source_epoch then
+@@ -650,12 +733,11 @@
+  end
+  function M.stop()
+   if combat_frame then combat_frame.stop()end
+-  assert(IsInGameThread(),'Entity stop must run on game thread');current_authority(gs);M.running=false
++  assert(IsInGameThread(),'Entity stop must run on game thread');current_authority(gs);M.running=false;M.stop_requested=true
+   if food_native then food_native.stop()end
+-  M.cleanup_pending=0
+-  for _,e in pairs(M.bodies)do remove(e);if live(e.handle)and live(e.handle:TryGetIndividualActor())then M.cleanup_pending=M.cleanup_pending+1 end end;M.bodies={};M.projectiles={}
++  for _,e in pairs(M.bodies)do remove(e,'entity_owner_stopped')end;M.projectiles={}
+   if native_frames then native_frames.stop()end
+-  for _,h in pairs(M.hooks)do UnregisterHook(h.path,h.pre,h.post)end;M.hooks={};M.phase=M.cleanup_pending>0 and'stop_requested_pending_native_despawn'or'stopped'
++  retirements();M.phase=M.cleanup_pending>0 and'stop_requested_pending_native_despawn'or'stopped'
+   write('pal-status.json',M.status());return M.status()
+  end
+  return M

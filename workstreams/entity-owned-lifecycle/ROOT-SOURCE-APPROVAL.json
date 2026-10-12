@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "approved": true,
+  "approved_utc": "2026-10-12T00:12:26.890146+00:00",
+  "HF": "e030e8d86c3f585d4efbd00486fe05f3eb4a5eec22065b1017d4b8b6c5ba8d99",
+  "handoff_sha256": "e030e8d86c3f585d4efbd00486fe05f3eb4a5eec22065b1017d4b8b6c5ba8d99",
+  "Root_complete_patch_and_original_consumer_contract_read": true,
+  "original_final_source_syntax_wait_zero": true,
+  "normal_package_composition_authorized": true,
+  "runtime_accepted": false,
+  "network_push": false,
+  "real_handle_retention_guard_until_native_terminal_and_no_recreate_loop_reviewed": true
+}

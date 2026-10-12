@@ -1,0 +1,32 @@
+{
+  "scope": "final185 sole changed Lua syntax after necessary source attack eligibility guard; no source execution",
+  "pid": 17204,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/frozen-source/server/entities.lua"
+  ],
+  "started_utc": "2026-10-12T00:02:55.979232+00:00",
+  "finished_utc": "2026-10-12T00:02:55.984932+00:00",
+  "actual_wait_exit": 0,
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "sources": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/frozen-source/server/entities.lua",
+      "sha256": "92b83017a352187c1f724e1d4c5ffc3e3057fbfea35b68d8ca958808d907eab2"
+    }
+  ],
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "prior_pre_freeze_syntax": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/syntax-receipt-before-attack-scope-guard.json",
+    "sha256": "5c4c0ec1e355354544322a7ce972489cbe43e366b6ce8f6c22bd828f44c48fa6",
+    "actual_pid": 17180,
+    "actual_wait_exit": 0,
+    "source_differed": true,
+    "reason_final_recheck": "final contract review caught body_for allowing retiring/scene-paused actors to act as MC attack source; added actual active eligibility before freeze"
+  }
+}

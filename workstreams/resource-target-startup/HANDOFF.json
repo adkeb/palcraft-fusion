@@ -1,0 +1,62 @@
+{
+  "candidate": 183,
+  "scope": "source-only",
+  "status": "one client startup gate source frozen; sole syntax actual0; not packaged/deployed/runtime-tested",
+  "source_freeze": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current183-resource-completion-main-play-source/SOURCE-FREEZE.json",
+    "sha256": "4d34c30da36bf89c9eb33fdb213853bce46b8c407ecabec44560d56a7ae80add"
+  },
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current183-resource-completion-main-play-source/frozen-source/client/runtime/client_options.lua",
+      "sha256": "4f4defab4dc59b1589aa11a43b300f3d8a61abce3d86e51a70cd40070e05d8c6",
+      "bytes": 26924,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current183-resource-completion-main-play-source/baseline182/client/runtime/client_options.lua",
+      "baseline_sha256": "d516587c2c7b8c0d74d8027d6e38e587a828655444cb1628bcb97b9f56992fd4",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current183-resource-completion-main-play-source/patches/client/runtime/client_options.lua.patch",
+      "patch_sha256": "640b40d2ff75a278a763f676b81b9b0001f16104775cd9924a442afe2732aa1a",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/client_options.lua"
+    }
+  ],
+  "syntax": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current183-resource-completion-main-play-source/syntax-receipt.json",
+    "sha256": "e4649e29ab5895208d6232602b1bfa34b2047e863ab6bd32168ab60beb530d2f",
+    "pid": 16900,
+    "actual_wait_exit": 0
+  },
+  "source_proven_failure": {
+    "entry": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current182-native-main-flow/actual182-resource-entry-client.raw.json",
+    "terminal": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current182-native-main-flow/actual182-resource-natural-terminal-client.raw.json",
+    "route": "Worker.tick reads existing home initial_ticket for initial world gate although startup_prepare already accepted resource view2:151. MC unloads home rows; dependency world prevents Client travel start. Current resource geometry is still processed by the installed consumer.",
+    "captured_consumer_reset_claim": false,
+    "unique_runtime_timeout_cause_proven": false
+  },
+  "implementation": [
+    "Preserve original chunks.initial_ticket as source ref. If current actual view differs, only a matching authenticated original server prepare supplies target mapping and complete required_bounds to the existing prepare_view.",
+    "Current target ticket actual readiness opens world/travel. No native activate, mapping/camera change or client signal is issued by this bootstrap gate.",
+    "Facade prepare_view transfers this same actual ticket to Client only when its complete original request (tx, native binding tuple, player, world session, dim, view, mapping, required_bounds, mode) is structurally equal. All other requests follow the unchanged prepare_view.",
+    "Client original _prepare/_progress continues real actor hold/readiness/actual activation/mapping/camera commit/client_ready/client_observed/ACK. Original Client abort/reset/complete owns adopted ticket cleanup. Initial source ref is retired by existing on_complete.",
+    "A real view change retires only an unadopted old private startup ticket and then waits for the new current prepare. Already adopted tickets remain under original travel lifecycle. Same-region request replacement acquires its real new reference before releasing the unused old reference."
+  ],
+  "preserved": [
+    "all81 resource bounds",
+    "original180s preparation cap and extensions",
+    "END full row and coverage validation",
+    "collision/visual/native ownership and commit",
+    "identity/Realm/independent HOST and native sessions",
+    "original travel activation and actual ACK",
+    "159/163 throughput;169/171 consumer continuity;181 active-END",
+    "ordinary input/food/exchange"
+  ],
+  "integration": {
+    "replaced": 1,
+    "added": 0,
+    "java_changes": 0,
+    "native_dll_changes": 0,
+    "requires_compile": false,
+    "root_approval_required": true,
+    "reviewer": "/root/review_main169"
+  },
+  "runtime_verified": false,
+  "full_resource_play_verified": false
+}

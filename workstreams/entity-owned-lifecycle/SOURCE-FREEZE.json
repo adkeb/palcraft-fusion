@@ -1,0 +1,29 @@
+{
+  "candidate": 185,
+  "frozen": true,
+  "frozen_utc": "2026-10-12T00:03:37.535949+00:00",
+  "scope": "sole server/entities.lua actual NPC lifetime and retirement guard change",
+  "baseline_candidate": 182,
+  "baseline_handoff_sha256": "f4fc5716927478342bf9ff28c24398dac22fa74f24fc35ee6c5bc883e2050c9c",
+  "units": [
+    {
+      "target": "BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/entities.lua",
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/frozen-source/server/entities.lua",
+      "sha256": "92b83017a352187c1f724e1d4c5ffc3e3057fbfea35b68d8ca958808d907eab2",
+      "bytes": 46254,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/baseline/server/entities.lua",
+      "baseline_sha256": "3b6147367672033b1ab1d0f7590eeae348fb9f6dc3bb4f2c985128981c5824b1",
+      "baseline_bytes": 42640,
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/patches/server/entities.lua.patch",
+      "patch_sha256": "b06eef77d1344089b02d6f0e34d820ec064c792b0e7361ad42b7a85e4b9ec676",
+      "role": "standalone_component"
+    }
+  ],
+  "actual_syntax_receipt": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/syntax-receipt.json",
+    "sha256": "973cdc8e1b091507b4797e464f52cbcf827196825aa5ac5588c8cc1bf51b4fed",
+    "pid": 17204,
+    "actual_wait_exit": 0
+  },
+  "runtime_verified": false
+}

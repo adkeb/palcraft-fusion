@@ -1,0 +1,102 @@
+--- baseline182/client/runtime/client_options.lua
++++ frozen-source/client/runtime/client_options.lua
+@@ -4,6 +4,17 @@
+ local M={version=3}
+ local function copy(t)local r={};for k,v in pairs(t or{})do r[k]=v end;return r end
+ local function root(p)return assert(p):gsub('\\','/'):gsub('/?$','/')end
++-- Only the original complete prepare request can take its bootstrap ticket.
++local function same_request(a,b)
++ if type(a)~=type(b)then return false end
++ if type(a)~='table'then return a==b end
++ for k,v in pairs(a)do if not same_request(v,b[k])then return false end end
++ for k in pairs(b)do if a[k]==nil then return false end end
++ return true
++end
++local function ticket_view(t,v)
++ return t and not t.released and t.player==v.player and t.world_session==v.world_session and t.dim==v.dim and t.view==v.view
++end
+ local function same_origin(a,b)
+  if not a or not b then return false end
+  for _,k in ipairs({'X','Y','Z'})do
+@@ -90,8 +101,17 @@
+    return #queued+input.poll(deliver,64)
+   end}
+   local facade={}
+-  for _,name in ipairs({'prepare_view','readiness','release','abandon','can_recycle','retirement_status'})do
++  for _,name in ipairs({'readiness','release','abandon','can_recycle','retirement_status'})do
+    facade[name]=function(...)return assert(require_worker().chunks,'Native chunk views not installed').view[name](...)end
++  end
++  function facade.prepare_view(request)
++   local w=require_worker();local t=w.startup_ticket
++   if t and not t.released and same_request(w.startup_request,request)then
++    -- Transfer the real prepared ticket to the unchanged travel lifecycle.
++    -- Its abort/reset/complete now owns release; no second bootstrap is needed.
++    w.startup_handed_off=true;return t
++   end
++   return assert(w.chunks,'Native chunk views not installed').view.prepare_view(request)
+   end
+   function facade.activate(ticket)
+    local w=require_worker();assert(w.chunks.view.activate(ticket)==true,'Native chunk activation failed')
+@@ -312,6 +332,15 @@
+    end
+    local prepared,binding
+    if options.travel_enabled then prepared,binding=self:startup_prepare(v)end
++   local gate=self.startup_ticket
++   if gate and not ticket_view(gate,v)then
++    -- An unconsumed prepare can be retired on the real view change. Tickets
++    -- already taken by travel stay under its source/target cleanup contract.
++    if not self.startup_handed_off and not gate.released then
++     assert(self.chunks.view.release(gate)==true,'Cancelled startup scene retirement failed')
++    end
++    self.startup_ticket=nil;self.startup_request=nil;self.startup_handed_off=nil
++   end
+    if not self.chunks or not self.chunks.initial_ticket then
+     local P=TravelP or dofile(travel_dir..'protocol.lua');local initial,mapping
+     if not native_home then
+@@ -321,7 +350,7 @@
+      mapping=P.copy(prepared.mapping);self.initial_from_prepare=true
+      initial={player=prepared.player,world_session=prepared.world_session,dim=prepared.dim,view=prepared.view,
+       session_id=binding.session_id,session_generation=binding.generation,mc_epoch=binding.mc_epoch,
+-      mapping=mapping,required_bounds=P.copy(prepared.required_bounds),mode='client'}
++      mapping=mapping,required_bounds=P.copy(prepared.required_bounds),mode='client',tx=prepared.tx}
+     else
+      if v.waiting_ack and not options.travel_enabled then self.reason='initial_native_overworld_authority_pending';return end
+      local receipt,at=current_receipt(c,v,ctx.pc,home)
+@@ -341,11 +370,33 @@
+     if self.chunks then self.chunks.initial_ticket=self.chunks.view.prepare_view(initial)
+     else self:make_chunks(v,initial)end
+     if options.travel then options.travel.initial_mapping=P.copy(mapping)end
+-   end
+-   local proof=self.chunks.view.readiness(self.chunks.initial_ticket);self.initial_proof=proof
++    if self.initial_from_prepare then
++     self.startup_ticket=self.chunks.initial_ticket;self.startup_request=P.copy(initial)
++    end
++   end
++   local ticket=self.chunks.initial_ticket;local from_prepare=self.initial_from_prepare
++   if not ticket_view(ticket,v)then
++    -- The MC view may change before this worker ever opened its world gate.
++    -- Waiting on unloaded home geometry would also prevent travel from starting.
++    -- Keep that original source ref, but gate on this current authoritative target.
++    if not prepared then self.reason='initial_authoritative_prepare_pending';return end
++    local request={player=prepared.player,world_session=prepared.world_session,dim=prepared.dim,view=prepared.view,
++     session_id=binding.session_id,session_generation=binding.generation,mc_epoch=binding.mc_epoch,
++     mapping=TravelP.copy(prepared.mapping),required_bounds=TravelP.copy(prepared.required_bounds),mode='client',tx=prepared.tx}
++    if not same_request(self.startup_request,request)or not self.startup_ticket or self.startup_ticket.released then
++     local replaced=self.startup_ticket;local handed_off=self.startup_handed_off
++     -- Retain a same-region ref until the replacement has really been prepared.
++     self.startup_ticket=self.chunks.view.prepare_view(request);self.startup_request=TravelP.copy(request);self.startup_handed_off=nil
++     if replaced and not replaced.released and not handed_off then
++      assert(self.chunks.view.release(replaced)==true,'Replaced startup scene retirement failed')
++     end
++    end
++    ticket=self.startup_ticket;from_prepare=true
++   end
++   local proof=self.chunks.view.readiness(ticket);self.initial_proof=proof
+    if proof.ready~=true then self.reason='initial_native_scene_commit_pending';return end
+-   if not self.initial_from_prepare then
+-    assert(self.chunks.view.activate(self.chunks.initial_ticket)==true,'Initial native scene activation failed')
++   if not from_prepare then
++    assert(self.chunks.view.activate(ticket)==true,'Initial native scene activation failed')
+     c.set_view(v.dim,v.player)
+    end
+    -- Target readiness opens only the travel lifecycle. Actual activation,

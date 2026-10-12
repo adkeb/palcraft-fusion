@@ -1,0 +1,24 @@
+--- baseline182/installer/core.py
++++ frozen-source/installer/core.py
+@@ -741,7 +741,8 @@
+     from launcher.journal_lifecycle import (EVENTS, LIFECYCLE, _check_previous_actors,
+         _persistent_inventory, file_identity, UNSAVED_CRASH_KIND, UNSAVED_CRASH_RECEIPT,
+         _crash_persistent_inventory, _unsaved_crash_receipt_matches, _unsaved_boot_scope,
+-        INTERRUPTED_OFF_KIND, INTERRUPTED_OFF_RECEIPT, _interrupted_off_receipt_matches)
++        INTERRUPTED_OFF_KIND, INTERRUPTED_OFF_RECEIPT, _interrupted_off_receipt_matches,
++        _normal_actor_waits_match)
+     owner = marker(root)
+     session = read_json(owned_path(root, '.palcraft/session.json'))
+     pointer = read_json(owned_path(root, LIFECYCLE + '/current.json'))
+@@ -800,10 +801,7 @@
+             or next_connection.get('server_session_id') != (before['profile']['connection'].get('server_session_id') if bootstrap_unsaved else native['server_session_id'])
+             or receipt.get('active_events_path') != str(stream) or scope.get('active_events_path') != str(stream)
+             or receipt.get('stream_identity') != stream_identity
+-            or not actors or set(exits) != set(actors)
+-            or any(exits[name].get('actual_wait_completed') is not True
+-                   or any(exits[name].get(key) != actor.get(key) for key in ('pid', 'identity', 'role'))
+-                   for name, actor in actors.items())
++            or not _normal_actor_waits_match(root, scope, session, receipt)
+             or any(receipt.get(key) is not True for key in ((() if unverified_save else ('normal_save_completed',)) + (
+                    'all_owned_producers_and_consumers_stopped', 'all_this_stream_producers_and_consumers_off_before_rotation',
+                    'Saved_and_WAL_stable_after_all_actors_off')))

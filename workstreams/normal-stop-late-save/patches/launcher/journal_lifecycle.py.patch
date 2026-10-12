@@ -1,0 +1,254 @@
+--- baseline182/launcher/journal_lifecycle.py
++++ frozen-source/launcher/journal_lifecycle.py
+@@ -216,6 +216,78 @@
+                 for name, value in files.items()))
+ 
+ 
++
++# Only this shipped issuer has the late-Level failure after all original wait
++# preconditions. An absent PID by itself is never evidence of an actual wait.
++_LEGACY_NORMAL_ISSUER_SHA256 = '90ffad42d3fe58888b7dd98b604f21506677422bc9fccdbab1f4b74701d29d0b'
++_LEGACY_NORMAL_FAILURE = {'ok': False, 'code': 'JOURNAL_SAVE_CHANGED',
++    'message': '签发时原 Level 见证不再匹配，未使用新文件替代。', 'normal_stop_receipt_created': False}
++
++
++def _original_normal_issuer_off_preconditions(root, scope, session, witness, evidence=None):
++    """Retain the old issuer's aggregate conclusion; never reconstruct six exit DTOs."""
++    from launcher.runtime import process_identity
++    token = scope['token']
++    preserved = _scope_path(root, token, 'original-normal-issuer.py')
++    source = (preserved if evidence is not None and preserved.is_file()
++              else owned_path(root, TOOLS + '/launcher/journal_lifecycle.py'))
++    if (session.get('token') != token or session.get('phase') != 'stopped'
++            or session.get('normal_stop_stage') != 'await_native_exit'
++            or session.get('launch_mode') != 'full' or session.get('promotion_state') != 'complete'
++            or session.get('started_unix') != scope.get('started_unix')
++            or session.get('journal_lifecycle') != _LEGACY_NORMAL_FAILURE
++            or not scope.get('actors') or not scope.get('normal_title_observed')
++            or not source.is_file() or source.is_symlink() or digest(source) != _LEGACY_NORMAL_ISSUER_SHA256):
++        fail('JOURNAL_ORIGINAL_WAITS_MISSING', '缺少原完整 actual-wait 集合或该原 issuer 的真实晚写失败节点，未重造退出记录。')
++    children = {}
++    for key, actor in scope['actors'].items():
++        if (type(actor.get('pid')) is not int or not actor.get('identity')
++                or process_identity(actor['pid']) is not None):
++            fail('JOURNAL_ACTOR_ALIVE', '原进程身份缺失或 PID 仍存在，未收养或操作进程。')
++        if actor.get('role') in ('proxy', 'hud', 'udp', 'ssh'):
++            child_path = owned_path(root, '.palcraft/control/' + token + '.' + actor['role'] + '.' + str(actor['pid']) + '-exit.json')
++            child = read_json(child_path)
++            if (child.get('token') != token or child.get('component') != actor['role']
++                    or child.get('actual_wait_completed') is not True
++                    or not child.get('child', {}).get('identity')
++                    or process_identity(child['child']['pid']) is not None):
++                fail('JOURNAL_WITNESS_PENDING', '原 worker 子进程 actual-wait 记录不完整。')
++            children[key] = {'path': str(child_path), 'sha256': digest(child_path)}
++    observed = {'kind': 'original-normal-issuer-preconditions-v1', 'token': token,
++        'root_id': scope['root_id'], 'original_issuer_sha256': _LEGACY_NORMAL_ISSUER_SHA256,
++        'session_sha256': digest(owned_path(root, '.palcraft/session.json')),
++        'scope_sha256': digest(_scope_path(root, token, 'scope.json')),
++        'witness_sha256': digest(_scope_path(root, token, 'normal-save-file-witness.json')),
++        'original_failure': _LEGACY_NORMAL_FAILURE, 'worker_exit_records': children,
++        'original_record_sha256': {name: digest(_scope_path(root, token, name)) for name in (
++            'stop-request.json', 'save-request.json', 'return_title-request.json',
++            'return_title-observation.json', 'observe_title-request.json',
++            'observe_title-observation.json', 'quit_title-request.json', 'quit_title-observation.json')},
++        'original_actor_exits_not_serialized': True,
++        'basis': 'Pinned original NormalLifecycle.finish reached post-wait Level check; no individual exit code or wait DTO reconstructed'}
++    if evidence is not None and observed != evidence:
++        fail('JOURNAL_SCOPE', '原 issuer 晚写节点与当前同 boot 持久记录不一致。')
++    if witness != read_json(_scope_path(root, token, 'normal-save-file-witness.json')):
++        fail('JOURNAL_SAVE_SCOPE', '原保存文件见证不一致。')
++    return observed
++
++
++def _normal_actor_waits_match(root, scope, session, receipt):
++    evidence = receipt.get('original_issuer_off_preconditions')
++    if evidence is not None:
++        if receipt.get('kind') != 'palcraft-owned-normal-stop-v1' or receipt.get('actor_exits') != {}:
++            return False
++        try:
++            return _original_normal_issuer_off_preconditions(root, scope, session, receipt['normal_save_witness'], evidence) == evidence
++        except (PlayerError, OSError, ValueError, KeyError):
++            return False
++    exits = receipt.get('actor_exits', {}); actors = scope.get('actors', {})
++    return bool(actors) and set(exits) == set(actors) and all(
++        exits[key].get('actual_wait_completed') is True
++        and all(exits[key].get(field) == actor.get(field) for field in ('pid', 'identity', 'role'))
++        for key, actor in actors.items())
++
++
+ def prepare_cold_boot(root, dry_run=False, normal_stop_receipt=None):
+     """Use the unchanged rotator before token allocation, never from promotion."""
+     from installer.standalone import rotate_events
+@@ -267,10 +339,7 @@
+                 or receipt.get('root_id') != marker(root)['id'] or receipt.get('root') != str(root)
+                 or receipt.get('stream_identity') != file_identity(source)
+                 or receipt.get('native_scope') != scope.get('native_scope')
+-                or not receipt.get('actor_exits') or set(receipt['actor_exits']) != set(scope['actors'])
+-                or any(not v.get('actual_wait_completed') for v in receipt['actor_exits'].values())
+-                or any(any(receipt['actor_exits'][key].get(field) != actor.get(field)
+-                           for field in ('pid', 'identity', 'role')) for key, actor in scope['actors'].items())
++                or not _normal_actor_waits_match(root, scope, previous, receipt)
+                 or (not _interrupted_off_receipt_matches(root, scope, previous, receipt) if interrupted_off
+                      else not _unsaved_crash_receipt_matches(root, scope, previous, receipt) if unsaved_crash
+                      else not _saved_crash_receipt_matches(root, scope, previous, receipt) if saved_crash
+@@ -634,15 +703,31 @@
+         for name, child in self.owner.children.items():
+             if child.poll() is not None:
+                 self.record_exit(name, child)
+-        return _issue_normal_stop(self.root, self.token, self.scope, self.exits,
+-                                  self.save_witness, phase, self.quiet_seconds)
++        # These are the original owner's completed Popen waits, saved before any
++        # quiet/hash check can fail. Never infer them later from an absent PID.
++        atomic_json(_scope_path(self.root, self.token, 'stop-facts.json'),
++                    {'schema': 1, 'token': self.token, 'root_id': self.scope['root_id'],
++                     'scope_sha256': digest(self.scope_path), 'actor_exits': self.exits,
++                     'normal_save_witness': self.save_witness, 'phase': phase})
++        try:
++            return _issue_normal_stop(self.root, self.token, self.scope, self.exits,
++                                      self.save_witness, phase, self.quiet_seconds)
++        except (PlayerError, OSError, ValueError) as error:
++            pending = read_json(_scope_path(self.root, self.token, 'incomplete-stop.json'), {})
++            if not pending:
++                raise
++            pending['issuance_failure'] = {'code': getattr(error, 'code', 'JOURNAL_WITNESS_PENDING'),
++                                          'message': str(error)}
++            atomic_json(_scope_path(self.root, self.token, 'incomplete-stop.json'), pending)
++            return {**pending, 'code': pending['issuance_failure']['code'],
++                    'message': str(error), 'normal_stop_receipt_created': False}
+ 
+ def _issue_normal_stop(root, token, scope, exits, save_witness, phase, quiet_seconds=2, dry_run=False):
+     return _issue_off_receipt(root, token, scope, exits, save_witness, phase, quiet_seconds, dry_run)
+ 
+ 
+ def _issue_off_receipt(root, token, scope, exits, save_witness, phase, quiet_seconds=2, dry_run=False,
+-                       saved_crash=False, session=None, late_level_witness=None):
++                       saved_crash=False, session=None, late_level_witness=None, original_issuer_off_preconditions=None):
+     from launcher.runtime import process_matches
+     current_exits = {v['role']: v for v in exits.values()}
+     native = scope.get('native_scope', {})
+@@ -666,6 +751,13 @@
+         'wrapper_child_wait_and_absent': all(v.get('owned_child_exit', {}).get('actual_wait_completed') is True
+                                            and not process_matches(v['owned_child_exit']['child'])
+                                            for v in exits.values() if v['role'] in ('proxy', 'hud', 'udp', 'ssh'))}
++    if original_issuer_off_preconditions is not None:
++        assert not saved_crash and session is not None and exits == {}
++        _original_normal_issuer_off_preconditions(root, scope, session, save_witness, original_issuer_off_preconditions)
++        for name in ('client_exit0', 'actor_keys_same', 'all_actualwait_and_absent',
++                     'server_original_stop0', 'guest_original_stop', 'wrapper_child_wait_and_absent'):
++            requirements.pop(name)
++        requirements['original_issuer_actual_wait_preconditions'] = True
+     if saved_crash:
+         for name in ('phase_stopped', 'title_observed', 'client_exit0', 'host_exit0', 'host_phase_stopped'):
+             requirements.pop(name)
+@@ -682,16 +774,19 @@
+         # A separately launched unowned backend is never adopted or shut down.
+         ports = {str(port): _port_free(port) for port in (25567, 25599, 25603)}
+         ready = all(ports.values())
++    # A successful precheck is not a receipt. Persist its original inputs before
++    # quiet/hash/Level checks too, so a game-written late save can be finalized.
++    pending = {'ok': False, 'code': 'JOURNAL_WITNESS_PENDING', 'token': token,
++               'actor_exits': exits, 'normal_save_witness': save_witness,
++               'normal_title_observed': bool(scope.get('normal_title_observed')),
++               'normal_stop_receipt_created': False, 'port_checks': ports,
++               'readiness_checked_unix': time.time(), 'readiness_checks': requirements,
++               'original_issuer_off_preconditions': original_issuer_off_preconditions,
++               'failed_conjuncts': [key for key, value in requirements.items() if not value]
++                   + ['port:' + port for port, available in ports.items() if not available]}
++    if not dry_run:
++        atomic_json(_scope_path(root, token, 'incomplete-saved-crash-off.json' if saved_crash else 'incomplete-stop.json'), pending)
+     if not ready:
+-        pending = {'ok': False, 'code': 'JOURNAL_WITNESS_PENDING', 'token': token,
+-                   'actor_exits': exits, 'normal_save_witness': save_witness,
+-                   'normal_title_observed': bool(scope.get('normal_title_observed')),
+-                   'normal_stop_receipt_created': False, 'port_checks': ports,
+-                   'readiness_checked_unix': time.time(), 'readiness_checks': requirements,
+-                   'failed_conjuncts': [key for key, value in requirements.items() if not value]
+-                       + ['port:' + port for port, available in ports.items() if not available]}
+-        if not dry_run:
+-            atomic_json(_scope_path(root, token, 'incomplete-saved-crash-off.json' if saved_crash else 'incomplete-stop.json'), pending)
+         return pending
+     if dry_run:
+         return {'ok': True, 'dry_run': True, 'token': token, 'normal_stop_receipt_created': False,
+@@ -732,6 +827,8 @@
+         'Saved_and_WAL_stable_after_all_actors_off': True, 'persistent_stat_inventory': before,
+         'persistent_sha256': hashes, 'observed_unix': time.time(),
+         'new_SID_credential_permission_ACK_reader_offset_or_transaction_WAL_written': False}
++    if original_issuer_off_preconditions is not None:
++        receipt['original_issuer_off_preconditions'] = original_issuer_off_preconditions
+     if late_level_witness is not None:
+         assert late_level_witness['original_early_witness_preserved']
+         assert late_level_witness['kind'] == ('palcraft-final-late-game-save-observation-v1' if saved_crash
+@@ -908,18 +1005,53 @@
+         request = read_json(_scope_path(root, token, 'stop-request.json'))
+         if request.get('token') != token or request.get('root_id') != owner['id'] or request.get('force') is not False:
+             fail('JOURNAL_SCOPE', '缺少原同 boot 的正常关闭请求。')
+-        pending = read_json(_scope_path(root, token, 'incomplete-stop.json'))
++        pending_path = _scope_path(root, token, 'incomplete-stop.json')
++        pending = read_json(pending_path, {})
+         witness = read_json(_scope_path(root, token, 'normal-save-file-witness.json'))
+-        if (pending.get('token') != token or pending.get('code') != 'JOURNAL_WITNESS_PENDING'
+-                or pending.get('normal_save_witness') != witness
+-                or session.get('journal_lifecycle', {}).get('actor_exits') != pending.get('actor_exits')
+-                or witness.get('native_scope') != native or witness.get('after_submission') is not True
++        original_issuer_off_preconditions = pending.get('original_issuer_off_preconditions')
++        original_stop_facts = None
++        if not pending:
++            if saved_crash:
++                fail('JOURNAL_WITNESS_PENDING', '原已保存 crash actual-wait 记录缺失。')
++            original_stop_facts = read_json(_scope_path(root, token, 'stop-facts.json'), {})
++            if original_stop_facts:
++                if (original_stop_facts.get('schema') != 1 or original_stop_facts.get('token') != token
++                        or original_stop_facts.get('root_id') != owner['id']
++                        or original_stop_facts.get('scope_sha256') != digest(_scope_path(root, token, 'scope.json'))
++                        or original_stop_facts.get('phase') != 'stopped'
++                        or original_stop_facts.get('normal_save_witness') != witness):
++                    fail('JOURNAL_SCOPE', '原拥有者 stop-facts 不属于该同 boot 正常保存。')
++                pending = {'code': 'JOURNAL_WITNESS_PENDING', 'token': token,
++                           'normal_save_witness': witness, 'actor_exits': original_stop_facts.get('actor_exits', {})}
++            else:
++                original_issuer_off_preconditions = _original_normal_issuer_off_preconditions(root, scope, session, witness)
++        if (witness.get('native_scope') != native or witness.get('after_submission') is not True
+                 or witness.get('stable') is not True or witness.get('normal_save_completed') is not True):
+-            fail('JOURNAL_WITNESS_PENDING', '原保存及 actual-wait 记录不完整，未重造见证。')
+-        exits = pending['actor_exits']
+-        if not exits or set(exits) != set(scope.get('actors', {})):
+-            fail('JOURNAL_WITNESS_PENDING', '原 actor actual-wait 集合不完整。')
+-        for key, actor in scope['actors'].items():
++            fail('JOURNAL_WITNESS_PENDING', '原保存文件见证不完整，未使用新文件替代。')
++        if original_issuer_off_preconditions is not None:
++            if saved_crash:
++                fail('JOURNAL_SCOPE', '正常晚写 issuer 节点不能替代 crash actual-wait。')
++            # The old supervisor failed after its complete wait gate but discarded
++            # the DTO. Preserve that original aggregate fact explicitly, not as exits.
++            source = owned_path(root, TOOLS + '/launcher/journal_lifecycle.py')
++            preserved = _scope_path(root, token, 'original-normal-issuer.py')
++            if not preserved.is_file():
++                if digest(source) != _LEGACY_NORMAL_ISSUER_SHA256:
++                    fail('JOURNAL_SCOPE', '原 issuer 源已变化，不能重建原晚写节点。')
++                if not dry_run:
++                    preserved.write_bytes(source.read_bytes())
++            if preserved.is_file():
++                _original_normal_issuer_off_preconditions(root, scope, session, witness, original_issuer_off_preconditions)
++            exits = {}
++        else:
++            if (pending.get('token') != token or pending.get('code') != 'JOURNAL_WITNESS_PENDING'
++                    or pending.get('normal_save_witness') != witness
++                    or (original_stop_facts is None and session.get('journal_lifecycle', {}).get('actor_exits') != pending.get('actor_exits'))):
++                fail('JOURNAL_WITNESS_PENDING', '原保存及 actual-wait 记录不完整，未重造见证。')
++            exits = pending['actor_exits']
++            if not exits or set(exits) != set(scope.get('actors', {})):
++                fail('JOURNAL_WITNESS_PENDING', '原 actor actual-wait 集合不完整。')
++        for key, actor in (() if original_issuer_off_preconditions is not None else scope['actors'].items()):
+             result = exits[key]
+             if (any(result.get(k) != actor.get(k) for k in ('pid', 'identity', 'role'))
+                     or result.get('actual_wait_completed') is not True
+@@ -977,7 +1109,8 @@
+             late_level_witness = _late_normal_saved_level(root, token, scope, session, save, witness, level, codec_python=codec_python)
+         # Same issuer as normal finish. No fake owner/Popen and no phase/state edit.
+         return _issue_off_receipt(root, token, scope, exits, witness, session['phase'], quiet_seconds, dry_run,
+-                                  saved_crash=saved_crash, session=session, late_level_witness=late_level_witness)
++                                  saved_crash=saved_crash, session=session, late_level_witness=late_level_witness,
++                                  original_issuer_off_preconditions=original_issuer_off_preconditions)
+ 
+ 
+ def _crash_persistent_inventory(root):

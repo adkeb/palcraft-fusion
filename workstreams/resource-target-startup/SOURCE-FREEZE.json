@@ -1,0 +1,31 @@
+{
+  "candidate": 183,
+  "scope": "source-only",
+  "frozen": true,
+  "implementation_units": 1,
+  "replaced": 1,
+  "added": 0,
+  "java_changes": 0,
+  "native_dll_changes": 0,
+  "baseline": "exact182 canonical client/runtime/client_options.lua",
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current183-resource-completion-main-play-source/frozen-source/client/runtime/client_options.lua",
+      "sha256": "4f4defab4dc59b1589aa11a43b300f3d8a61abce3d86e51a70cd40070e05d8c6",
+      "bytes": 26924,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current183-resource-completion-main-play-source/baseline182/client/runtime/client_options.lua",
+      "baseline_sha256": "d516587c2c7b8c0d74d8027d6e38e587a828655444cb1628bcb97b9f56992fd4",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current183-resource-completion-main-play-source/patches/client/runtime/client_options.lua.patch",
+      "patch_sha256": "640b40d2ff75a278a763f676b81b9b0001f16104775cd9924a442afe2732aa1a",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/runtime/client_options.lua"
+    }
+  ],
+  "syntax": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current183-resource-completion-main-play-source/syntax-receipt.json",
+    "sha256": "e4649e29ab5895208d6232602b1bfa34b2047e863ab6bd32168ab60beb530d2f",
+    "pid": 16900,
+    "actual_wait_exit": 0
+  },
+  "runtime_verified": false,
+  "packaged_or_deployed": false
+}

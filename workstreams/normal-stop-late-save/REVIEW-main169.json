@@ -1,0 +1,50 @@
+{
+  "candidate": 187,
+  "reviewer": "/root/review_main169",
+  "reviewed_utc": "2026-10-12T00:18:43.462693+00:00",
+  "scope": "one complete paired Python diff plus original finish/off issuer/late Level codec/coldboot/update consumer contracts; no Python imports or code execution",
+  "status": "pass; no source blocker found in authorized scope",
+  "handoff_sha256": "f6e8c92503085ad1640eeb284798f6e8128417034b80e430361322e2873825af",
+  "HF_sha256": "aa40a8bb369475828cb1491ba84705c09aed0ff256d8766f11e3fce4ac1d5856",
+  "source_freeze_sha256": "48b5c24f3210c8a57946835970aaf9955a85ae8e52f0469b63e2cf83abf45f2c",
+  "root_source_approval_sha256": "6f08bd8b030dfeba01923963644b2d72354e4fc4e45b074c1549ae8f967ded6c",
+  "actual_units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/frozen-source/launcher/journal_lifecycle.py",
+      "sha256": "2f8f47ad40ed0996ae085c59ff7a7c7ea14eff1062f1ba5cddc5845762adcb8a",
+      "bytes": 103279,
+      "baseline182_sha256": "90ffad42d3fe58888b7dd98b604f21506677422bc9fccdbab1f4b74701d29d0b",
+      "patch_sha256": "d073d757de44ce52f4bd9514eee8b94905dc04ae1a7113a51d2bf99873212432",
+      "normal_outer_target": "launcher/journal_lifecycle.py"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/frozen-source/installer/core.py",
+      "sha256": "3318ca38fe122a2f0453f279c6ff55d9b0823718430339e37bf4fc5a832b5e16",
+      "bytes": 72749,
+      "baseline182_sha256": "5491527d4259dfbcfc059b5318764652c869bb4e9b8e0eee51921bce5008e0e7",
+      "patch_sha256": "99e2d0ca4c3abf01a9434647fc6bbe3597602bf834be5ec873a943f2a72951db",
+      "normal_outer_target": "installer/core.py"
+    }
+  ],
+  "findings": [],
+  "verified_contracts": [
+    "Future original owner writes its real self.exits and save witness to stop-facts before off issuance can fail; incomplete-stop is written even when initial off requirements pass before quiet/hash/Level checks. Exception result remains receipt-created false.",
+    "Legacy fallback is limited to the exact original90ffad issuer bytes and exact JOURNAL_SAVE_CHANGED message reached only after that original full wait/off gate. Same stopped full promoted boot/token/root/scope/normalTitle plus eight original record hashes, actual worker child waits and PID absence remain necessary. Unknown or foreign issuer failures cannot enter this aggregate path.",
+    "Original issuer aggregate is an independent original_issuer_off_preconditions object and actor_exits remains{}. It does not manufacture six individual exit codes, wait DTOs, owner/Popen objects or normal/crash substitutions.",
+    "Normal save durable r1/r2 and original Save/Title/observe/Quit associations remain verified; original host primary/job/phase/exit0 and supervisor/actor/worker PID absence continue, with ports checked before and after final stable inventories/hashes.",
+    "Final game-written Level remains bound to original save submission and native host exit time window, original early witness and exact UID/world. Existing standard Level+Player codec, full final identity/hash/quiet saved/WAL and stream checks remain; no Level/save/SID/ACK/WAL mutation is introduced.",
+    "Coldboot and installer update both validate this same narrowly bounded aggregate or original complete actual waits. Source approval/package review does not issue an OFF receipt or unlock the existing root update."
+  ],
+  "syntax_reused": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/syntax-receipt.json",
+    "sha256": "2b0f7c42dd8593fff9014d3107279ec64eb6e9fa7abe7bc6985920beacb0ec2c",
+    "actual_pid": 17246,
+    "actual_wait_exit": 0,
+    "rerun_by_reviewer": false
+  },
+  "finalizer_run_by_reviewer": false,
+  "OFF_receipt_issued": false,
+  "owned_root_modified": false,
+  "runtime_verified": false,
+  "GUI_RPC_network_or_compile_used": false
+}

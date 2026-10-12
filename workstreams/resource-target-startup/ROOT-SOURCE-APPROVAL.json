@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "approved": true,
+  "approved_utc": "2026-10-12T00:12:26.886511+00:00",
+  "HF": "fda2859446253b993e2740ef7192b74b80bcaed2a6d9c7c729a58b008436baa4",
+  "handoff_sha256": "fda2859446253b993e2740ef7192b74b80bcaed2a6d9c7c729a58b008436baa4",
+  "Root_complete_patch_and_original_consumer_contract_read": true,
+  "original_final_source_syntax_wait_zero": true,
+  "normal_package_composition_authorized": true,
+  "runtime_accepted": false,
+  "network_push": false,
+  "real_full_target_startup_ticket_and_original_travel_handoff_reviewed": true
+}

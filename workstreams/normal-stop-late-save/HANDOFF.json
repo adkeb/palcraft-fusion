@@ -1,0 +1,89 @@
+{
+  "candidate": 187,
+  "scope": "source-only",
+  "status": "two paired Python sources frozen; necessary syntax passed; no OFF state or receipt written",
+  "source_freeze": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/SOURCE-FREEZE.json",
+    "sha256": "48b5c24f3210c8a57946835970aaf9955a85ae8e52f0469b63e2cf83abf45f2c"
+  },
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/frozen-source/launcher/journal_lifecycle.py",
+      "sha256": "2f8f47ad40ed0996ae085c59ff7a7c7ea14eff1062f1ba5cddc5845762adcb8a",
+      "bytes": 103279,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/baseline182/launcher/journal_lifecycle.py",
+      "baseline_sha256": "90ffad42d3fe58888b7dd98b604f21506677422bc9fccdbab1f4b74701d29d0b",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/patches/launcher/journal_lifecycle.py.patch",
+      "patch_sha256": "d073d757de44ce52f4bd9514eee8b94905dc04ae1a7113a51d2bf99873212432",
+      "target": "payload/PalCraft-Dev/player-tools/launcher/journal_lifecycle.py",
+      "normal_outer_target": "launcher/journal_lifecycle.py"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/frozen-source/installer/core.py",
+      "sha256": "3318ca38fe122a2f0453f279c6ff55d9b0823718430339e37bf4fc5a832b5e16",
+      "bytes": 72749,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/baseline182/installer/core.py",
+      "baseline_sha256": "5491527d4259dfbcfc059b5318764652c869bb4e9b8e0eee51921bce5008e0e7",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/patches/installer/core.py.patch",
+      "patch_sha256": "99e2d0ca4c3abf01a9434647fc6bbe3597602bf834be5ec873a943f2a72951db",
+      "target": "payload/PalCraft-Dev/player-tools/installer/core.py",
+      "normal_outer_target": "installer/core.py"
+    }
+  ],
+  "syntax": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/syntax-receipt.json",
+    "sha256": "2b0f7c42dd8593fff9014d3107279ec64eb6e9fa7abe7bc6985920beacb0ec2c",
+    "pid": 17246,
+    "actual_wait_exit": 0
+  },
+  "actual_defect": [
+    "Original normal owner only persists incomplete-stop when preconditions fail; passing all actualwait/host/title/ports then hitting late-Level hash mismatch raises JOURNAL_SAVE_CHANGED without incomplete.",
+    "Supervisor catch kept only code/message and dropped the original six actual wait DTOs. Exact182 session/scope have no exits; current existing CLI0 records are CLI waits, not six actor waits."
+  ],
+  "future_normal_stop": [
+    "Before issuer quiet/hash checks, persist original owner actual Popen waits, original Save witness and current scope SHA as stop-facts.json.",
+    "Always preserve incomplete-stop inputs after readiness evaluation, including when readiness succeeds but issuance has not succeeded. Normal finish catch returns original exits/Save plus exact issuance failure to session.",
+    "If incomplete write is missing but the complete original stop-facts exists, finalizer only reuses its original tuple/witness/exits; each usual actualwait/identity/child/absence check remains."
+  ],
+  "bounded_original_182_recovery": [
+    "Only pinned original journal source90ffad… plus exact four-field persisted JOURNAL_SAVE_CHANGED post-wait Level failure, full stopped boot/await_native_exit/normal promotion/current token/scope can enter the legacy route.",
+    "Retain original_issuer_off_preconditions as independent aggregate proof with session/scope/witness SHA and eight original stop/save/Title request+observation SHA plus real worker child exit SHA. Do not reconstruct unknown per-actor exit codes or actual-wait DTOs: actor_exits remains empty.",
+    "Preserve the exact original issuer source in this same owned lifecycle directory as proof of that particular post-wait code contract. This is source evidence, never a replacement Save witness.",
+    "Original stop/save durable r1/r2/normal-save-file-witness/Title request-response relations, native host exit0/PID/job, all original PIDs and supervisor absence, ports, standard codec Level+Player ownership and final stat/hash quiet checks remain mandatory.",
+    "Same original late-normal-save observer preserves the early Save witness alongside the separately observed final game-written Level. If its post-submission/pre-host-exit timing or codec ownership fails, no receipt is issued.",
+    "Coldboot and generated-data update reuse the same narrow receipt validator for this proof; all generic actor-exits, crash/interrupted and ordinary receipt paths retain their original checks."
+  ],
+  "integration": {
+    "requires_compile": false,
+    "added_payload_files": 0,
+    "replaced_payload_files": 2,
+    "canonical_source_map_updates_required": true,
+    "normal_outer_pair_required": true,
+    "root_final_source_approval_required": true
+  },
+  "offline_execution_plan": {
+    "responsible": "Root/sole native owner after source approval; not executed by reader",
+    "root": "/Users/sakura/Documents/Codex/2026-10-06/palcraft-player-install/work/玩家 客户端/PalCraft",
+    "argv_template": [
+      "python3",
+      "-B",
+      "NEW_APPROVED_NORMAL_OUTER/PalCraft-Player/launcher/palcraft.py",
+      "finalize-stop",
+      "--root",
+      "/Users/sakura/Documents/Codex/2026-10-06/palcraft-player-install/work/玩家 客户端/PalCraft",
+      "--codec-python",
+      "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/exchange-test-runtime/venv/bin/python"
+    ],
+    "installed_root_original_tools_must_remain_until_finalizer": "Do not overwrite installed original journal source before validating/copying its90ffad… legacy contract. Use the new paired normal outer for the CLI.",
+    "state_unchanged": [
+      "No second Save/stop/game launch/signals/forcekill",
+      "No session phase/token/native identity edits",
+      "No actor wait or incomplete DTO hand injection",
+      "No Saved/WAL/business transactions changed"
+    ],
+    "next": "Only an actual successful original finalizer receipt permits normal186update; a source parse does not certify OFF/recovery."
+  },
+  "finalizer_run": false,
+  "receipt_issued": false,
+  "update_unlocked": false
+}

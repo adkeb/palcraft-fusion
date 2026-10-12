@@ -1,0 +1,98 @@
+{
+  "candidate": 185,
+  "scope": "real existing MC mob / same owner pending body lifetime / original native retirement guards",
+  "status": "frozen source ready for Root review and183+185 merge186",
+  "source_freeze": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/SOURCE-FREEZE.json",
+    "sha256": "240eb7b5a258cefe151f93368e0334ce176467b11c887092a2f74703387d0fca"
+  },
+  "units": [
+    {
+      "target": "BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/entities.lua",
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/frozen-source/server/entities.lua",
+      "sha256": "92b83017a352187c1f724e1d4c5ffc3e3057fbfea35b68d8ca958808d907eab2",
+      "bytes": 46254,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/baseline/server/entities.lua",
+      "baseline_sha256": "3b6147367672033b1ab1d0f7590eeae348fb9f6dc3bb4f2c985128981c5824b1",
+      "baseline_bytes": 42640,
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/patches/server/entities.lua.patch",
+      "patch_sha256": "b06eef77d1344089b02d6f0e34d820ec064c792b0e7361ad42b7a85e4b9ec676",
+      "role": "standalone_component"
+    }
+  ],
+  "actual_evidence": [
+    {
+      "original": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current182-native-main-flow/actual182-final-existing-scene-proof.json",
+      "copy": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/evidence/actual182-final-existing-scene-proof.json",
+      "sha256": "0e4362bc78dc48a2727e63100fd8aac206e853f070f8be3622a3c53bed10f8fc",
+      "bytes": 4148
+    },
+    {
+      "original": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current182-native-main-flow/actual182-final-existing-server_features.raw.json",
+      "copy": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/evidence/actual182-final-existing-server_features.raw.json",
+      "sha256": "971967978a1f5fef69e69a447b66b309597bfade14d04cb4523c8bd541bd753b",
+      "bytes": 14644
+    },
+    {
+      "original": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current182-native-main-flow/actual182-final-existing-mc_entities.raw.json",
+      "copy": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/evidence/actual182-final-existing-mc_entities.raw.json",
+      "sha256": "1fb79e5a0156acbdccc0d5dd462adf56aa40b614908dd4d9372f99a7cbbc3b5d",
+      "bytes": 3426
+    },
+    {
+      "original": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current182-native-main-flow/actual182-final-existing-mc_current_scope.raw.json",
+      "copy": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/evidence/actual182-final-existing-mc_current_scope.raw.json",
+      "sha256": "efbdd117e72739f43e56f8161b78f35682beff1af946b69f8d7124b980fa3332",
+      "bytes": 1632
+    },
+    {
+      "original": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current182-native-main-flow/actual182-final-existing-client_current_scene.raw.json",
+      "copy": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/evidence/actual182-final-existing-client_current_scene.raw.json",
+      "sha256": "b7bc0c1aab41aef8ac521a68aed1b53579f51aae62efcb7f39108e8b49e4c3db",
+      "bytes": 19709
+    },
+    {
+      "original": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current182-native-main-flow/actual182-final-existing-collision_current_scene.raw.json",
+      "copy": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/evidence/actual182-final-existing-collision_current_scene.raw.json",
+      "sha256": "f88e9a22db7b40755ab882cda33e5e404946ab26e602a1485521ab76744ce42d",
+      "bytes": 6856
+    }
+  ],
+  "source_gap_observation": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/evidence/source-gap-observation.json",
+    "sha256": "ad1a6ac4af6aa867561c78a34a445ac3f4992f429086a622d8df18b41b4d2910"
+  },
+  "implementation": [
+    "Keep the existing real IndividualHandle and its actual actor/component guards during a missing committed scene or temporary MC transport/readiness pause. Continue original asynchronous configure on the same handle; no repeated Setup/Spawn.",
+    "Hide/pause only that unprojected native actor, collision/AI targeting and MC attack-source eligibility; never publish a body mapping from a missing or prepared-only scene. Restore original actual scene mapping when current committed scope returns.",
+    "Retire only through the existing CharacterManager once for actual MC epoch/dimension/death or authoritative disappearance within still-current committed coverage. Do not create new native bodies for already-dead MC animation rows.",
+    "Mark retiring before DespawnCharacterByHandle and retain all observed actual actor/CP lookup guards until the original handle actor and cached actor both become invalid. A retiring body blocks another native spawn for the same MC id until actual retirement finishes.",
+    "Expected original despawn/death is absorbed as an owned surrogate retirement, without exporting an ordinary Pal death/drop event. An unexpected nonretiring surrogate death, changed real HP, changed actor/world/authority remains an explicit failure.",
+    "On owner stop, keep guard hooks for real pending native destruction. The existing tick and original damage/death callbacks can finish the original pending retirement; no new timer, RPC, native DLL or UObject/Pawn enumeration. Stopped hooks do not export unrelated later ordinary Pal damage/death.",
+    "Fresh accepted MC heartbeat updates freshness independently of changed revision. Native spawn count increments only after actual complete initialization/controller possession, once for the same handle."
+  ],
+  "syntax": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current185-entity-lifecycle-main-play-source/syntax-receipt.json",
+    "sha256": "973cdc8e1b091507b4797e464f52cbcf827196825aa5ac5588c8cc1bf51b4fed",
+    "final_pid": 17204,
+    "actual_wait_exit": 0,
+    "stderr_bytes": 0,
+    "total_actual_syntax_invocations": 2,
+    "prior_actual_pid": 17180,
+    "prior_actual_wait_exit": 0,
+    "reason_necessary_final_recheck": "After first pre-freeze check, final source contract review caught body_for accepting retiring or scene-paused actors as a combat source. Final source adds required actual active eligibility; prior exact receipt preserved, not misreported as final hash syntax."
+  },
+  "integration": {
+    "base_exact_candidate": 182,
+    "replacement_count": 1,
+    "added_payload_count": 0,
+    "MC_Java_changed": false,
+    "native_DLL_changed": false,
+    "SDK_or_frame_changed": false,
+    "food_or_damage_conversion_paths_replaced": false,
+    "reader183_shared_source_touched": false,
+    "next_parent_merge_candidate": 186
+  },
+  "runtime_verified": false,
+  "actual_native_Spawn_visible_body_battle_drop_or_food_accepted": false
+}

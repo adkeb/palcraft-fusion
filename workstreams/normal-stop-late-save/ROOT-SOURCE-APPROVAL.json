@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "approved": true,
+  "approved_utc": "2026-10-12T00:12:26.892373+00:00",
+  "HF": "f6e8c92503085ad1640eeb284798f6e8128417034b80e430361322e2873825af",
+  "handoff_sha256": "f6e8c92503085ad1640eeb284798f6e8128417034b80e430361322e2873825af",
+  "Root_complete_patch_and_original_consumer_contract_read": true,
+  "original_final_source_syntax_wait_zero": true,
+  "normal_package_composition_authorized": true,
+  "runtime_accepted": false,
+  "network_push": false,
+  "limited_original_issuer_aggregate_proof_no_fabricated_actor_exits_reviewed": true,
+  "original_saved_title_host_codec_and_final_Level_verification_preserved": true,
+  "offline_finalizer_requires_new_outer_and_preserved_installed_original_issuer": true,
+  "peer_review_pending": true
+}

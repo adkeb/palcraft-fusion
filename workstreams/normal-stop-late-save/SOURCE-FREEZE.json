@@ -1,0 +1,43 @@
+{
+  "candidate": 187,
+  "scope": "source-only",
+  "frozen": true,
+  "implementation_units": 2,
+  "replaced": 2,
+  "added": 0,
+  "baseline": "exact182 normal outer and installed journal source90ffad42d3fe58888b7dd98b604f21506677422bc9fccdbab1f4b74701d29d0b",
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/frozen-source/launcher/journal_lifecycle.py",
+      "sha256": "2f8f47ad40ed0996ae085c59ff7a7c7ea14eff1062f1ba5cddc5845762adcb8a",
+      "bytes": 103279,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/baseline182/launcher/journal_lifecycle.py",
+      "baseline_sha256": "90ffad42d3fe58888b7dd98b604f21506677422bc9fccdbab1f4b74701d29d0b",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/patches/launcher/journal_lifecycle.py.patch",
+      "patch_sha256": "d073d757de44ce52f4bd9514eee8b94905dc04ae1a7113a51d2bf99873212432",
+      "target": "payload/PalCraft-Dev/player-tools/launcher/journal_lifecycle.py",
+      "normal_outer_target": "launcher/journal_lifecycle.py"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/frozen-source/installer/core.py",
+      "sha256": "3318ca38fe122a2f0453f279c6ff55d9b0823718430339e37bf4fc5a832b5e16",
+      "bytes": 72749,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/baseline182/installer/core.py",
+      "baseline_sha256": "5491527d4259dfbcfc059b5318764652c869bb4e9b8e0eee51921bce5008e0e7",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/patches/installer/core.py.patch",
+      "patch_sha256": "99e2d0ca4c3abf01a9434647fc6bbe3597602bf834be5ec873a943f2a72951db",
+      "target": "payload/PalCraft-Dev/player-tools/installer/core.py",
+      "normal_outer_target": "installer/core.py"
+    }
+  ],
+  "syntax": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current187-normal-stop-late-save-source/syntax-receipt.json",
+    "sha256": "2b0f7c42dd8593fff9014d3107279ec64eb6e9fa7abe7bc6985920beacb0ec2c",
+    "pid": 17246,
+    "actual_wait_exit": 0
+  },
+  "root_or_saved_or_WAL_written": false,
+  "finalizer_run": false,
+  "receipt_issued": false,
+  "runtime_verified": false
+}
