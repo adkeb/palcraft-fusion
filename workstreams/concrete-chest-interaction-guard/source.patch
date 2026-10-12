@@ -1,0 +1,194 @@
+--- baseline/server/exchange_escrow.lua
++++ frozen-source/server/exchange_escrow.lua
+@@ -15,6 +15,11 @@
+ local function require_(v,s)assert(v,s);return v end
+ local function live(o)return o and o:IsValid()and not o:GetFullName():find('Default__',1,true)end
+ local function lock_bool(v)require_(type(v)=='boolean','Escrow private lock getter must return an actual boolean');return v end
++local INTERACTION_CLASSES={
++ '/Script/Pal.PalInteractiveObjectSphereComponent',
++ '/Script/Pal.PalInteractiveObjectBoxComponent',
++ '/Script/Pal.PalInteractiveObjectCapsuleComponent'
++}
+ local function canon(v)
+  if type(v)~='table'then return type(v)..':'..tostring(v)end
+  local keys={};for k in pairs(v)do keys[#keys+1]=k end
+@@ -138,8 +143,27 @@
+   if resolve==service_model then return model end
+   local slots={};for i=0,c:Num()-1 do slots[#slots+1]=snapshot({container_id=candidate.container_id,slot=i})end
+   local actor=concrete:GetActor();require_(live(actor),'Escrow Actor unavailable')
++  local actor_model=actor.MapObjectModel
++  require_(live(actor_model)and guid(actor_model.InstanceId)==candidate.model_id,'Escrow Actor registered model changed')
+   -- Private-lock UFunctions belong to the chest concrete model, not the registered model.
+   local access={actor_name=actor:GetFullName(),private_locked=lock_bool(concrete:IsLockedPrivate()),players={}}
++  -- Resolve real UObject components from this already validated map Actor.
++  -- The global interface getter's native Context is not a safe UObject source.
++  access.interaction={actor_address=actor:GetAddress(),model_id=candidate.model_id,
++   concrete_id=candidate.concrete_id,container_id=candidate.container_id,components={}}
++  for _,class_name in ipairs(INTERACTION_CLASSES)do
++   local class=StaticFindObject(class_name);require_(live(class),'Escrow concrete interaction class unavailable')
++   actor:K2_GetComponentsByClass(class):ForEach(function(_,element)
++    local component=element:get();require_(live(component),'Escrow interaction component unavailable')
++    local owner=component:GetOwner()
++    require_(live(owner)and owner:GetAddress()==actor:GetAddress(),'Escrow interaction component has another owner')
++    local enabled=component.bIsEnableTriggerInteract
++    require_(type(enabled)=='boolean','Escrow interaction boolean unavailable')
++    access.interaction.components[#access.interaction.components+1]={name=component:GetFullName(),
++     address=component:GetAddress(),class_name=class_name,enabled=enabled}
++   end)
++  end
++  require_(#access.interaction.components>0,'Escrow has no supported concrete interaction component')
+   if candidate.service_uid then access.private_locked_by_service=lock_bool(concrete:IsLockedPrivateBy(R.guid_from_string(candidate.service_uid)))end
+   for _,pc in ipairs(FindAllOf('PalPlayerController')or{})do if live(pc)and pc:HasAuthority()then
+    local uid=guid(pc:GetPlayerUId());access.players[#access.players+1]={uid=uid,private_denied=lock_bool(concrete:IsLockedPrivateByNot(R.guid_from_string(uid)))}
+@@ -237,10 +261,36 @@
+  local R=o.readers;local register=o.register or RegisterHook
+  local unreg=o.unregister or UnregisterHook
+  local invalid={ContainerId={ID=R.guid_from_string(ZERO)},SlotIndex=-1}
+- local installed,actors,permit,broken={}, {},nil,nil
++ local installed,interactions,permit,broken={}, {},nil,nil
+  local counters={move_blocked=0,dispose_blocked=0,drop_blocked=0,interaction_blocked=0,bridge_allowed=0}
+  local function reserved(cid)
+   local row=o.current(cid);return row and row.status~='released'and row or nil
++ end
++ local function owned(pin)
++  local component=pin.object
++  if not live(component)or component:GetAddress()~=pin.address or component:GetFullName()~=pin.name then return false end
++  local owner=component:GetOwner()
++  if not live(owner)or owner:GetAddress()~=pin.actor_address or owner:GetFullName()~=pin.actor_name then return false end
++  local model=owner.MapObjectModel
++  return live(model)and R.guid_to_string(model.InstanceId)==pin.model_id
++ end
++ local function interaction_value(pin)
++  require_(owned(pin),'Escrow interaction component lifecycle changed')
++  local value=pin.object.bIsEnableTriggerInteract
++  require_(type(value)=='boolean','Escrow interaction boolean unavailable');return value
++ end
++ local function block_interaction(pin)
++  local value=interaction_value(pin)
++  if not pin.applied then pin.original=value;pin.applied=true end
++  if value then pin.object.bIsEnableTriggerInteract=false;counters.interaction_blocked=counters.interaction_blocked+1 end
++  require_(interaction_value(pin)==false,'Escrow concrete interaction disable did not read back')
++ end
++ local function restore_interaction(pin)
++  if pin.applied then
++   interaction_value(pin);pin.object.bIsEnableTriggerInteract=pin.original
++   require_(interaction_value(pin)==pin.original,'Escrow concrete interaction restore did not read back')
++   pin.applied=false;pin.original=nil
++  end
+  end
+  local function cid(v)return R.guid_to_string(v.ID)end
+  local function slotcid(v)return cid(v.ContainerId)end
+@@ -281,11 +331,6 @@
+   end,
+   ['/Script/Pal.PalNetworkItemComponent:RequestDrop_ToServer']=function(_,froms)
+    local _,hit=touched(nil,list(froms));if hit then set(froms,{});counters.drop_blocked=counters.drop_blocked+1 end
+-  end,
+-  ['/Script/Pal.PalInteractiveInterface:IsEnableTriggerInteract']=function(context)
+-   local obj=context:get();local name=obj:GetFullName();local id=actors[name]
+-   if not id then local ok,owner=pcall(function()return obj:GetOwner()end);if ok and live(owner)then id=actors[owner:GetFullName()]end end
+-   if id and reserved(id)then counters.interaction_blocked=counters.interaction_blocked+1;return false end
+   end
+  }
+  -- Normal bag quick-stack calls can reach native manager Move directly, without
+@@ -307,8 +352,59 @@
+   end
+   return true
+  end
+- function api.refresh(row,actor_name)require_(type(actor_name)=='string','Actual escrow Actor name required');actors[actor_name]=row.container_id end
+- function api.inspect()return {installed=next(installed)~=nil and not broken,error=broken,counters=copy(counters)}end
++ function api.refresh(row,access)
++  local binding=access and access.interaction;local candidate=row.candidate
++  require_(candidate and binding and type(access.actor_name)=='string'and binding.actor_address
++   and binding.model_id==candidate.model_id and binding.concrete_id==candidate.concrete_id
++   and binding.container_id==row.container_id and type(binding.components)=='table'and#binding.components>0,
++   'Actual registered escrow interaction binding required')
++  local resolve=o.resolve_component or StaticFindObject;require_(type(resolve)=='function','Concrete UObject lookup unavailable')
++  local prepared={}
++  -- Resolve and validate the entire binding before changing any boolean.
++  for _,entry in ipairs(binding.components)do
++   local supported=false;for _,class_name in ipairs(INTERACTION_CLASSES)do if entry.class_name==class_name then supported=true;break end end
++   require_(supported and type(entry.enabled)=='boolean'and type(entry.name)=='string'and entry.address,
++    'Unsupported concrete interaction component binding')
++   local path=entry.name:match('^%S+ (.+)$');require_(path,'Concrete component full name has no object path')
++   local object=resolve(path);require_(live(object)and object:IsA(entry.class_name),'Concrete component class changed')
++   local pin=interactions[entry.name]
++   if pin and pin.address~=entry.address then
++    require_(not owned(pin),'Two live component lifecycles share the escrow name')
++    interactions[entry.name]=nil;pin=nil
++   end
++   pin=pin or{object=object,name=entry.name,address=entry.address,class_name=entry.class_name,
++    actor_name=access.actor_name,actor_address=binding.actor_address,model_id=binding.model_id,
++    concrete_id=binding.concrete_id,container_id=binding.container_id}
++   require_(pin.container_id==row.container_id and pin.model_id==candidate.model_id
++    and pin.concrete_id==candidate.concrete_id and object and object:GetAddress()==pin.address,
++    'Escrow interaction registration changed')
++   interaction_value(pin);prepared[#prepared+1]=pin
++  end
++  for _,pin in ipairs(prepared)do
++   interactions[pin.name]=pin
++   if reserved(pin.container_id)then block_interaction(pin)else restore_interaction(pin)end
++  end
++  return true
++ end
++ function api.maintain()
++  for name,pin in pairs(interactions)do
++   if not owned(pin)then interactions[name]=nil
++   elseif reserved(pin.container_id)then block_interaction(pin)else restore_interaction(pin)end
++  end
++ end
++ function api.inspect()
++  api.maintain()
++  return {installed=next(installed)~=nil and not broken,error=broken,counters=copy(counters),
++   interaction_source='registered_actor_concrete_components',interaction_bound=next(interactions)~=nil}
++ end
++ function api.release(row)
++  local current=o.current(row.container_id)
++  require_(row.status=='released'and current and current.status=='released'
++   and current.owner_tx==row.owner_tx and current.generation==row.generation,'Durable lease release required for interaction restore')
++  for name,pin in pairs(interactions)do if pin.container_id==row.container_id then
++   if owned(pin)then restore_interaction(pin)end;interactions[name]=nil
++  end end
++ end
+  function api.with_permit(row,key,fn)
+   require_(not permit and not broken,'Escrow RPC guard is unavailable/reentrant')
+   local op=require_(row.operations[key],'Durable native intent required for bridge permit')
+@@ -317,7 +413,9 @@
+  end
+  function api.close()
+   require_(type(unreg)=='function','Hook removal unavailable')
+-  for path,ids in pairs(installed)do unreg(path,ids[1],ids[2])end;installed={};actors={};permit=nil
++  for _,pin in pairs(interactions)do require_(not reserved(pin.container_id),'A held lease requires its interaction and material fences')end
++  for _,pin in pairs(interactions)do if owned(pin)then restore_interaction(pin)end end
++  for path,ids in pairs(installed)do unreg(path,ids[1],ids[2])end;installed={};interactions={};permit=nil
+  end
+  return api
+ end
+@@ -349,7 +447,9 @@
+     'Current local service chest owner differs')
+   else require_(evidence.runtime_verified==true or o.lab_candidate==true,'Current paid service policy unavailable')end
+   require_(type(o.backend.maintain_service)=='function','Registered service chest maintenance unavailable')
+-  return o.backend.maintain_service(candidate)
++  local result=o.backend.maintain_service(candidate)
++  if o.rpc and o.rpc.maintain then o.rpc.maintain()end
++  return result
+  end
+  function api.inspect(row)
+   local c=row.candidate;local snap=o.backend.chest(c);isolated(c)
+@@ -357,7 +457,8 @@
+   local installed=false
+   if o.rpc then
+    require_(o.rpc.install()==true,'Escrow ordinary RPC hooks could not be installed')
+-   o.rpc.refresh(row,snap.access.actor_name);installed=o.rpc.inspect().installed;require_(installed,'Escrow RPC hook has failed')
++   o.rpc.refresh(row,snap.access);local rpc_state=o.rpc.inspect()
++   installed=rpc_state.installed and rpc_state.interaction_bound;require_(installed,'Escrow RPC/component guard has failed')
+   end
+   if evidence.runtime_verified then
+    require_(o.rpc~=nil,'Verified daily policy requires the tested ordinary RPC filter')
+@@ -386,6 +487,7 @@
+   return out
+  end
+  function api.with_permit(row,key,fn)api.inspect(row);if o.rpc then return o.rpc.with_permit(row,key,fn)end;return fn()end
++ function api.release(row)if o.rpc and o.rpc.release then o.rpc.release(row)end end
+  return api
+ end
+ 
