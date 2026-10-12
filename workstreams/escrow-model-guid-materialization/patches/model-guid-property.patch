@@ -1,0 +1,20 @@
+--- baseline/server/exchange_escrow.lua
++++ source/server/exchange_escrow.lua
+@@ -262,6 +262,8 @@
+ function M.rpc_guard(o)
+  require_(o and o.readers and type(o.current)=='function','RPC guard requires current lease lookup')
+  local R=o.readers;local register=o.register or RegisterHook
++ -- This FGuid property is UScriptStruct; materialize only its four primitive fields.
++ local function guid(g)return R.guid_to_string({A=g.A,B=g.B,C=g.C,D=g.D})end
+  local unreg=o.unregister or UnregisterHook
+  local invalid={ContainerId={ID=R.guid_from_string(ZERO)},SlotIndex=-1}
+  local installed,interactions,permit,broken={}, {},nil,nil
+@@ -275,7 +277,7 @@
+   local owner=component:GetOwner()
+   if not live(owner)or owner:GetAddress()~=pin.actor_address or owner:GetFullName()~=pin.actor_name then return false end
+   local model=owner.MapObjectModel
+-  return live(model)and R.guid_to_string(model.InstanceId)==pin.model_id
++  return live(model)and guid(model.InstanceId)==pin.model_id
+  end
+  local function interaction_value(pin)
+   require_(owned(pin),'Escrow interaction component lifecycle changed')

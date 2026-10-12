@@ -1,0 +1,3 @@
+The current MapObjectModel.InstanceId property returns a UScriptStruct userdata. The interaction guard passed it directly into a reader that requires a primitive table, stopping exchange construction. Materialize its actual A/B/C/D values before the unchanged strict GUID reader, retaining owner/model, uint32, boolean and all seven item RPC checks.
+
+Actual current reflection confirms the property type and registered paid model identity. The changed Lua syntax and one normal factory, existing held transaction and three-tick source group passed; Actor/native/storage and property userdata in that group are disclosed stand-ins. Normal cold loading is required to replace the failed factory closure. Live credit remains pending.
