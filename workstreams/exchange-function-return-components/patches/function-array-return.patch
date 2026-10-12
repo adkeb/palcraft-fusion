@@ -1,0 +1,23 @@
+--- a/server/exchange_escrow.lua
++++ b/server/exchange_escrow.lua
+@@ -153,7 +153,10 @@
+    concrete_id=candidate.concrete_id,container_id=candidate.container_id,components={}}
+   for _,class_name in ipairs(INTERACTION_CLASSES)do
+    local class=StaticFindObject(class_name);require_(live(class),'Escrow concrete interaction class unavailable')
+-   actor:K2_GetComponentsByClass(class):ForEach(function(_,element)
++   -- UFunction array returns are Lua tables of RemoteUnrealParam elements.
++   local components=actor:K2_GetComponentsByClass(class)
++   require_(type(components)=='table','Escrow interaction return array unavailable')
++   for _,element in ipairs(components)do
+     local component=element:get();require_(live(component),'Escrow interaction component unavailable')
+     local owner=component:GetOwner()
+     require_(live(owner)and owner:GetAddress()==actor:GetAddress(),'Escrow interaction component has another owner')
+@@ -161,7 +164,7 @@
+     require_(type(enabled)=='boolean','Escrow interaction boolean unavailable')
+     access.interaction.components[#access.interaction.components+1]={name=component:GetFullName(),
+      address=component:GetAddress(),class_name=class_name,enabled=enabled}
+-   end)
++   end
+   end
+   require_(#access.interaction.components>0,'Escrow has no supported concrete interaction component')
+   if candidate.service_uid then access.private_locked_by_service=lock_bool(concrete:IsLockedPrivateBy(R.guid_from_string(candidate.service_uid)))end

@@ -1,0 +1,3 @@
+The original native combat path rejected IgnorePlayerEquipItemDamage before any damage function ran. Current game reflection places this flag on PalDamageInfo, the constructor output, rather than the PalMakeDamageInfo input. The correction removes it from the input and explicitly preserves false on the opaque output before the unchanged damage consumer. Shield, friendly-fire, damage and kill rules stay unchanged.
+
+Both Lua units passed syntax. One production-owner source case reproduces the original failure and checks the corrected input/output route against the actual captured field contract. Actor, realm and native frame providers are isolated fixtures; live combat acceptance remains pending.

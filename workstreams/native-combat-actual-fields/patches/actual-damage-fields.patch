@@ -1,0 +1,22 @@
+--- a/server/entities.lua
++++ b/server/entities.lua
+@@ -434,7 +434,7 @@
+    local make={Attacker=attacker,Defender=target.actor,Power=power,Category=0,Element=1,AttackType=q.source_player and 1 or 0,WeaponType=0,
+     HitLocation=target.actor:K2_GetActorLocation(),IsLeanBack=false,IsBlow=false,SneakAttackRate=1,DamageRatePerCollision=1,
+     PvPBuildingDamageRate=1,PvPPlayerToGuildPalDamageRate=1,CollectionObjectDamageRate=1,WeaponDamageRatePvP=1,
+-    bAttackableToFriend=false,NoDamage=false,IgnoreShield=false,IgnorePlayerEquipItemDamage=false,bCannotKill=false,
++    bAttackableToFriend=false,NoDamage=false,IgnoreShield=false,bCannotKill=false,
+     bIsExplosionDamage=q.kind=='minecraft:fireworks'or q.kind:find('explosion',1,true)~=nil}
+    -- Actual native constructor output stays opaque through its complete copy
+    -- into the original damage consumer. No 744-byte old Lua wrapper is called.
+--- a/server/runtime/combat_damage_frame.lua
++++ b/server/runtime/combat_damage_frame.lua
+@@ -89,6 +89,8 @@
+     called=true;constructor:call()
+     local info=constructor:take()
+     info:set({'AttackerGroupID'},group)
++    -- This flag belongs to the actual PalDamageInfo output, not PalMakeDamageInfo.
++    info:set({'IgnorePlayerEquipItemDamage'},false)
+     consumer:set(3,info) -- Complete native value copy, including all non-POD fields.
+     consumer:call();calls=calls+1
+     return{constructor_called=true,consumer_called=true,opaque_consumed=true,
