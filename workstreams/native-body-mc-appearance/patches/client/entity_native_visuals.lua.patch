@@ -1,0 +1,20 @@
+--- a/client/entity_native_visuals.lua
++++ b/client/entity_native_visuals.lua
+@@ -48,13 +48,13 @@
+   Models.set_actor_pose(h.model,placement(row),Pose.actor_yaw(row));h.binding.mesh:SetVisibility(false,false)
+   stats.updates=stats.updates+1
+  end
+- function A.remove(h)
++ function A.remove(h,context_alive)
+   if not handles[h]then return end
+-  Models.release_model(h.model,true)
+-  if valid(h.binding.mesh)then h.binding.mesh:SetVisibility(h.binding.was_visible,false)end
++  Models.release_model(h.model,context_alive~=false)
++  if context_alive~=false and valid(h.binding.mesh)then h.binding.mesh:SetVisibility(h.binding.was_visible,false)end
+   handles[h]=nil;stats.removed=stats.removed+1
+  end
+- function A.stop()local all={};for h in pairs(handles)do all[#all+1]=h end;for _,h in ipairs(all)do A.remove(h)end end
++ function A.stop(context_alive)local all={};for h in pairs(handles)do all[#all+1]=h end;for _,h in ipairs(all)do A.remove(h,context_alive)end end
+  function A.status()return{version=1,visual_only=true,stats=stats,shader_verified=false,pending={'hurt/white overlay material binding','equipment/aura'}}end
+  return A
+ end

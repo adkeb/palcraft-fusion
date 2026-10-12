@@ -1,0 +1,12 @@
+--- a/client/world_compat.lua
++++ b/client/world_compat.lua
+@@ -410,6 +410,9 @@
+  if self.session~=row.session then self:_reset(row.session)end
+  if self.seq>0 and row.seq>self.seq+1 then
+   self.gaps=self.gaps+1;self.needs_resync=true;self.last_gap_seq=row.seq
++   -- Missing pre-BEGIN rows cannot contribute a partial replacement or END.
++   -- Keep the already published world; only a new complete snapshot can resync.
++   for id,stage in pairs(self.snapshots)do if not stage.swapped then self.snapshots[id]=nil end end
+   self:_event(row,{op='sequence_gap',expected=self.seq+1,received=row.seq,resync_required=true})
+  end
+  self.seq=row.seq

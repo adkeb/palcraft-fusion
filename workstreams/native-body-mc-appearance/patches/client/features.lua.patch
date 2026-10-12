@@ -1,0 +1,24 @@
+--- a/client/features.lua
++++ b/client/features.lua
+@@ -18,9 +18,19 @@
+  end
+  local renderer=o.entity_renderer
+  if not renderer and o.entity_visuals_enabled==true then
+-  renderer=load('entity_renderer_proxy').new(function()
++  renderer=load('entity_renderer_proxy').new(function(row,actor)
+    local companion=api.last_companion
+-   return companion and companion.visual_pipeline and companion.visual_pipeline.capture_renderer
++   local pipeline=companion and companion.visual_pipeline
++   if not pipeline then return end
++   if row and row.category=='mob'and pipeline.common_entity_renderer and o.capture and o.capture.current_view then
++    local scene=o.capture.current_view()
++    local observer=api.entity_observer
++    if scene and observer and observer.verify_actor(row,actor)==true then
++     local direct=pipeline.common_entity_renderer(row,actor,scene)
++     if direct then return direct end
++    end
++   end
++   return pipeline.capture_renderer
+   end)
+  end
+  C:register('host',{interval_ms=250,ready=function()return api.binding~=nil,api.binding_error or'authenticated_host_unavailable'end,

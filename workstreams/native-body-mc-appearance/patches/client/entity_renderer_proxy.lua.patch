@@ -1,0 +1,17 @@
+--- a/client/entity_renderer_proxy.lua
++++ b/client/entity_renderer_proxy.lua
+@@ -4,12 +4,12 @@
+ function M.new(getter)
+  return{
+   spawn=function(row,actor)
+-   local renderer=getter();if not renderer then return nil end
++   local renderer=getter(row,actor);if not renderer then return nil end
+    local handle,why=renderer.spawn(row,actor);if not handle then return nil,why end
+    return{renderer=renderer,handle=handle}
+   end,
+   update=function(binding,row,actor)
+-   local renderer=getter()
++   local renderer=getter(row,actor)
+    if renderer~=binding.renderer then
+     if binding.renderer and binding.handle then binding.renderer.remove(binding.handle)end
+     binding.renderer=renderer;binding.handle=nil

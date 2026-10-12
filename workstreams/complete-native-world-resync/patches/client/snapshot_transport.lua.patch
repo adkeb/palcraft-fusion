@@ -1,0 +1,40 @@
+--- a/client/snapshot_transport.lua
++++ b/client/snapshot_transport.lua
+@@ -42,7 +42,7 @@
+  local w=self.world;local stage=w.snapshots and w.snapshots[id]
+  if not stage or w.session~=row.session or stage.dim~=row.dim then reject('snapshot_scope')end
+  if not coordinate(stage.bounds,6)or not inside(at,stage.bounds)then reject('snapshot_bounds')end
+- if (w.last_gap_seq or 0)>=(stage.begin_seq or row.seq)then reject('snapshot_sequence_gap')end
++ if (w.last_gap_seq or 0)>(stage.begin_seq or row.seq)then reject('snapshot_sequence_gap')end
+  return stage
+ end
+ function Decoder:_body_scope(row,ops,checkpoint)
+@@ -66,7 +66,17 @@
+  if not stage and event.op=='snapshot_cancel'then return end
+  if not stage or w.session~=row.session or stage.dim~=row.dim or stage.player~=event.player
+   or not same(stage.at,event.at,2)or not same(stage.bounds,event.bounds,6)then reject('snapshot_scope')end
+- if event.op=='snapshot_end'and(w.last_gap_seq or 0)>=(stage.begin_seq or row.seq)then reject('snapshot_sequence_gap')end
++ if event.op=='snapshot_end'and(w.last_gap_seq or 0)>(stage.begin_seq or row.seq)then reject('snapshot_sequence_gap')end
++end
++function Decoder:_resync_begin(row)
++ -- A new complete BEGIN can start the real resync after a transport reconnect.
++ -- World records the actual gap and retires every pre-gap partial first. A gap
++ -- inside BODY/END still rejects; no missing row, dictionary value or ACK is made.
++ if row.mode~='full'or row.op_count~=0 or not self:_array(row.ops)or #row.ops~=0
++  or not self:_array(row.lifecycle)or #row.lifecycle~=1 then return false end
++ self:_lifecycle_scope(row,row.lifecycle)
++ local event=row.lifecycle[1]
++ return event.op=='snapshot_begin'and not self.world.snapshots[event.snapshot]
+ end
+ function Decoder:expand(row,checkpoint)
+  if type(row)=='table'and row.v==4 then
+@@ -77,7 +87,8 @@
+  if not text(row.session)or not text(row.dim)or not integer(row.seq)or row.seq<1
+   or not integer(row.op_count)or row.op_count<0 or row.op_count>MAX_OPS then reject('envelope')end
+  local w=self.world
+- if self:_fresh(row)and w.session==row.session and w.seq>0 and row.seq>w.seq+1 then reject('sequence_gap')end
++ if self:_fresh(row)and w.session==row.session and w.seq>0 and row.seq>w.seq+1
++  and not self:_resync_begin(row)then reject('sequence_gap')end
+  local out={};for k,v in pairs(row)do if not RESERVED[k]then out[k]=self:_clone(v,nil,checkpoint)end end
+  out.v=2
+  if row.mode=='full'then

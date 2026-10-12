@@ -1,0 +1,19 @@
+--- a/client/companion_chunk_bridge.lua
++++ b/client/companion_chunk_bridge.lua
+@@ -93,6 +93,16 @@
+  binding.filter_legacy=function(kind,x,y,z,g)return self:filter_legacy(kind,{x,y,z},g)end
+  binding.on_row=function(row,accepted,reason,checkpoint)return self:on_row(row,accepted,reason,checkpoint)end
+  binding.on_lifecycle=function(event,row)
++   if event.op=='sequence_gap'and event.session==self.world.session and event.seq==self.world.last_gap_seq then
++    -- Retire old private plans through the original scheduler cancellation. Its
++    -- current native sections remain owned; old BODY barriers cannot block resync.
++    for _,region in pairs(self.views.regions)do
++     local child=region.scheduler
++     for _,stage in pairs(child.snapshots)do
++      if stage.begin_seq and stage.begin_seq<event.seq then child:_cancel_snapshot(stage,'authoritative_sequence_gap')end
++     end
++    end
++   end
+   if event.op=='snapshot_end'and event.committed==true and row then self:_late_snapshot_end(row,event)end
+  end
+  binding.frame_budget_ms=o.frame_budget_ms or 2;binding.clock=self.views.clock;binding.cooperative_rows=true

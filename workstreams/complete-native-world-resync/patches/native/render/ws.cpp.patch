@@ -1,0 +1,42 @@
+--- a/native/render/ws.cpp
++++ b/native/render/ws.cpp
+@@ -17,7 +17,11 @@
+ 
+ void WsClient::stop()
+ {
+-	m_stop = true;
++	{
++		std::lock_guard<std::mutex> lock(m_queueLock);
++		m_stop = true;
++	}
++	m_queueSpace.notify_all();
+ 	close();
+ 	if (m_thread.joinable())
+ 		m_thread.join();
+@@ -153,6 +157,7 @@
+ 		return false;
+ 	message = std::move(m_queue.front());
+ 	m_queue.pop_front();
++	m_queueSpace.notify_one();
+ 	return true;
+ }
+ 
+@@ -214,11 +219,15 @@
+ 			partial += payload;
+ 			if (fin)
+ 			{
+-				std::lock_guard<std::mutex> lock(m_queueLock);
++				std::unique_lock<std::mutex> lock(m_queueLock);
++				// Complete world rows must remain FIFO. A full queue applies TCP
++				// backpressure until the original worker drains it; dropping a row
++				// breaks snapshot dictionaries and prevents the next player_view.
++				m_queueSpace.wait(lock, [this] { return m_stop || m_queue.size() < 1024; });
++				if (m_stop)
++					return;
+ 				m_queue.push_back(std::move(partial));
+ 				partial.clear();
+-				if (m_queue.size() > 1024)
+-					m_queue.pop_front();
+ 			}
+ 			break;
+ 		case 0x8: // close

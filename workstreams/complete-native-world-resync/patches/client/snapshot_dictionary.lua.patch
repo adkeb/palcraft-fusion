@@ -1,0 +1,12 @@
+--- a/client/snapshot_dictionary.lua
++++ b/client/snapshot_dictionary.lua
+@@ -34,7 +34,8 @@
+   if type(row.session)~='string'or row.session==''or type(row.dim)~='string'or not int(row.seq)or row.seq<1
+    or not int(row.op_count)or row.op_count<0 or row.op_count>8192 then fail('envelope')end
+   local w=decoder.world
+-  if decoder:_fresh(row)and w.session==row.session and w.seq>0 and row.seq>w.seq+1 then fail('sequence_gap')end
++   if decoder:_fresh(row)and w.session==row.session and w.seq>0 and row.seq>w.seq+1
++    and not decoder:_resync_begin(row)then fail('sequence_gap')end
+   local out=header(row,checkpoint)
+   -- Match World:ingest's existing envelope-before-batch duplicate/retired gates.
+   -- Ignored rows neither change dictionaries nor publish body/lifecycle/ACK.

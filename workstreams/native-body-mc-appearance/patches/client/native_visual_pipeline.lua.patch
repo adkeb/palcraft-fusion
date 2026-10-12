@@ -1,0 +1,57 @@
+--- a/client/native_visual_pipeline.lua
++++ b/client/native_visual_pipeline.lua
+@@ -9,6 +9,7 @@
+  local entity_root=root..'entity-assets-v3/'
+  local capture_root=root..'entity-capture-v1/textures/'
+  local instances,handlers={},{};local material_scope;local sign_worker,sign_handler,capture_worker,capture_mailbox;local api={phase='source_candidate_unverified'}
++ local common_renderer,common_key,common_visuals,common_pose
+  local function resolver(ctx,group,asset_root)
+   for _,entry in ipairs(handlers)do if entry.accept(group)then return entry.resolve(ctx,group,asset_root)end end
+   local instance=instances[asset_root]
+@@ -49,6 +50,30 @@
+  function api.remove_material_handler(entry)
+   for i=#handlers,1,-1 do if handlers[i]==entry then table.remove(handlers,i);return true end end
+   return false
++ end
++ -- Use the shipped actual MC rigs/scalars for ordinary mobs directly. The
++ -- captured renderer remains available for entity types without that model.
++ function api.common_entity_renderer(row,actor,scene)
++  if row.category~='mob'or not actor or not actor:IsValid()or not scene or not scene.fence
++   or row.dimension~=scene.fence.dim or row.source_epoch==nil or row.mc_epoch~=scene.fence.mc_epoch then return end
++  local bounds=scene.bounds
++  if not bounds or row.x<bounds[1]or row.y<bounds[2]or row.z<bounds[3]
++   or row.x>=bounds[4]or row.y>=bounds[5]or row.z>=bounds[6]then return end
++  if not common_visuals then
++   common_visuals=dofile(dir..'entity_visuals_v3.lua')
++   common_visuals.configure{json=J,root=entity_root}
++   common_pose=dofile(dir..'entity_pose_adapter_v3.lua')
++  end
++  local rig=common_visuals.rig(row.kind,common_pose.pose(row))
++  if not rig then return end
++  local key=J.encode({scene.fence,scene.origin,scene.bounds,row.source_epoch,row.mc_epoch})
++  if common_key~=key then
++   if common_renderer then common_renderer.stop(true)end
++   common_renderer=dofile(dir..'entity_native_visuals.lua').new{models=Models,visuals=common_visuals,
++    pose=common_pose,asset_root=entity_root,origin=scene.origin,context=assert(o.context)}
++   common_key=key
++  end
++  return common_renderer
+  end
+  function api.attach_capture(options)
+   assert(not capture_worker,'Capture consumer already installed')
+@@ -130,6 +155,7 @@
+   end
+  end
+  function api.stop(context_alive)
++  if common_renderer then common_renderer.stop(context_alive);common_renderer=nil;common_key=nil end
+   api.detach_signs(context_alive);api.detach_capture(context_alive)
+   for _,instance in pairs(instances)do instance:reset()end;instances={};api.last_seconds=nil
+  end
+@@ -137,6 +163,7 @@
+   local profiles={};for path,p in pairs(instances)do profiles[path]={actual_shader_verified=false,runnable_consumer='actual_material_consumers_v1'}end
+   return{version=1,phase=api.phase,profiles=profiles,sign_text=sign_worker and sign_worker:status(),
+    entity_visual=capture_worker and capture_worker.status()or{phase='capture_not_attached'},
++   common_entity_visual=common_renderer and common_renderer.status()or{phase='common_model_not_selected'},
+    capture_reply=api.capture_reply_status,material_runtime=api.material_runtime and api.material_runtime.status(),actual_shader_verified=false}
+  end
+  return api

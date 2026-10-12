@@ -1,0 +1,356 @@
+{
+  "schema": 1,
+  "candidate": 198,
+  "scope": "one authorized cached offline full production renderer build",
+  "ok": true,
+  "source_freeze_sha256": "ed4c4119b4b3b2e28e48bab9d32a41c50bb0b48e285d742728bae6979d8c1cb0",
+  "compiler": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/zig-aarch64-macos-0.15.2/zig",
+  "compiler_sha256": "c65cd34917923f575448cc0603dd7c2326da0af0e5c323043d090662dcdf351c",
+  "source_root": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native",
+  "source_pins": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/launcher/windows_paths.hpp",
+      "sha256": "275db22fc6617ec1fbee10a581f83831e001c00a03ebb20cef491b69fcb58504",
+      "bytes": 4639
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/compositor.cpp",
+      "sha256": "2c7b33dc51136f218bb99f5e5548d90ba7d24664c7f872d99f718822fe742fb1",
+      "bytes": 11434
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/compositor.h",
+      "sha256": "8a65d27bc601fe2f7d31b0b7cbbc505a71fa229a9522c74ae712a8853f62eb95",
+      "bytes": 1949
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/controls.cpp",
+      "sha256": "0300411e3a4a0a3516368aab6b9bb92ad174bc62b96235018b79752359d8738d",
+      "bytes": 27025
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/controls.h",
+      "sha256": "9e3b8ba5911f13a60ef6c6be44f70b757ff95cf45e803367d974367fc5bf59ef",
+      "bytes": 260
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/form_requests.h",
+      "sha256": "caeef016b8fc59f9e97d6fd3a12fe9fd7a3a9eb6d3d73b6a24e069357b5750a1",
+      "bytes": 1068
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/host_mouse_warp.h",
+      "sha256": "399bf43a1d5efac08bba152fceaae7d1eaf496e8607bd1436e69c3c4083fdf27",
+      "bytes": 1884
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/input_transport.h",
+      "sha256": "0b40df23c3c6904bee40ad15ed4c2c9da0d3d63198bd70a9b681f06d50a11306",
+      "bytes": 765
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/mouse_message_compat.h",
+      "sha256": "551a1fa0488a69a437ee871e48a868272c605540e72a8fd0a68a55f9d4746ce5",
+      "bytes": 4392
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/palcraft.cpp",
+      "sha256": "2017fbb7248e5304f5f1499ae86b98bf33594eea7e06008805310bfe6e8d08de",
+      "bytes": 14665
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/sdk/reshade.hpp",
+      "sha256": "cf3cd150920ea310b4b1e2e4f11ab8d7221a9fc18755f4891a026563311b524c",
+      "bytes": 19416
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/sdk/reshade_api.hpp",
+      "sha256": "8d83ec8a620c48da7a20d975bd27b3345b24d3f0d5b78ae4c4fe633d61b804eb",
+      "bytes": 58030
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/sdk/reshade_api_device.hpp",
+      "sha256": "a716c44b6fbb064dbbb0826687728f21aa71ed45e13564e4dc1cdf36da5bdfa0",
+      "bytes": 87997
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/sdk/reshade_api_format.hpp",
+      "sha256": "68caa17fef712043e810ab88770c15af009aa3c7693e5c115ddc324f2d0809a7",
+      "bytes": 18134
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/sdk/reshade_api_pipeline.hpp",
+      "sha256": "5bda8e07260c2c60f0fd18a78b11782aed8f69e5d24b5757874614caafdf416f",
+      "bytes": 49493
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/sdk/reshade_api_resource.hpp",
+      "sha256": "32cdafe6d783813f3ac72ad43e426638d8d0fef56bcb558fad218a14cfb75ee3",
+      "bytes": 28761
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/sdk/reshade_events.hpp",
+      "sha256": "2717f56e2bd89af6d708c9c316353d6581c5a41d4526629fadba51d13be57a89",
+      "bytes": 124513
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/sdk/reshade_overlay.hpp",
+      "sha256": "ed914b12fbc41ed038287b0163c0bc934772afcff2c22392044c6008adc5ae79",
+      "bytes": 95106
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/ws.cpp",
+      "sha256": "08a22e52fec191450d90e190411bd21a5658f744ef06214d761d491d372cdc8f",
+      "bytes": 5658
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/ws.h",
+      "sha256": "0f72b6c909c5ee6e8a1c2aeb7c68d0710a4219a871f153ecf4f5e0dd4ed198af",
+      "bytes": 1225
+    }
+  ],
+  "four_translation_units_compiler_invoked": [
+    "palcraft",
+    "controls",
+    "ws",
+    "compositor"
+  ],
+  "records": [
+    {
+      "stage": "palcraft",
+      "argv": [
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/zig-aarch64-macos-0.15.2/zig",
+        "c++",
+        "-target",
+        "x86_64-windows-gnu",
+        "-std=c++17",
+        "-O2",
+        "-DNOMINMAX",
+        "-Wall",
+        "-Wextra",
+        "-Wno-unknown-attributes",
+        "-fno-lto",
+        "-I/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/sdk",
+        "-c",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/palcraft.cpp",
+        "-o",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/objects/palcraft.obj"
+      ],
+      "actual_Popen_pid": 35734,
+      "actual_wait_completed": true,
+      "actual_exit_code": 0,
+      "started_utc": "2026-10-12T03:56:08.252403+00:00",
+      "elapsed_seconds": 0.718315875,
+      "stdout": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/logs/palcraft.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/logs/palcraft.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "stage": "controls",
+      "argv": [
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/zig-aarch64-macos-0.15.2/zig",
+        "c++",
+        "-target",
+        "x86_64-windows-gnu",
+        "-std=c++17",
+        "-O2",
+        "-DNOMINMAX",
+        "-Wall",
+        "-Wextra",
+        "-Wno-unknown-attributes",
+        "-fno-lto",
+        "-I/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/sdk",
+        "-c",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/controls.cpp",
+        "-o",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/objects/controls.obj"
+      ],
+      "actual_Popen_pid": 35738,
+      "actual_wait_completed": true,
+      "actual_exit_code": 0,
+      "started_utc": "2026-10-12T03:56:08.971012+00:00",
+      "elapsed_seconds": 0.7157420000000001,
+      "stdout": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/logs/controls.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/logs/controls.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "stage": "ws",
+      "argv": [
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/zig-aarch64-macos-0.15.2/zig",
+        "c++",
+        "-target",
+        "x86_64-windows-gnu",
+        "-std=c++17",
+        "-O2",
+        "-DNOMINMAX",
+        "-Wall",
+        "-Wextra",
+        "-Wno-unknown-attributes",
+        "-fno-lto",
+        "-I/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/sdk",
+        "-c",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/ws.cpp",
+        "-o",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/objects/ws.obj"
+      ],
+      "actual_Popen_pid": 35766,
+      "actual_wait_completed": true,
+      "actual_exit_code": 0,
+      "started_utc": "2026-10-12T03:56:09.687085+00:00",
+      "elapsed_seconds": 0.6218752079999996,
+      "stdout": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/logs/ws.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/logs/ws.stderr",
+      "stderr_sha256": "0a7be8e5d967002a4f17e1fd7690b948e67eb506b0cf3b20b94f8f7f9f08797c"
+    },
+    {
+      "stage": "compositor",
+      "argv": [
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/zig-aarch64-macos-0.15.2/zig",
+        "c++",
+        "-target",
+        "x86_64-windows-gnu",
+        "-std=c++17",
+        "-O2",
+        "-DNOMINMAX",
+        "-Wall",
+        "-Wextra",
+        "-Wno-unknown-attributes",
+        "-fno-lto",
+        "-I/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/sdk",
+        "-c",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/frozen-source/native/render/compositor.cpp",
+        "-o",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/objects/compositor.obj"
+      ],
+      "actual_Popen_pid": 35769,
+      "actual_wait_completed": true,
+      "actual_exit_code": 0,
+      "started_utc": "2026-10-12T03:56:10.309332+00:00",
+      "elapsed_seconds": 0.5038749170000001,
+      "stdout": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/logs/compositor.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/logs/compositor.stderr",
+      "stderr_sha256": "beaa39bc3b232adb7ca8cc0cfd8a6787b350d742c6bdcacd6acd33e03226479b"
+    },
+    {
+      "stage": "link",
+      "argv": [
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/zig-aarch64-macos-0.15.2/zig",
+        "c++",
+        "-target",
+        "x86_64-windows-gnu",
+        "-shared",
+        "-fno-lto",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/objects/palcraft.obj",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/objects/controls.obj",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/objects/ws.obj",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/objects/compositor.obj",
+        "-o",
+        "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/PalCraftRender-v16-portable-operator.dll",
+        "-lws2_32",
+        "-luser32",
+        "-ld3d11",
+        "-ldxgi"
+      ],
+      "actual_Popen_pid": 35771,
+      "actual_wait_completed": true,
+      "actual_exit_code": 0,
+      "started_utc": "2026-10-12T03:56:10.813573+00:00",
+      "elapsed_seconds": 0.13132079200000035,
+      "stdout": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/logs/link.stdout",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/logs/link.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "fresh_objects": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/objects/palcraft.obj",
+      "sha256": "639c73c7057b430755dc805f40f1db37ca735a2db743f27b3662a8accd9858ce"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/objects/controls.obj",
+      "sha256": "68fcec8be76ed31652ca21a8a7a6ee5ef0e0b8962fa19de4dacb38874c934d99"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/objects/ws.obj",
+      "sha256": "e1eeba99de4feece96bbc554f69a1a94100c9e300f3efc6114d6f48c5d94f861"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/objects/compositor.obj",
+      "sha256": "d8be1ce763a14b0dd53774e76bd6c9e95e4c868cde70c44e647c2e954677ee5a"
+    }
+  ],
+  "existing_project_object_or_DLL_link_inputs": [],
+  "project_object_reuse": false,
+  "standard_dependency_cache_seeded_from": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current177-main-input-play-source/build/cache/global",
+  "cache_writes_only_in_new198": true,
+  "empty_local_cache": true,
+  "worker_concurrency": 1,
+  "nice": 19,
+  "output": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current198-resource-entry-completion-main-play-source/build/PalCraftRender-v16-portable-operator.dll",
+  "output_sha256": "218ad81638d2883cdc9ec3b2bab4f4e1399a76b914fcc28cc737144316da770a",
+  "output_bytes": 493568,
+  "target": "payload/PalCraft-Client/Pal/Binaries/Win64/PalCraftRender-v16-portable-operator.dll",
+  "baseline_DLL_sha256": "15295b4c23904db7e03aff42943647f81d5707ce98ef09dc0580e20484b8251f",
+  "pe": {
+    "format": "PE32+ DLL",
+    "machine": "AMD64",
+    "exports": [
+      "DESCRIPTION",
+      "NAME",
+      "palcraft_commit_camera",
+      "palcraft_form_off",
+      "palcraft_form_on",
+      "palcraft_resume_actions",
+      "palcraft_suspend_actions"
+    ],
+    "imports": [
+      "WS2_32.dll",
+      "USER32.dll",
+      "api-ms-win-crt-private-l1-1-0.dll",
+      "api-ms-win-crt-runtime-l1-1-0.dll",
+      "api-ms-win-crt-stdio-l1-1-0.dll",
+      "api-ms-win-crt-string-l1-1-0.dll",
+      "api-ms-win-crt-time-l1-1-0.dll",
+      "KERNEL32.dll",
+      "api-ms-win-crt-heap-l1-1-0.dll",
+      "api-ms-win-crt-convert-l1-1-0.dll",
+      "api-ms-win-crt-locale-l1-1-0.dll"
+    ]
+  },
+  "baseline_pe": {
+    "format": "PE32+ DLL",
+    "machine": "AMD64",
+    "exports": [
+      "DESCRIPTION",
+      "NAME",
+      "palcraft_commit_camera",
+      "palcraft_form_off",
+      "palcraft_form_on",
+      "palcraft_resume_actions",
+      "palcraft_suspend_actions"
+    ],
+    "imports": [
+      "WS2_32.dll",
+      "USER32.dll",
+      "api-ms-win-crt-private-l1-1-0.dll",
+      "api-ms-win-crt-runtime-l1-1-0.dll",
+      "api-ms-win-crt-stdio-l1-1-0.dll",
+      "api-ms-win-crt-string-l1-1-0.dll",
+      "api-ms-win-crt-time-l1-1-0.dll",
+      "KERNEL32.dll",
+      "api-ms-win-crt-heap-l1-1-0.dll",
+      "api-ms-win-crt-convert-l1-1-0.dll",
+      "api-ms-win-crt-locale-l1-1-0.dll"
+    ]
+  },
+  "original_exports_import_modules_and_80byte_input_ABI_preserved": true,
+  "network_or_download": false,
+  "executed_or_installed": false,
+  "runtime_verified": false
+}
