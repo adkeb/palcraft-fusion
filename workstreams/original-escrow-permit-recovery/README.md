@@ -1,0 +1,3 @@
+An existing material exchange keeps its original 128-byte native permit when later Minecraft saves change the full saved-file hash. The helper independently verifies the current debit marker, then reuses the original immutable effect identity and first saved sample without replacing the permit or issuing another claim. Malformed permits, changed effects and an already claimed native permit remain rejected.
+
+The changed Python source and one original Runner recovery group passed. The saved-file port and SDK claim rename in that group use isolated stand-ins; live exchange completion is still pending. The official external watcher can use this change in the same game session.

@@ -1,0 +1,39 @@
+--- a/mcp/escrow_credit.py
++++ b/mcp/escrow_credit.py
+@@ -149,15 +149,21 @@
+     fingerprint = bytes.fromhex(tx['fingerprint'])
+     if len(fingerprint) != 32:
+         raise ValueError('Invalid transaction fingerprint')
+-    wire = (guid(native_request_id) + guid(tx['id']) + guid(lease['container_id']) +
++    identity = (guid(native_request_id) + guid(tx['id']) + guid(lease['container_id']) +
+             struct.pack('<iiQ', lease['slot'], tx['count'], lease['generation']) +
+-            fingerprint + bytes.fromhex(proof['mc_receipt_sha256']))
++            fingerprint)
++    wire = identity + bytes.fromhex(proof['mc_receipt_sha256'])
+     if len(wire) != 128:
+         raise ValueError('Native permit wire mismatch')
+-    # No replace: a lost acknowledgement recovers the same complete permit only.
++    # The immutable native effect permit keeps its first verified save sample.
++    # Later saves can change the complete .dat hash while the same actual debit
++    # marker remains. Recheck that marker above, then retain the original whole
++    # permit; the SDK still claims those exact bytes once, without replacement.
+     if path.exists():
+-        if path.read_bytes() != wire:
++        previous = path.read_bytes()
++        if len(previous) != 128 or previous[:96] != identity or not any(previous[96:]):
+             raise ValueError('Existing permit differs')
++        wire = previous
+     else:
+         with path.open('xb') as file:
+             file.write(wire)
+@@ -171,7 +177,9 @@
+                 os.close(fd)
+     if claimed.exists():
+         raise ValueError('Native permit advanced during preparation')
+-    return {**proof, 'native_request_id': native_request_id, 'permit_path': str(path),
++    return {**proof, 'current_mc_receipt_sha256': proof['mc_receipt_sha256'],
++            'mc_receipt_sha256': wire[96:].hex(),
++            'native_request_id': native_request_id, 'permit_path': str(path),
+             'permit_sha256': hashlib.sha256(wire).hexdigest(), 'lease_generation': lease['generation']}
+ 
+ 
