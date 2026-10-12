@@ -1,0 +1,3 @@
+Full target snapshot END processing and geometry advance one ordinary cell or block per bounded work unit. A fixed 128-unit loading cap stranded the existing elapsed-time allowance across callbacks. Raise only the loading work-unit cap to 4096 and reuse unspent time within the same 26ms pipeline and 12ms native turn. Idle work keeps 128; target bounds, 180-second deadline and actual collision/visual readiness remain unchanged.
+
+One complete source case replays the real 81 BEGIN/END and 186162 block operations. The old cap leaves work pending; the new cap completes END, dirty geometry, target confirmation and the home protocol with disclosed native/model/camera/MC endpoint fixtures. This proves the source contract, rather than live gameplay performance.

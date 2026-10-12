@@ -1,0 +1,44 @@
+--- baseline/client/palcraft-collisions.lua
++++ source/client/palcraft-collisions.lua
+@@ -577,6 +577,10 @@
+   local pipeline_deadline=pipeline_started+(reader_budget+frame_budget)/1000
+   local reader_deadline=pipeline_started+reader_budget/1000
+   local native_steps=M.chunk_consumer and M.chunk_consumer.frame_steps or 128
++  -- Full target ENDs and geometry visit ordinary cells one bounded unit at a
++  -- time. During loading, elapsed time owns the allowance; a tiny fixed unit
++  -- cap must not waste it across 50ms callbacks. Idle play keeps its old cap.
++  if loading then native_steps=math.max(native_steps,4096)end
+   local function native_tick(budget)
+    if budget<=0 or native_steps<=0 then return end
+    local result
+@@ -590,7 +594,9 @@
+    -- the same 26ms pipeline, not another timer or allowance. Never interleave a
+    -- partially published World/views row. Pure JSON decode owns no native state.
+    native_tick(math.min(12,math.max(0,(pipeline_deadline-clock())*1000)))
+-   reader_deadline=math.min(pipeline_deadline,clock()+14/1000)
++   -- A cheap/finished native turn must not strand its unused part of the SAME
++   -- pipeline allowance. A full12ms turn naturally leaves14ms for this reader.
++   reader_deadline=pipeline_deadline
+   end
+   local batch_started=timing_start()
+   local rows,reads=0,0
+--- baseline/client/companion_chunk_bridge.lua
++++ source/client/companion_chunk_bridge.lua
+@@ -544,11 +544,14 @@
+  if not self.installed then return end
+  if self.reader_row then return{steps=0,elapsed_ms=0,pending=self.views:status().pending}end
+  local clock=self.views.clock;local start=clock();local default=self.options.frame_budget_ms or 2
+- -- Preserve tick()'s old default. The sole reader may spend remaining loading
+- -- allowance on real World/native queues, with original max_steps unchanged.
+- local limit=self:loading()and math.max(12,default)or default
++ -- Loading work is still limited by the same elapsed-time allowance. World
++ -- ENDs and geometry both advance per ordinary cell; let those cheap units use
++ -- that allowance instead of carrying a 128-unit ceiling into every callback.
++ local loading=self:loading()
++ local limit=loading and math.max(12,default)or default
+  local budget=math.max(0,math.min(limit,budget_ms or default))
+  local deadline=start+budget/1000;local max_steps=self.options.frame_steps or 128
++ if loading then max_steps=math.max(max_steps,4096)end
+  if step_limit~=nil then max_steps=math.max(0,math.min(max_steps,step_limit))end
+  if self.error then
+   -- Rebind errors fence native work, while the same journal owner still finishes
