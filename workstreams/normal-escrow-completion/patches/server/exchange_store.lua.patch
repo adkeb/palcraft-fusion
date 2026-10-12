@@ -1,0 +1,34 @@
+--- baseline/server/exchange_store.lua
++++ source/server/exchange_store.lua
+@@ -53,11 +53,13 @@
+   for _,cid in ipairs(o.containers)do for _,row in ipairs(latest('escrow-'..cid,true))do if row.owner_tx==id then api._tx=row end end end
+   local row=api._tx;api._tx=nil;return row
+  end
+- function api.preclaim(id)
+-  -- Every normal v3 claim is preceded by a durable pal-active begin. Inspect
+-  -- its immutable history, not just the latest event or the newly enrolled box.
++ function api.unclaimed(id)
++  -- A begin is only scheduling intent. The durable lease CAS, and then an
++  -- operation intent, are required before any native material effect.
++  -- Include old boxes in CURRENT; a newly enrolled container is insufficient.
+   local active=latest('pal-active',true)
+-  for _,row in ipairs(active)do if row.id==id and row.event=='begin'then return nil end end
++  local begins=0
++  for _,row in ipairs(active)do if row.id==id and row.event=='begin'then begins=begins+1 end end
+   local receipts=latest('pal-'..id,true)
+   for _,row in ipairs(receipts)do assert(row.id==id,'Pal receipt identity changed');if row.lease~=nil or row.effect_attempted then return nil end end
+   if api.get_tx(id)then return nil end
+@@ -66,8 +68,12 @@
+    assert(index.protocol==3 and type(index.leases)=='table'and type(index.revision)=='number'and index.revision%1==0 and index.revision>=0,'Lease index unavailable')
+    for cid,row in pairs(index.leases)do assert(type(row)=='table'and row.container_id==cid,'Lease index identity changed');if row.owner_tx==id then return nil end end
+   end
+-  return{durable_begin_absent=true,durable_lease_absent=true,durable_effect_absent=true,
++  return{durable_begin_absent=begins==0,durable_begin_count=begins,durable_lease_absent=true,durable_effect_absent=true,
+    active_revisions=#active,pal_revisions=#receipts,lease_index_revision=index and index.revision or nil}
++ end
++ function api.preclaim(id)
++  local proof=api.unclaimed(id)
++  return proof and proof.durable_begin_absent and proof or nil
+  end
+  function api.cas(cid,expected,row)
+   local old=api.get(cid);if (old and old.revision or 0)~=expected then return false end

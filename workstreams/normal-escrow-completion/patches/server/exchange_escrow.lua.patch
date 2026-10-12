@@ -1,0 +1,120 @@
+--- baseline/server/exchange_escrow.lua
++++ source/server/exchange_escrow.lua
+@@ -94,6 +94,15 @@
+   return require_(live(out)and out,'Global item authority unavailable')
+  end
+  local b={slot=snapshot}
++ if standalone and credit and type(credit.current_binding)=='function'then
++  function b.current_owned_policy()
++   local authority=actual_authority();local process=credit.current_binding()
++   require_(authority.mode=='standalone'and authority.world_directory==scope.world_directory
++    and authority.local_controller==true and authority.has_authority==true and authority.world_multiplayer_enabled==false
++    and authority.dedicated_server==false and authority.remote_connected_players==0,'Actual sole local authority required')
++   return {kind='current_owned_standalone',owner_uid=scope.pal_uid,world_directory=scope.world_directory,process=process}
++  end
++ end
+  function b.chest(candidate)
+   actual_authority()
+   local model=one('PalMapObjectManager'):FindModel(R.guid_from_string(candidate.model_id));require_(live(model),'Escrow model missing')
+@@ -155,9 +164,10 @@
+  if credit then
+   b.credit_verified=credit.runtime_verified==true
+   b.credit_candidate=credit.lab_candidate==true
++  if b.current_owned_policy then b.credit_current_bound=function()return b.current_owned_policy()end end
+   function b.credit(row,request_id,n)
+    actual_authority()
+-   require_(credit.runtime_verified==true or credit.lab_candidate==true,'An explicit Lab permit is required for the produce-only candidate')
++   require_(credit.runtime_verified==true or credit.lab_candidate==true or(b.credit_current_bound and b.credit_current_bound()),'A current matched native credit provider or explicit Lab permit is required')
+    local utility=StaticFindObject('/Script/Pal.Default__PalItemUtility');require_(utility and utility:IsValid(),'Item descriptor utility unavailable')
+    -- This UI/local descriptor is neither an inventory nor a persistent container.
+    -- Only the engine's validated produce transaction writes the REAL escrow slot.
+@@ -301,18 +311,34 @@
+    require_(dx*dx+dy*dy>(b.range+(o.margin_cm or 1000))^2,'A base supply/transport range overlaps escrow')
+   end
+   require_(o.excluded(c.container_id,c.model_id)==true,'Escrow is still a normal bridge organizer/source target')
++  local installed=false
+   if o.rpc then
+    require_(o.rpc.install()==true,'Escrow ordinary RPC hooks could not be installed')
+-   o.rpc.refresh(row,snap.access.actor_name);require_(o.rpc.inspect().installed,'Escrow RPC hook has failed')
++   o.rpc.refresh(row,snap.access.actor_name);installed=o.rpc.inspect().installed;require_(installed,'Escrow RPC hook has failed')
+   end
+   if evidence.runtime_verified then
+    require_(o.rpc~=nil,'Verified daily policy requires the tested ordinary RPC filter')
+    require_(evidence.container_id==c.container_id and evidence.model_id==c.model_id,'Daily isolation evidence belongs to another chest')
++  end
++  local current
++  if o.backend.current_owned_policy then
++   current=o.backend.current_owned_policy()
++   require_(current.kind=='current_owned_standalone'and current.owner_uid==row.tx.player_uid,'Current local escrow owner differs')
++   require_(o.rpc and o.rpc.inspect().installed,'Current local policy requires every ordinary RPC/interaction filter')
+   end
+   local out={active=true,runtime_verified=evidence.runtime_verified==true,lab_candidate=o.lab_candidate==true,epoch=o.epoch,
+    owner_tx=row.owner_tx,generation=row.generation,container_id=c.container_id,
+    scope=o.rpc and'ordinary_inventory_rpc_and_interaction_out_of_base'or'out_of_base_ai_exclusion_and_change_detection_only'}
+   for _,name in ipairs(FENCES)do out[name]=evidence[name]==true end
++  if current then
++   -- This is the current single-owner policy, not a historical Lab challenge
++   -- certificate. Model, authority, process, bounds, exclusions and live hooks
++   -- were all checked above, and are checked again before each native effect.
++   out.current_owned_policy=current;out.current_guards_installed=installed
++   out.current_fences={player_open=installed,pal_transport=installed and c.base_id==ZERO,
++    craft_consume=c.base_id==ZERO,ai_organize=o.excluded(c.container_id,c.model_id)==true,
++    restart=current.process and current.process.native_code_matched==true}
++  end
+   return out
+  end
+  function api.with_permit(row,key,fn)api.inspect(row);if o.rpc then return o.rpc.with_permit(row,key,fn)end;return fn()end
+@@ -351,9 +377,13 @@
+   local snapshot=o.backend.chest(c)
+   for _,s in ipairs(snapshot.slots)do require_(s.slot==row.slot or s.count==0,'Unexpected material in another reserved chest slot')end
+   local g=o.guard.inspect(copy(row))
+-  require_(type(g)=='table'and(g.runtime_verified==true or(o.lab_candidate==true and g.lab_candidate==true))and g.active==true and g.epoch==o.epoch,'Escrow access isolation is not verified; an explicit Lab candidate lease is required for pilot work')
++  local current=g and g.current_owned_policy
++  require_(type(g)=='table'and(g.runtime_verified==true or(o.lab_candidate==true and g.lab_candidate==true)
++   or(current and current.kind=='current_owned_standalone'and current.owner_uid==row.tx.player_uid and g.current_guards_installed==true))
++   and g.active==true and g.epoch==o.epoch,'Escrow current native isolation is unavailable')
+   require_(g.owner_tx==row.owner_tx and g.generation==row.generation and g.container_id==row.container_id,'Escrow fence lease changed')
+   if g.runtime_verified then for _,name in ipairs(FENCES)do require_(g[name]==true,'Escrow isolation missing '..name)end end
++  if current then for _,name in ipairs(FENCES)do require_(g.current_fences[name]==true,'Current escrow isolation missing '..name)end end
+   return g
+  end
+  local function slot_now(row)
+@@ -380,6 +410,19 @@
+   row.save_after_unix=now()+1;row.reason=nil;return persist(row)
+  end
+  local api={}
++ function api.preflight(tx,binding)
++  -- This phase reads the actual current model/container before pal-active
++  -- begin. It does not acquire a lease, move items or call the producer.
++  thread();local q=identity(tx)
++  require_(type(binding)=='table'and binding.owner_uid==q.player_uid and binding.guild_id==(c.owner_guild_id or c.guild_id)and(c.guild_id~=ZERO or q.player_uid==c.owner_uid)and binding.base_id==(c.source_base_id or c.base_id),'Escrow owner/guild/base binding mismatch')
++  local snapshot=o.backend.chest(c)
++  for _,s in ipairs(snapshot.slots)do require_(s.count==0,'Enrolled escrow must be an entirely empty chest')end
++  local old=o.store.get(c.container_id)
++  require_(not old or old.status=='released','Escrow chest belongs to an in-flight transaction')
++  guarded({protocol=3,tx=q,owner_tx=q.id,container_id=c.container_id,slot=0,candidate=copy(c),
++   generation=old and old.generation+1 or 1,status='preflight'})
++  return snapshot
++ end
+  function api.claim(tx,binding)
+   thread();local q=identity(tx)
+   require_(type(binding)=='table'and binding.owner_uid==q.player_uid and binding.guild_id==(c.owner_guild_id or c.guild_id)and(c.guild_id~=ZERO or q.player_uid==c.owner_uid)and binding.base_id==(c.source_base_id or c.base_id),'Escrow owner/guild/base binding mismatch')
+@@ -392,7 +435,7 @@
+   local row={protocol=3,tx=q,owner_tx=q.id,container_id=c.container_id,slot=0,
+    candidate=copy(c),generation=old and old.generation+1 or 1,revision=old and old.revision or 0,
+    status='claimed',binding=copy(binding),operations={},epoch=o.epoch,
+-   assurance=o.lab_candidate==true and'lab_candidate'or'verified_daily_policy'}
++   assurance=o.lab_candidate==true and'lab_candidate'or(o.backend.current_owned_policy and'current_owned_standalone'or'verified_daily_policy')}
+   persist(row) -- Persistent reservation precedes guard acquisition and any materials.
+   require_(o.guard.acquire==nil or o.guard.acquire(copy(row))==true,'Escrow reservation retained; guard acquisition failed')
+   guarded(row);return row
+@@ -422,7 +465,8 @@
+   if row.operations.credit then return api.reconcile(row,'credit')end
+   require_(row.status=='claimed','Escrow credit is out of order');local before=slot_now(row);require_(before.count==0,'Escrow is not empty')
+   require_(o.authorize('mc_debit',copy(row),copy(receipt))==true,'Saved MC debit receipt required before escrow credit')
+-  require_(type(o.backend.credit)=='function'and(o.backend.credit_verified==true or(o.lab_candidate==true and o.backend.credit_candidate==true)),'Direct escrow produce helper needs Lab verification or an explicit Lab pilot permit')
++  require_(type(o.backend.credit)=='function'and(o.backend.credit_verified==true or(o.lab_candidate==true and o.backend.credit_candidate==true)
++   or(type(o.backend.credit_current_bound)=='function'and o.backend.credit_current_bound())),'Current matched native credit provider is unavailable')
+   row.mc_debit_receipt=copy(receipt);row.status='crediting';intent(row,'credit',before,full(row,n),{receipt=receipt})
+   o.guard.with_permit(copy(row),'credit',function()o.backend.credit(copy(row),row.operations.credit.request_id,n)end)
+   return observe(row,'credit')

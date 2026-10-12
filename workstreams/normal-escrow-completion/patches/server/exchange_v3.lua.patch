@@ -1,0 +1,144 @@
+--- baseline/server/exchange_v3.lua
++++ source/server/exchange_v3.lua
+@@ -106,6 +106,23 @@
+    local proof=assert(read(ROOT..'escrow-credit-proof-'..lease.owner_tx..'-g'..lease.generation..'-a'..attempt(lease,'credit')..'.json'),'Actual saved MC debit permit is pending')
+    assert(proof.native_request_id==id and proof.lease_generation==lease.generation,'Saved MC debit permit is stale');return proof
+   end}
++ if standalone then
++  credit.current_binding=function()
++   local current=assert(read(ROOT..'escrow-client-process-binding.json'),'Current native client binding missing')
++   assert(same(current,binding),'Native client binding changed; recreate the exchange owner')
++   local process=assert(read(config.runtime_scope.rpc_root:gsub('/?$','/')..'escrow-client-process.json'),'Current native client identity missing')
++   assert(process.protocol==3 and process.kind=='palworld_client_process_identity'and process.read_only==true
++    and process.native_code_matched==true and process.executable_sha256=='e590b5e7bfaa3fea40fab1a02cc72c8fc5fd6f8631ef2308e95ac56c25195837'
++    and process.pid==binding.pid and process.process_created_filetime==binding.process_created_filetime
++    and process.executable_sha256==binding.executable_sha256 and type(process.observed_unix)=='number'
++    and os.time()-process.observed_unix>=0 and os.time()-process.observed_unix<=5,'Fresh matched native client required')
++   local prefix='pal-client-process-'..binding.boot_id..string.format('.r%06d',binding.revision)
++   assert(same(read(ROOT..prefix..'.json'),binding)and same(read(ROOT..prefix..'.durable.json'),binding),'Native process binding lacks its exact durable WAL')
++   return {kind='current_owned_standalone',boot_id=binding.boot_id,pid=process.pid,
++    process_created_filetime=process.process_created_filetime,observed_unix=process.observed_unix,
++    executable_sha256=process.executable_sha256,native_code_matched=process.native_code_matched}
++  end
++ end
+  local backend=o.backend or E.game_backend(R,credit,config.runtime_scope)
+  local prior_fence=rawget(_G,'PalCraftEscrowFence')
+  if prior_fence then assert(prior_fence.root==ROOT,'A different escrow root already owns RPC fences')end
+@@ -145,6 +162,15 @@
+    return same(saved,w)and same(w.lease_record,lease)and (not config.level_path or saved.save_path:gsub('\\','/'):lower()==config.level_path:gsub('\\','/'):lower())
+   end}
+  local api={store=store,adapter=adapter,exclusions=registry,running=true}
++ local function close_rejected_begin()
++  local active=store.latest('pal-active');if not active or active.event~='begin'then return end
++  local rejected=store.latest('pal-'..active.id)
++  if rejected and rejected.status=='rejected'and not rejected.lease and rejected.effect_attempted==false
++   and rejected.recovery and rejected.recovery.kind=='unclaimed_escrow_preflight_rejection'then
++   assert(store.unclaimed(active.id),'A lease/effect appeared after unclaimed rejection; reservation retained')
++   store.append('pal-active',{event='end',id=active.id,reason='unclaimed_escrow_preflight_rejection'})
++  end
++ end
+  local function emit(q,lease,status,reason)
+   local row=copy(q);row.lease=lease;row.status=status or lease.status;row.ok=false;row.error=reason or lease.reason
+   row.effect_attempted=next(lease.operations)~=nil;row.lease_generation=lease.generation
+@@ -152,6 +178,31 @@
+   local previous=store.latest('pal-'..q.id)
+   if not previous or not same(previous.lease,lease)or previous.status~=row.status or previous.error~=row.error then store.append('pal-'..q.id,row)else row=previous end
+   return row
++ end
++ local function reject_unclaimed(q,mc,reason)
++  assert(allowed[q.item]and type(q.count)=='number'and q.count%1==0 and q.count>=1 and q.count<=64
++   and(q.action=='credit'or q.action=='debit'),'Ordinary material intent required')
++  assert(mc.state=='waiting_pal'and match(mc,q),'Original waiting MC intent required')
++  if q.action=='credit'then
++   local receipt=mc.mc_debit_receipt
++   assert(mc.to_mc==false and mc.mc_debit_durable==true and type(receipt)=='table'and receipt.protocol==3 and receipt.id==q.id
++    and receipt.fingerprint==q.fingerprint and receipt.mc_uid==q.mc_uid and receipt.mc_world==q.mc_world and receipt.leg=='debit'
++    and receipt.marker=='palcraft.exchange.v3:'..q.id..':debit','Original saved MC debit receipt required')
++  else assert(mc.to_mc==true,'Original material direction differs')end
++  local proof=assert(store.unclaimed(q.id),'A durable lease or native effect exists; retain the original reservation')
++  local cached=read(ROOT..'result-'..q.id..'.json')
++  assert(not cached or(match(cached,q)and not cached.lease and not cached.effect_attempted),'Existing native result is uncertain')
++  local previous=store.latest('pal-'..q.id)
++  if previous then assert(match(previous,q),'Transaction payload reuse rejected');if previous.status=='rejected'then return previous end end
++  local out=copy(q);out.ok=false;out.status='rejected';out.effect_attempted=false
++  out.error='材料中转箱尚不可用；帕鲁未取得租约或变动物品，MC 按原存档收据退回材料：'..tostring(reason)
++  out.recovery={kind='unclaimed_escrow_preflight_rejection',candidate_model_id=c.model_id,candidate_container_id=c.container_id,
++   original_intent=proof,preflight_error=tostring(reason),native_effect_absent=true}
++  -- Commit the exact original rejection before releasing a begin-only intent.
++  -- The existing MC state machine performs and saves its own one-time refund.
++  store.append('pal-'..q.id,out)
++  close_rejected_begin()
++  return out
+  end
+  local function migrated_request(q,bound)
+   assert(type(o.bindings_read)=='function','Original authority migration record required')
+@@ -195,6 +246,7 @@
+   store.append('pal-'..q.id,out);return out
+  end
+  function api.handle(q)
++  if api.replacement then return api.replacement.handle(q)end
+   assert(IsInGameThread(),'Game thread required');assert(q.protocol==3,'Exchange v3 required')
+   assert(type(q.id)=='string'and #q.id==36 and q.id:match('^[%x%-]+$'),'Transaction UUID required')
+   local bound
+@@ -220,8 +272,11 @@
+    for item in pairs(allowed)do out.counts[item]=count(containers,item);out.bag_counts[item]=count({bag},item)end;return out
+   end
+   local mc=assert(read(ROOT..'mc-'..q.id..'.json'),'Durable MC intent required');assert(match(mc,q),'Durable MC identity mismatch')
++  local terminal=store.latest('pal-'..q.id)
++  if terminal and terminal.status=='rejected'then assert(match(terminal,q),'Transaction payload reuse rejected');close_rejected_begin();return terminal end
+   assert(mc.state=='waiting_pal'or mc.state=='waiting_pal_cleanup'or mc.state=='completed','MC phase is not ready')
+   local prior=store.get_tx(q.id);if prior then assert(match(prior.tx,q),'Transaction payload reuse rejected')end
++  close_rejected_begin()
+   local active=store.latest('pal-active')
+   if active and active.event=='begin'and active.id~=q.id then local out=copy(q);out.status='busy';out.ok=false;out.error='另一笔材料仍在 escrow 中';return out end
+   local current=store.get(c.container_id)
+@@ -235,8 +290,13 @@
+   if not prior and q.action=='debit'and count(containers,q.item)<q.count then
+    local out=copy(q);out.status='rejected';out.ok=false;out.error='背包和当前基地材料不足';store.append('pal-'..q.id,out);return out
+   end
++  local claim_binding={owner_uid=q.player_uid,guild_id=guid(pc:GetPalPlayerState().GuildBelongTo:GetId()),base_id=c.source_base_id or c.base_id}
++  if not prior then
++   local ok,why=pcall(adapter.preflight,q,claim_binding)
++   if not ok then return reject_unclaimed(q,mc,why)end
++  end
+   if not active or active.event~='begin'then store.append('pal-active',{event='begin',id=q.id})end
+-  local lease=prior or adapter.claim(q,{owner_uid=q.player_uid,guild_id=guid(pc:GetPalPlayerState().GuildBelongTo:GetId()),base_id=c.source_base_id or c.base_id})
++  local lease=prior or adapter.claim(q,claim_binding)
+   if lease.status=='released'then
+    local out=emit(q,lease,'completed');out.ok=true;out.released=true;out.durable=true;out.escrow_empty_durable=true
+    if active and active.event=='begin'then store.append('pal-active',{event='end',id=q.id})end;return out
+@@ -293,11 +353,34 @@
+  end
+  local last=0
+  function api.tick()
++  if api.replacement then return api.replacement.tick()end
+   if os.time()==last then return end;last=os.time();local q=read(ROOT..'request.json');if not q or q.protocol~=3 or type(q.id)~='string'or #q.id~=36 or not q.id:match('^[%x%-]+$')then return end
++  local enrolled=read(ROOT..'escrow-config.json')
++  if enrolled and not same(enrolled,config)then
++   local changed,why=pcall(function()
++   -- Only the official registrar can replace a missing saved box. No active
++   -- reservation or old native operation is abandoned by this live handover.
++   local r=assert(enrolled.replaces,'A changed enrollment has no missing-box recovery record')
++   assert(standalone and same(enrolled.runtime_scope,config.runtime_scope)and r.model_id==c.model_id
++    and r.container_id==c.container_id and r.enrollment_save_sha256==c.enrollment_save_sha256,'Replacement enrollment scope differs')
++   close_rejected_begin();local active=store.latest('pal-active')
++   assert(not active or active.event=='end','An active transaction prevents enrollment handover')
++   local index=read(ROOT..'escrow-leases-current.json')
++   if index then for _,lease in pairs(index.leases)do assert(lease.status=='released','A held lease prevents enrollment handover')end end
++   api.stop();local nextopts={};for k,v in pairs(o)do nextopts[k]=v end;nextopts.config=enrolled
++   local replacement=M.new(nextopts);api.replacement=replacement;api.store=replacement.store;api.adapter=replacement.adapter;api.exclusions=replacement.exclusions;api.running=true
++   end)
++   if not changed then
++    api.reconfigure_error=tostring(why);local row=copy(q);row.ok=false;row.status='pending';row.error=api.reconfigure_error
++    mailbox(ROOT..'result-'..q.id..'.json',row);return
++   end
++   return api.replacement.tick()
++  end
+   local ok,row=pcall(api.handle,q);if not ok then local reason=tostring(row);row=copy(q);row.ok=false;row.status='pending';row.error=reason end
+   mailbox(ROOT..'result-'..q.id..'.json',row)
+  end
+  function api.stop()
++  if api.replacement then api.running=false;return api.replacement.stop()end
+   local held=store.get(c.container_id)
+   if rpc and (not held or held.status=='released')then rpc.close();_G.PalCraftEscrowFence=nil else api.held_fence=rpc~=nil end
+   api.running=false

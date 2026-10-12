@@ -1,0 +1,135 @@
+--- baseline/mcp/escrow_enroll.py
++++ source/mcp/escrow_enroll.py
+@@ -20,7 +20,85 @@
+     return json.loads(read_and_force(path, 4 * 1024 * 1024))
+ 
+ 
+-def enroll(root, server_root, level, setup_id, durable_dll, credit_dll, vendor=None, lab_candidate=False, standalone_scope=None):
++def _latest_durable(root, prefix):
++    rows = sorted(p for p in root.glob(prefix + '.r*.json')
++                  if re.fullmatch(re.escape(prefix) + r'\.r\d{6}\.json', p.name))
++    last = None
++    for revision, path in enumerate(rows, 1):
++        row = read_record(path)
++        if row.get('revision') != revision or read_record(path.with_name(path.name[:-5] + '.durable.json')) != row:
++            raise ValueError('Incomplete/uncertain durable exchange history prevents enrollment replacement')
++        last = row
++    return last
++
++
++def missing_enrollment(root, output, saved, data, level, scope, setup_id):
++    import escrow_standalone
++    if not scope:
++        raise ValueError('Missing-box replacement is limited to the actual standalone world')
++    original = read_and_force(output)
++    old = json.loads(original)
++    if (old.get('protocol') != 3 or old.get('runtime_scope') != escrow_standalone.lua_scope(scope)
++            or Path(old.get('level_path', '')).resolve() != level.resolve()):
++        raise ValueError('Previous enrollment belongs to another actual runtime world')
++    c = old['candidate']
++    if c.get('owner_uid') != scope['pal_uid'] or old['enrollment']['setup_id'] == setup_id:
++        raise ValueError('Keep the original paid setup; replacement requires another normally paid build')
++    if c['model_id'] in saved['models'] or c['container_id'] in saved['containers']:
++        raise ValueError('Original saved model/container still exists; restore its normal binding instead')
++    current = root / 'escrow-leases-current.json'
++    if current.exists():
++        index = read_record(current)
++        if index.get('protocol') != 3 or not isinstance(index.get('leases'), dict):
++            raise ValueError('Actual durable lease index unavailable')
++        for cid, lease in index['leases'].items():
++            if lease.get('container_id') != cid or lease.get('status') != 'released':
++                raise ValueError('An original native reservation prevents replacing enrollment')
++            if _latest_durable(root, 'escrow-' + cid) != lease:
++                raise ValueError('Lease CURRENT differs from its original durable WAL')
++    active = _latest_durable(root, 'pal-active')
++    terminal_mc_proof = None
++    if active:
++        if active.get('event') != 'end':
++            raise ValueError('Recover/refund the original active transaction before replacing enrollment')
++        mc = read_record(root / ('mc-' + str(uuid.UUID(active['id'])) + '.json'))
++        if mc.get('id') != active['id'] or mc.get('state') not in {'completed', 'rejected', 'refunded'}:
++            raise ValueError('Original MC transaction has not completed its durable cleanup/refund')
++        pal = _latest_durable(root, 'pal-' + active['id'])
++        if not pal or any(pal.get(k) != mc.get(k) for k in ('protocol', 'id', 'mc_uid', 'player_uid', 'mc_world', 'item', 'count', 'action', 'fingerprint')):
++            raise ValueError('Original terminal Pal/MC identity differs')
++        if mc['state'] in {'refunded', 'rejected'}:
++            if pal.get('status') != 'rejected' or pal.get('lease') is not None or pal.get('effect_attempted') is not False:
++                raise ValueError('Original native no-effect rejection is not durable')
++        if mc['state'] == 'refunded':
++            receipt = mc.get('mc_refund_receipt', {})
++            if (mc.get('mc_refund_durable') is not True or receipt.get('leg') != 'refund'
++                    or any(receipt.get(k) != mc.get(k) for k in ('protocol', 'id', 'fingerprint', 'mc_uid', 'mc_world'))):
++                raise ValueError('Original MC refund is not yet saved')
++            from exchange_v3 import read_saved_leg
++            terminal_mc_proof = read_saved_leg(receipt['player_data'], mc, 'refund')
++        elif mc['state'] == 'completed':
++            if (pal.get('released') is not True or pal.get('durable') is not True
++                    or pal.get('escrow_empty_durable') is not True or mc.get('escrow_empty_durable') is not True):
++                raise ValueError('Original ordinary exchange has not durably released its escrow')
++    digest = hashlib.sha256(original).hexdigest()
++    archive = root / ('escrow-config-before-replacement-' + digest + '.json')
++    if archive.exists():
++        if read_and_force(archive) != original:
++            raise ValueError('Original enrollment archive differs')
++    else:
++        from escrow_bootstrap import immutable_bytes
++        immutable_bytes(archive, original)
++    return original, {'model_id': c['model_id'], 'container_id': c['container_id'],
++                      'enrollment_save_sha256': c.get('enrollment_save_sha256'),
++                      'original_config_sha256': digest, 'original_config_archive': str(archive),
++                      'actual_missing_saved_Level_sha256': hashlib.sha256(data).hexdigest(),
++                      'original_model_and_container_absent': True,
++                      'previous_active_end_revision': active.get('revision') if active else None,
++                      'actual_original_MC_refund_proof': terminal_mc_proof}
++
++
++def enroll(root, server_root, level, setup_id, durable_dll, credit_dll, vendor=None, lab_candidate=False, standalone_scope=None, replace_missing=False):
+     scope = None
+     if standalone_scope:
+         import escrow_standalone
+@@ -101,8 +179,13 @@
+     if read_record(rows[-1]) != op or (root / f'{prefix}.r{op["revision"] + 1:06d}.json').exists():
+         raise ValueError('Setup observation advanced during enrollment')
+     output = root / 'escrow-config.json'
++    original_config, replaces = None, None
+     if output.exists():
+-        raise ValueError('Existing enrollment must not be replaced by this one-time setup')
++        if not replace_missing:
++            raise ValueError('Existing enrollment requires explicit --replace-missing after original recovery')
++        original_config, replaces = missing_enrollment(root, output, saved, data, level, scope, setup_id)
++    elif replace_missing:
++        raise ValueError('There is no original enrollment to replace')
+     current = root / 'escrow-leases-current.json'
+     if current.exists() and any(x.get('status') != 'released' for x in read_record(current).get('leases', {}).values()):
+         raise ValueError('An in-flight escrow lease exists; do not enroll another box')
+@@ -121,10 +204,17 @@
+                              'installed_level_sha256': candidate['enrollment_save_sha256'], 'ordinary_paid_build_observed': True,
+                              'runtime_isolation_verified': False}}
+     if scope: config['runtime_scope'] = escrow_standalone.lua_scope(scope)
++    if replaces:
++        config['replaces'] = replaces
++        if read_and_force(output) != original_config:
++            raise ValueError('Original enrollment changed during replacement')
++    if level.read_bytes() != data:
++        raise ValueError('Actual installed Level changed before enrollment publication')
+     atomic_write(root / f'escrow-enrollment-{setup_id}.json', config['enrollment'])
+     atomic_write(output, config)
+     return {'config': str(output), 'model_id': c['model_id'], 'container_id': c['container_id'], 'save_sha256': candidate['enrollment_save_sha256'],
+-            'paid_cost': {'Wood': 15, 'Stone': 5}, 'runtime_verified': False, 'lab_candidate': lab_candidate}
++            'paid_cost': {'Wood': 15, 'Stone': 5}, 'runtime_verified': False, 'lab_candidate': lab_candidate,
++            'replaces': replaces, 'normal_credit_policy': 'current_owned_standalone' if scope else 'verified_network_policy'}
+ 
+ 
+ def main():
+@@ -135,9 +225,10 @@
+     p.add_argument('--setup-id', required=True);p.add_argument('--parser-vendor', type=Path)
+     p.add_argument('--standalone-scope', type=Path, help='Actual configured private Mac singleplayer runtime profile')
+     p.add_argument('--lab-candidate', action='store_true', help='Explicit already-authorized BridgeLab pilot; never claims daily runtime verification')
++    p.add_argument('--replace-missing', action='store_true', help='Preserve the old enrollment and register another truly paid box only after the old box is absent from actual Saved and the original transaction is terminal')
+     a = p.parse_args()
+     if not a.standalone_scope and not a.server_root: p.error('--server-root is required for the network/Lab branch')
+-    print(json.dumps(enroll(a.root, a.server_root, a.level, a.setup_id, a.durable_dll, a.credit_dll, a.parser_vendor, a.lab_candidate, a.standalone_scope), ensure_ascii=False))
++    print(json.dumps(enroll(a.root, a.server_root, a.level, a.setup_id, a.durable_dll, a.credit_dll, a.parser_vendor, a.lab_candidate, a.standalone_scope, a.replace_missing), ensure_ascii=False))
+ 
+ 
+ if __name__ == '__main__':
