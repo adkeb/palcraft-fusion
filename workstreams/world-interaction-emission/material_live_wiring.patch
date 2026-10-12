@@ -1,0 +1,23 @@
+--- a/client/material_live_wiring.lua
++++ b/client/material_live_wiring.lua
+@@ -73,6 +73,20 @@
+    for _,g in ipairs(surface)do g.texture_meta=fluid_metadata(g.texture);combined[#combined+1]=g end
+    groups=combined;fluid_pages=true
+   end
++  -- MC publishes current block emission separately from baked model faces.
++  -- Reuse the existing native emissive-material path; cached geometry stays
++  -- shared and exact water/lava pages retain their own fluid emission.
++  if original.light~=nil then
++   local emitted={}
++   for i,g in ipairs(groups)do
++    if g.fluid_visual==true then emitted[i]=g
++    else
++     local copy={};for k,v in pairs(g)do copy[k]=v end
++     copy.light_emission=original.light;emitted[i]=copy
++    end
++   end
++   groups=emitted
++  end
+   local block={id=id,state=state,properties=original.properties,dim=dim,x=x,y=y,z=z}
+   local scene_key=('%s:%d:%d:%d'):format(dim,x,y,z)
+   if original.render_kind=='moving_block'then
