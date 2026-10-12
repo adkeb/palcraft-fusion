@@ -1,0 +1,83 @@
+{
+  "candidate": 189,
+  "scope": "source-only actual controller capability on retained native body handles",
+  "status": "single small source frozen; sole syntax actual0; ready188+189 merge190",
+  "source_freeze": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/SOURCE-FREEZE.json",
+    "sha256": "b8a4147abf04f8424679c4842ee058842de3756e17c9d3733982513fbf318073"
+  },
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/frozen-source/server/entities.lua",
+      "sha256": "7f676ef36a8a78df683b7aaf15e19c9ebfe3a81e887e50e697ca0dd07198ff9e",
+      "bytes": 46954,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/baseline186/server/entities.lua",
+      "baseline_sha256": "92b83017a352187c1f724e1d4c5ffc3e3057fbfea35b68d8ca958808d907eab2",
+      "baseline_bytes": 46254,
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/patches/server/entities.lua.patch",
+      "patch_sha256": "0a1151ea895ed765736d506d5669b92c52334738f293db582bf81ea5da79b80a",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/entities.lua"
+    }
+  ],
+  "syntax": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/syntax-receipt.json",
+    "sha256": "1c5bbdaef3b0414e0fd4afcff65d63220382a48fe7b1d1931e56c47707810730",
+    "pid": 21470,
+    "actual_wait_exit": 0
+  },
+  "actual_evidence": [
+    {
+      "original": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current186-native-main-flow/actual186-final-existing-server_features.raw.json",
+      "copy": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/evidence/actual186-final-existing-server_features.raw.json",
+      "sha256": "82bc0dc8699238ee0a1e84360905c051ed78ef711fa7cbfa8a03b50bba2d98b9",
+      "bytes": 16739,
+      "kind": "existing186 raw supplied by sole runtime owner; no new capture"
+    },
+    {
+      "original": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/lab/UE4SS_ObjectDump.txt",
+      "copy": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/evidence/cached-standard-controller-primary.txt",
+      "sha256": "0c5745a802b14fe05d2b8b21fe65d48dd631780db5945123a5332825e34bafde",
+      "bytes": 1903,
+      "original_line_numbers": [
+        28860,
+        195358,
+        195730,
+        204093,
+        6407,
+        6571,
+        28897
+      ],
+      "kind": "existing cached original UClass/Blueprint/CDO/superclass/controller contract; no runtime metadata operation"
+    },
+    {
+      "original": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current173-entity-player-main-play-source/evidence/cached-PalUtility-SpawnController.txt",
+      "copy": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/evidence/cached-PalUtility-SpawnController.txt",
+      "sha256": "ff4ac877e7eebf48324f014453ae858f7f3466359d3534d9b464be29ba076044",
+      "bytes": 260,
+      "kind": "cached original PalUtility SpawnControllerAndPossess(TSubclassOf<AController>,APawn*)"
+    }
+  ],
+  "source_gap_observation": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/evidence/source-gap-observation.json",
+    "sha256": "455efe9e23873b168feab9f9098c90d6eda3dc477a99ffc928b9defad131bb4a"
+  },
+  "implementation": [
+    "Keep existing actor AIControllerClass and actual CDO AIControllerClass first. Only if both are absent, StaticFindObject the exact standard Wild Blueprint path proved by existing cached primary object dump.",
+    "Verify actual returned class fullname and real PalAIController CDO plus original PalAIController ancestry. No guessed type, new metadata sample, template as controller, actor class overwrite or Pawn/UObject enumeration.",
+    "Use original PalUtility.SpawnControllerAndPossess(actual class, same real actor) once for the fallback; preserve original actor-default SpawnDefaultController path, single creation-attempt guard and uncertain-call behavior.",
+    "Only real actor.GetController() and actual controller authority/current-world, PalAIController type and Controller.Pawn==actor open the original active phase. Pending CP/IP and controller possession remain individual pending; no HP/ready/pawn/identity fabrication.",
+    "185 retained handle/scene suspension/retirement/actor+parameter guard/native death/drop and original spawns/deaths counts remain unchanged. No additional character SetupSaveParameter/SpawnNewCharacter is introduced."
+  ],
+  "integration": {
+    "baseline_exact_candidate": 186,
+    "replaced": 1,
+    "added": 0,
+    "MC_Java_or_native_DLL_or_C19_or_SDK_changed": false,
+    "CPP_or_JVM_compile_needed": false,
+    "shared188_budget_source_modified": false,
+    "next_root_batch": 190
+  },
+  "GUI_RPC_live_network_or_5090_used": false,
+  "runtime_verified": false,
+  "actual_visible_NPC_battle_or_food_controller_acceptance": false
+}

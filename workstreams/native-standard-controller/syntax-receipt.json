@@ -1,0 +1,24 @@
+{
+  "scope": "one necessary syntax invocation for sole final189 changed Lua; no imports/source execution/live",
+  "pid": 21470,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/frozen-source/server/entities.lua"
+  ],
+  "started_utc": "2026-10-12T01:05:20.850574+00:00",
+  "finished_utc": "2026-10-12T01:05:20.856546+00:00",
+  "actual_wait_exit": 0,
+  "sources": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/frozen-source/server/entities.lua",
+      "sha256": "7f676ef36a8a78df683b7aaf15e19c9ebfe3a81e887e50e697ca0dd07198ff9e"
+    }
+  ],
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

@@ -1,0 +1,28 @@
+{
+  "candidate": 189,
+  "frozen": true,
+  "frozen_utc": "2026-10-12T01:06:58.208792+00:00",
+  "scope": "sole server/entities.lua real standard Pal controller fallback",
+  "baseline_candidate": 186,
+  "baseline_handoff_sha256": "2909632275559fe2844f6c5d530bbd13536793d1e64ee1af519412aaa7550f3d",
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/frozen-source/server/entities.lua",
+      "sha256": "7f676ef36a8a78df683b7aaf15e19c9ebfe3a81e887e50e697ca0dd07198ff9e",
+      "bytes": 46954,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/baseline186/server/entities.lua",
+      "baseline_sha256": "92b83017a352187c1f724e1d4c5ffc3e3057fbfea35b68d8ca958808d907eab2",
+      "baseline_bytes": 46254,
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/patches/server/entities.lua.patch",
+      "patch_sha256": "0a1151ea895ed765736d506d5669b92c52334738f293db582bf81ea5da79b80a",
+      "target": "payload/BridgeLab/Pal/Binaries/Win64/ue4ss/Mods/PalLiveBridge/Scripts/entities.lua"
+    }
+  ],
+  "syntax": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current189-native-controller-main-play-source/syntax-receipt.json",
+    "sha256": "1c5bbdaef3b0414e0fd4afcff65d63220382a48fe7b1d1931e56c47707810730",
+    "pid": 21470,
+    "actual_wait_exit": 0
+  },
+  "runtime_verified": false
+}

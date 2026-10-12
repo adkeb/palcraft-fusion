@@ -1,0 +1,41 @@
+--- a/server/entities.lua
++++ b/server/entities.lua
+@@ -179,6 +179,17 @@
+   end)
+   return ok and class or nil
+  end
++ local function standard_pal_controller_class()
++  -- Cached original object dump: concrete Wild Blueprint/CDO, derived through
++  -- BP_MonsterAIControllerBase_C from the real /Script/Pal.PalAIController.
++  local path='/Game/Pal/Blueprint/Controller/Monster/BP_MonsterAIController_Wild.BP_MonsterAIController_Wild_C'
++  return optional_pal_class(function()
++   local class=StaticFindObject(path)
++   if not class or not class:IsValid()or class:GetFullName()~='BlueprintGeneratedClass '..path then return end
++   local cdo=class:GetCDO()
++   if cdo and cdo:IsValid()and cdo:IsA('/Script/Pal.PalAIController')then return class end
++  end)
++ end
+  local function configure(e)
+   local a=e.handle:TryGetIndividualActor();if not live(a)then return awaiting(e,'awaiting_native_actor')end
+   current_authority(a)
+@@ -212,8 +223,8 @@
+    e.native_id='pal:'..guid(individual.PlayerUId)..'/'..guid(individual.InstanceId)
+   end
+   if not live(controller)and not e.controller_requested then
+-   -- Use this real actor's default class. Never invent/overwrite a controller
+-   -- class or retry an attempted native creation after an uncertain result.
++   -- Prefer this real actor's default class, then the game's actual standard
++   -- wild Pal controller. Never overwrite its class or retry uncertain creation.
+    local class=optional_pal_class(function()return a.AIControllerClass end);local from_actor=class~=nil
+    if not from_actor then
+     class=optional_pal_class(function()
+@@ -221,7 +232,8 @@
+      if cdo and cdo:IsValid()then return cdo.AIControllerClass end
+     end)
+    end
+-   if not class then return awaiting(e,'awaiting_native_controller','default_pal_controller_class_unavailable')end
++   if not class then class=standard_pal_controller_class()end
++   if not class then return awaiting(e,'awaiting_native_controller','actual_pal_controller_class_unavailable')end
+    e.controller_requested=true
+    local ok,why=pcall(function()
+     if from_actor then a:SpawnDefaultController()
