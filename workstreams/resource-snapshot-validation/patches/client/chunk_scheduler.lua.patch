@@ -1,0 +1,79 @@
+--- baseline190/client/chunk_scheduler.lua
++++ frozen-source/client/chunk_scheduler.lua
+@@ -358,14 +358,14 @@
+  self.snapshots[s.id]=s;self.native_tail=self.native_tail+1;self.native_snapshots[self.native_tail]=s;return true
+ end
+ function Scheduler:_snapshot_native_unit(s)
+- if not self:_snapshot_ready(s)then s.native_index=1;return false end
++ if not self:_snapshot_ready(s)then s.native_index=1;return false,true end
+  if s.native_restart or s.native_epoch~=self.native_epoch then s.native_restart=nil;s.native_epoch=self.native_epoch;s.native_index=1 end
+  local k=snapshot_section(self,s,s.native_index)
+  if k then
+   s.native_index=s.native_index+1;local ch=self.chunks[k]
+   if ch and ch.dimension==s.dim and intersects_chunk(ch,s.bounds,self.size)then
+    if ch.removed or ch.error or ch.cleanup or ch.job or next(ch.dirty)or not ch.packet or ch.packet.revision~=ch.revision or not ch.active then
+-    s.native_index=1;return false
++    s.native_index=1;return false,true
+    end
+   end
+  else
+@@ -412,19 +412,32 @@
+ end
+ local function validate_operations(self,row,dim,ops,new_session,checkpoint)
+  -- Validate the complete incoming operation set before changing blocks or snapshots.
+- local virtual={};if not new_session then for id,s in pairs(self.snapshots)do if checkpoint then checkpoint()end;if not s.ending then virtual[id]={dim=s.dim,bounds=s.bounds,blocks=s.blocks,count=s.count,changed={}}end end end
++ -- BODY rows normally reference one stage. Read only their actual IDs;
++ -- unrelated stages cannot affect this row's scope/count validation. A false
++ -- entry remembers a CANCEL/missing stage so a later op cannot revive it.
++ local virtual={}
++ local function stage(id)
++  local value=virtual[id]
++  if value==nil then
++   local source=not new_session and self.snapshots[id]
++   value=source and not source.ending and{dim=source.dim,bounds=source.bounds,blocks=source.blocks,count=source.count,changed={}}or false
++   virtual[id]=value
++  end
++  return value
++ end
+  for _,life in ipairs(row.lifecycle or{})do if checkpoint then checkpoint()end;if selected(self,life)then
+   local kind=life.op or life.kind or life.t or life.event
+   if kind=='snapshot_begin'then
+    assert(life.snapshot and bounds_ok(life.bounds),'Snapshot id and exclusive bounds required')
+    virtual[life.snapshot]={dim=life.dim or dim,bounds=life.bounds,blocks={},count=0,changed={}}
+-  elseif kind=='snapshot_cancel'then virtual[life.snapshot]=nil
++  elseif kind=='snapshot_cancel'then virtual[life.snapshot]=false
+   elseif kind=='chunk_unload'then
+    assert(type(life.at)=='table'and #life.at==2 and math.tointeger(life.at[1])and math.tointeger(life.at[2]),'Integral chunk unload coordinates required')
+   end
+  end end
+- for _,op in ipairs(ops)do if checkpoint then checkpoint()end;if op.snapshot and virtual[op.snapshot]then
+-  local s=virtual[op.snapshot];assert(s.dim==dim and inside(op.at,s.bounds),'Snapshot operation outside scope')
++ for _,op in ipairs(ops)do if checkpoint then checkpoint()end;local s=op.snapshot and stage(op.snapshot)
++ if s then
++  assert(s.dim==dim and inside(op.at,s.bounds),'Snapshot operation outside scope')
+   local k=op.key;local existed=s.changed[k];if existed==nil then existed=s.blocks[k]~=nil end
+   local exists=op.block~=nil;s.count=s.count+(exists and 1 or 0)-(existed and 1 or 0);s.changed[k]=exists
+   assert(s.count<=(self.options.max_snapshot_blocks or 262144),'Snapshot capacity exceeded; request resync')
+@@ -702,16 +715,20 @@
+   elseif not plan_active and self.head<=self.tail and(self.work_turn=='native'or not stage and self.work_turn~='proof')then
+    self:_tick_chunk(budget_ms,deadline);self.work_turn='proof'
+   elseif not plan_active and native and(self.work_turn=='proof'or not stage and self.head>self.tail)then
+-   local finished
++   local finished,blocked
+    if self.snapshots[native.id]~=native or native.session~=self.session or native.generation~=self.generation then finished=true
+    else
+     for _=1,(self.options.snapshot_cells_per_step or 32)do
+      if self.clock()>=deadline then break end
+-     finished=self:_snapshot_native_unit(native);if finished then break end
++     finished,blocked=self:_snapshot_native_unit(native);if finished or blocked then break end
+     end
+    end
+    if finished then self.native_snapshots[self.native_head]=nil;self.native_head=self.native_head+1 end
+    self.work_turn='snapshot'
++   -- A failed proof check has changed nothing. Give real chunk/END work its
++   -- next turn instead of scanning the same dirty section32 times. If neither
++   -- queue can progress here, return to the original World/reader pipeline.
++   if blocked and not stage and self.head>self.tail then steps=steps+1;break end
+   elseif stage then
+    local finished,blocked;local started=self.clock();local phase='snapshot_'..tostring(stage.phase or'begin')
+    local ok,why=pcall(function()

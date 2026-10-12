@@ -1,0 +1,24 @@
+{
+  "scope": "one necessary parse of single changed frozen Lua; no source execution",
+  "pid": 24955,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current191-resource-full-prepare-main-play-source/frozen-source/client/chunk_scheduler.lua"
+  ],
+  "actual_wait_exit": 0,
+  "started_utc": "2026-10-12T01:46:51.298575+00:00",
+  "finished_utc": "2026-10-12T01:46:51.305955+00:00",
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "sources": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current191-resource-full-prepare-main-play-source/frozen-source/client/chunk_scheduler.lua",
+      "sha256": "ad266122fb9bc06fe8fb0e26a3ef8a03a4cde42f6dff820da9eae4ac18f41761"
+    }
+  ],
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

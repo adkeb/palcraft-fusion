@@ -1,0 +1,79 @@
+{
+  "candidate": 191,
+  "scope": "source-only",
+  "status": "single Scheduler small source frozen; necessary syntax actual0; no current190 changes/runtime execution",
+  "source_freeze": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current191-resource-full-prepare-main-play-source/SOURCE-FREEZE.json",
+    "sha256": "3fbb51491ae75868a05fdb94ed0fb932cf32e46106893e848b1a18a6b1def4c5"
+  },
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current191-resource-full-prepare-main-play-source/frozen-source/client/chunk_scheduler.lua",
+      "sha256": "ad266122fb9bc06fe8fb0e26a3ef8a03a4cde42f6dff820da9eae4ac18f41761",
+      "bytes": 55505,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current191-resource-full-prepare-main-play-source/baseline190/client/chunk_scheduler.lua",
+      "baseline_sha256": "bcc2d0c7309f1f95fc82abf3c411d557f31e10ab6e164a788fb29e87e6d5f59a",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current191-resource-full-prepare-main-play-source/patches/client/chunk_scheduler.lua.patch",
+      "patch_sha256": "bf107d11e34301d64bdb05c387345f67aaf028f9693e8ce681fe967c51b634d5",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/chunk_scheduler.lua"
+    }
+  ],
+  "syntax": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current191-resource-full-prepare-main-play-source/syntax-receipt.json",
+    "sha256": "67374cc13e3413145b8b831b01ab56cea4ab02283da83576938a45c3ab20c704",
+    "pid": 24955,
+    "actual_wait_exit": 0
+  },
+  "original_same_epoch_entry": {
+    "client": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current190-native-main-flow/actual190-resource-entry-client.raw.json",
+    "server": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current190-native-main-flow/actual190-resource-entry-server.raw.json",
+    "stage": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current190-native-main-flow/actual190-real-resource-current-stage.json",
+    "tx": "4583682b-4910-46fa-8421-708ffe96d9a0:78bfb759-6c13-470e-ba70-bd7a62974e5c:3:157",
+    "proof_dim": "palcraft:survival_overworld",
+    "proof_view": 3,
+    "ticket": "3:1:4",
+    "snapshots_pending": 131,
+    "coverage_complete": false,
+    "visual_pending": 20,
+    "collision_pending": 20,
+    "native_pending": 31,
+    "native_blocks": 2087,
+    "native_sections": 33,
+    "commits": 13,
+    "server_world_snapshots": 60,
+    "body_rows": 104,
+    "body_seq_first": 4473,
+    "body_seq_last": 5036,
+    "exact_native_snapshot_count_not_inferred_from_separate_file_times": true,
+    "unique_timeout_cause_or90s_window_claimed": false
+  },
+  "source_proven_repeated_work": [
+    "validate_operations cloned all non-ending snapshots for every row, including rows referencing only one ID and lifecycle-only rows. Cooperative prepare and actual publish both invoke it. Unreferenced stages affect no assertion in the original operation loop.",
+    "Native proof units reset native_index to1 on a non-ready source/section, yet the same32-unit batch immediately called them again repeatedly against unchanged data. With no logical or native jobs, subsequent loop turns could keep doing the same false proof."
+  ],
+  "implementation": [
+    "Build only private virtual count/changed records for exact op.snapshot IDs referenced by the complete validated row. BEGIN creates its original private virtual stage; CANCEL leaves a private false marker so later ops cannot revive the original stage. Original lifecycle loop order and end ingestion remain unchanged.",
+    "Read original owning stage dim/bounds/blocks/count only. Mutate private virtual changed/count, never the source stage. Keep each original inside-scope/count/capacity assertion, full op normalization and final publication preflight.",
+    "Return a private blocked indication when actual native readiness fails. Preserve cursor restart at1 and recheck it next turn; stop that unchanged32-unit batch immediately. If there is no logical/native work in this scheduler, exit the useless loop so original World/reader can advance.",
+    "Successful proof still visits every required section and performs each original END/epoch/active/packet/revision/collision/visual check before recording coverage. No snapshot/END/dirty section is skipped, cancelled or claimed ready by this change."
+  ],
+  "preserved": [
+    "188 safe complete-row scheduling/loading26ms total/shared128steps",
+    "159 unfinished overlapping END build barrier",
+    "163 affected-column/section private copy-on-write atomic publication and delta priority",
+    "183 actual current-target startup ticket/original travel lifecycle",
+    "180 original resourceGUI callback",
+    "185/189 real entity/controller paths",
+    "all81 original resource bounds/180s/extensions",
+    "original actual collision+visual/native ownership/END/coverage/activation/ACK",
+    "original identities/Realm/role sessions/normal food/material costs"
+  ],
+  "integration": {
+    "replaced": 1,
+    "added": 0,
+    "requires_compile": false,
+    "root_final_source_approval_required": true
+  },
+  "runtime_verified": false,
+  "full_resource_ready_or_ack_verified": false
+}
