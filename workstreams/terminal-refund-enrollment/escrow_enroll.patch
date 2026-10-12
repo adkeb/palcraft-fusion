@@ -1,0 +1,78 @@
+--- a/mcp/escrow_enroll.py
++++ b/mcp/escrow_enroll.py
+@@ -30,6 +30,65 @@
+             raise ValueError('Incomplete/uncertain durable exchange history prevents enrollment replacement')
+         last = row
+     return last
++
++
++def read_terminal_refund(root, tx):
++    """Enrollment only: MC may retire Tags after forcing this terminal journal.
++
++    The original atomic-save receipts prove the completed debit/refund; the
++    current NBT proves the same world/player. Absence is reported as absence,
++    never as a newly observed retirement record or a permit for another leg.
++    """
++    import gzip, io, struct
++    import escrow_credit
++    txid = str(uuid.UUID(tx['id']))
++    journal = root / ('mc-' + txid + '.json')
++    terminal_data = read_and_force(journal, 4 * 1024 * 1024)
++    if (txid != tx['id'] or json.loads(terminal_data) != tx or type(tx.get('protocol')) is not int
++            or tx['protocol'] != 3 or tx.get('state') != 'refunded' or tx.get('mc_leg') != 'refund'
++            or tx.get('to_mc') is not False or tx.get('action') != 'credit'):
++        raise ValueError('Original forced MC terminal refund differs')
++    player_data = None
++    for leg in ('debit', 'refund'):
++        receipt = tx.get('mc_' + leg + '_receipt', {})
++        marker = f'palcraft.exchange.v3:{txid}:{leg}'
++        if (tx.get('mc_' + leg + '_durable') is not True or receipt.get('leg') != leg
++                or receipt.get('marker') != marker
++                or any(receipt.get(k) != tx.get(k) for k in ('protocol', 'id', 'fingerprint', 'mc_uid', 'mc_world'))
++                or not re.fullmatch(r'[0-9a-f]{64}', receipt.get('saved_player_sha256', ''))):
++            raise ValueError('Original atomic MC debit/refund receipt is incomplete')
++        path = escrow_credit.player_file(receipt['player_data'], tx)
++        if player_data is not None and player_data != path:
++            raise ValueError('Original MC debit/refund saved players differ')
++        player_data = path
++    before = player_data.stat()
++    data = read_and_force(player_data, 16 * 1024 * 1024)
++    raw = data
++    if raw[:2] == b'\x1f\x8b':
++        with gzip.GzipFile(fileobj=io.BytesIO(raw)) as zipped:
++            raw = zipped.read(16 * 1024 * 1024 + 1)
++    saved = escrow_credit.NbtReader(raw).root()
++    encoded = saved.get('UUID')
++    if not isinstance(encoded, list) or len(encoded) != 4 or any(type(x) is not int for x in encoded):
++        raise ValueError('Current saved MC UUID missing')
++    actual_uid = str(uuid.UUID(bytes=struct.pack('>4I', *(x & 0xffffffff for x in encoded))))
++    tags = saved.get('Tags', [])
++    if (actual_uid != tx['mc_uid'] or player_data.name != actual_uid + '.dat'
++            or not isinstance(tags, list) or any(type(x) is not str for x in tags)):
++        raise ValueError('Current saved MC terminal player identity differs')
++    after = player_data.stat()
++    if ((before.st_mtime_ns, before.st_size, before.st_ino) != (after.st_mtime_ns, after.st_size, after.st_ino)
++            or player_data.read_bytes() != data or journal.read_bytes() != terminal_data):
++        raise ValueError('Original MC terminal journal/player changed during verification')
++    marker = tx['mc_refund_receipt']['marker']
++    return {'proof_kind': 'forced_terminal_refund_and_current_saved_player',
++            'terminal_record': str(journal.resolve()),
++            'terminal_record_sha256': hashlib.sha256(terminal_data).hexdigest(),
++            'original_refund_receipt': tx['mc_refund_receipt'],
++            'original_debit_receipt': tx['mc_debit_receipt'],
++            'current_player_sha256': hashlib.sha256(data).hexdigest(),
++            'player_data': str(player_data), 'saved_player_uid': actual_uid,
++            'expected_refund_marker': marker, 'current_refund_marker_present': marker in tags}
+ 
+ 
+ def missing_enrollment(root, output, saved, data, level, scope, setup_id):
+@@ -75,8 +134,7 @@
+             if (mc.get('mc_refund_durable') is not True or receipt.get('leg') != 'refund'
+                     or any(receipt.get(k) != mc.get(k) for k in ('protocol', 'id', 'fingerprint', 'mc_uid', 'mc_world'))):
+                 raise ValueError('Original MC refund is not yet saved')
+-            from exchange_v3 import read_saved_leg
+-            terminal_mc_proof = read_saved_leg(receipt['player_data'], mc, 'refund')
++            terminal_mc_proof = read_terminal_refund(root, mc)
+         elif mc['state'] == 'completed':
+             if (pal.get('released') is not True or pal.get('durable') is not True
+                     or pal.get('escrow_empty_durable') is not True or mc.get('escrow_empty_durable') is not True):
