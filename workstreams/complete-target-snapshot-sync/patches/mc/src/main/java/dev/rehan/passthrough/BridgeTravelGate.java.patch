@@ -1,0 +1,17 @@
+--- a/mc/src/main/java/dev/rehan/passthrough/BridgeTravelGate.java
++++ b/mc/src/main/java/dev/rehan/passthrough/BridgeTravelGate.java
+@@ -100,6 +100,14 @@
+     private static final class ListKeys {static final Set<String> CLIENT_EVIDENCE=Set.of("proof","position","region_id","error");}
+ 
+     /** The caller selects a known transaction; only the authenticated Pal prepare supplies its snapshot region. */
++    static JsonObject currentSnapshotRequest(MinecraftServer server,ServerPlayer player) {
++        if(!ENABLED||authority!=server||!server.isSameThread()||player==null)return null;
++        JsonObject prepare=snapshotPrepares.get(player.getUUID());
++        if(prepare==null)return null;
++        try {snapshotBounds(server,player,prepare);return prepare.deepCopy();}
++        catch(IllegalArgumentException stale){return null;}
++    }
++
+     public static int[] snapshotBounds(MinecraftServer server,ServerPlayer player,JsonObject query) {
+         if(!ENABLED||authority!=server||!server.isSameThread())throw new IllegalArgumentException("travel_feature_not_ready");
+         TravelAckValidator.Binding binding=binding(player);

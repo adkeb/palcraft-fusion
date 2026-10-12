@@ -1,0 +1,36 @@
+--- a/mc/src/main/java/dev/rehan/passthrough/WorldCompatibility.java
++++ b/mc/src/main/java/dev/rehan/passthrough/WorldCompatibility.java
+@@ -418,6 +418,22 @@
+         if (server == null || player.level().getServer() != server) return;
+         ServerLevel level = player.level(); String dimension = dimension(level);
+         worlds.putIfAbsent(dimension, level); View view = observeView(player);
++        if(targetRequest==null){
++            JsonObject current=BridgeTravelGate.currentSnapshotRequest(server,player);
++            if(current!=null){
++                String tx=current.get("tx").getAsString();
++                // Normal hello/reconnect/auto-sync cannot cancel the authorized
++                // full target and substitute a smaller loaded-only window.
++                for(Snapshot job:snapshots)if(job.owner.equals(player.getUUID())&&job.targetRequest!=null
++                    &&tx.equals(job.targetRequest.get("tx").getAsString())&&job.targetStillCurrent())return;
++                for(Snapshot job:retainedTargetSnapshots)if(job.owner.equals(player.getUUID())&&job.targetRequest!=null
++                    &&tx.equals(job.targetRequest.get("tx").getAsString())&&job.targetStillCurrent())return;
++                // If no target job exists yet, use the real current prepare's
++                // original bounds/transaction, not the unscoped caller's radius.
++                requestedBounds=BridgeTravelGate.snapshotBounds(server,player,current);
++                targetRequest=current;
++            }
++        }
+         int radius = Math.clamp(requestedRadius, 1, 64); BlockPos center = player.blockPosition();
+         view.chunkX = center.getX() >> 4; view.chunkZ = center.getZ() >> 4; view.sectionY = center.getY() >> 4;
+         cancelSnapshots(player.getUUID());
+@@ -517,7 +533,9 @@
+             }
+             if (!batch.isEmpty()) emitOps(job.dimension, batch,job.requestId);
+             if (job.complete()) {emitLifecycle(job.dimension,job.event("snapshot_end"));if(job.targetRequest!=null)retainedTargetSnapshots.addLast(job);}
+-            else snapshots.addLast(job);
++            // Complete one genuine chunk's BODY/END before opening the next.
++            // The original per-tick cell/op/time and wire bounds still apply.
++            else snapshots.addFirst(job);
+         }
+     }
+ 
