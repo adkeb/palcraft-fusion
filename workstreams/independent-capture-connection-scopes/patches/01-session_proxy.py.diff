@@ -1,0 +1,29 @@
+--- PalCraft-Dev/player-tools/launcher/session_proxy.py
++++ PalCraft-Dev/player-tools/launcher/session_proxy.py
+@@ -259,9 +259,14 @@
+                     if message.get('t') == 'sign_text_view':
+                         # The unchanged genuine native request is the only fence source.
+                         sign_receiver.bind(message)
++                    if message.get('t') == 'entity_visual_view':
++                        if self.capture_mailbox.bind(message) is False:
++                            continue  # Normal old/pending visual request; controller stream stays bound.
+                     await send_scoped(message)
+ 
+-            self.capture_mailbox = CaptureMailbox(self.status_path.parent, lease, self.public['identity'])
++            self.capture_mailbox = CaptureMailbox(self.status_path.parent, lease, self.public['identity'],
++                                                  native_scope=lambda: self.bootstrap.native,
++                                                  world_view=lambda: self.bootstrap.view)
+             snapshot_encoder = None
+             if self.snapshot_transport_encoding is not None:
+                 from launcher.snapshot_transport import SnapshotEncoder, FieldDictionaryEncoder
+@@ -351,6 +356,10 @@
+             known = {'PROXY_CONTROLLER_BUSY', 'PROXY_GUEST_IDENTITY', 'PROXY_GENERATION', 'PROXY_OPERATION_DENIED',
+                      'PROXY_SESSION_REJECTED', 'PROXY_CREDENTIAL_EXPIRED', 'PROXY_SNAPSHOT_AUTHORITY',
+                      'PROXY_VITALS_IDENTITY', 'PROXY_SNAPSHOT_TOO_LARGE', 'PROXY_SNAPSHOT_TRANSPORT'}
++            known.update({'PROXY_CAPTURE_SCOPE', 'PROXY_CAPTURE_AUTHORITY', 'PROXY_CAPTURE_NATIVE_BINDING',
++                          'PROXY_CAPTURE_WORLD_VIEW', 'PROXY_CAPTURE_BINDING', 'PROXY_CAPTURE_CHUNK',
++                          'PROXY_CAPTURE_CHUNK_CONFLICT', 'PROXY_CAPTURE_CHUNK_SIZE', 'PROXY_CAPTURE_CHUNK_HASH',
++                          'PROXY_CAPTURE_CHUNK_SCOPE', 'PROXY_CAPTURE_INCOMPLETE', 'PROXY_CAPTURE_TOO_LARGE'})
+             code = str(exc) if isinstance(exc, WireError) or str(exc) in known else 'PROXY_BIND_OR_CONNECTION_FAILED'
+             LOG.warning('%s: 个人认证连接已关闭；不会降级到旧协议。', code)
+             if acquired:

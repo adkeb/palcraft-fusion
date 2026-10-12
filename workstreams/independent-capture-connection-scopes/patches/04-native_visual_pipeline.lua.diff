@@ -1,0 +1,13 @@
+--- PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/native_visual_pipeline.lua
++++ PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/native_visual_pipeline.lua
+@@ -98,6 +98,10 @@
+   api.capture_worker=capture_worker;api.capture_renderer=capture_worker.renderer;api.entity_renderer=capture_worker.renderer
+   capture_mailbox=dofile(dir..'capture/capture_mailbox.lua').new{json=J,root=root,
+    current=function()return capture_worker and capture_worker.cache.bound end,
++   current_host=function()
++    local view=options.current_view();local host=view and view.host_scope
++    if host and options.verify_host_session(host,view.fence or view)==true then return host end
++   end,
+    receive=function(row)return api.receive_capture(row)end}
+   return capture_worker
+  end
