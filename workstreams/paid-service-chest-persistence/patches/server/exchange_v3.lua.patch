@@ -1,0 +1,18 @@
+--- a/server/exchange_v3.lua
++++ b/server/exchange_v3.lua
+@@ -354,7 +354,14 @@
+  local last=0
+  function api.tick()
+   if api.replacement then return api.replacement.tick()end
+-  if os.time()==last then return end;last=os.time();local q=read(ROOT..'request.json');if not q or q.protocol~=3 or type(q.id)~='string'or #q.id~=36 or not q.id:match('^[%x%-]+$')then return end
++  if not api.running or os.time()==last then return end;last=os.time()
++  -- The enrolled service survives idle play as well as a transaction. Reuse
++  -- this original owner/tick; no invented lease, timer, Save or HP restoration.
++  if not test then
++   local ok,status=pcall(guard.maintain,c)
++   api.service_persistence=ok and status or nil;api.service_persistence_error=not ok and tostring(status)or nil
++  end
++  local q=read(ROOT..'request.json');if not q or q.protocol~=3 or type(q.id)~='string'or #q.id~=36 or not q.id:match('^[%x%-]+$')then return end
+   local enrolled=read(ROOT..'escrow-config.json')
+   if enrolled and not same(enrolled,config)then
+    local changed,why=pcall(function()

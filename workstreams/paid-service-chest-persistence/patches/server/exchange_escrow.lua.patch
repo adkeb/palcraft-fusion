@@ -1,0 +1,92 @@
+--- a/server/exchange_escrow.lua
++++ b/server/exchange_escrow.lua
+@@ -103,7 +103,8 @@
+    return {kind='current_owned_standalone',owner_uid=scope.pal_uid,world_directory=scope.world_directory,process=process}
+   end
+  end
+- function b.chest(candidate)
++ local service_model={}
++ function b.chest(candidate,resolve)
+   actual_authority()
+   local model=one('PalMapObjectManager'):FindModel(R.guid_from_string(candidate.model_id));require_(live(model),'Escrow model missing')
+   require_(guid(model.InstanceId)==candidate.model_id,'Escrow registered model key changed')
+@@ -131,6 +132,9 @@
+   local hp=model:GetHP();require_(type(hp)=='table'and hp.CurrentValue>0,'Escrow destroyed or HP unavailable')
+   local pos=concrete:GetTransform().Translation
+   require_(type(pos)=='table'and pos.X==candidate.position.x and pos.Y==candidate.position.y and pos.Z==candidate.position.z,'Escrow moved since enrollment')
++  -- Maintenance needs the same registered logical model/container, even when
++  -- its ordinary Actor is streamed out. Never force-spawn a concrete or Actor.
++  if resolve==service_model then return model end
+   local slots={};for i=0,c:Num()-1 do slots[#slots+1]=snapshot({container_id=candidate.container_id,slot=i})end
+   local actor=concrete:GetActor();require_(live(actor),'Escrow Actor unavailable')
+   local access={actor_name=actor:GetFullName(),private_locked=model:IsLockedPrivate()==true,players={}}
+@@ -139,6 +143,30 @@
+    local uid=guid(pc:GetPlayerUId());access.players[#access.players+1]={uid=uid,private_denied=model:IsLockedPrivateByNot(R.guid_from_string(uid))==true}
+   end end
+   return {candidate=copy(candidate),slots=slots,access=access}
++ end
++ function b.maintain_service(candidate)
++  require_(candidate.base_id==ZERO and uuid(candidate.owner_uid)and candidate.owner_uid==candidate.build_player_uid
++   and uuid(candidate.owner_guild_id)and candidate.owner_guild_id~=ZERO
++   and(candidate.ownership=='paid_builder'or candidate.ownership=='guild')
++   and type(candidate.enrollment_save_sha256)=='string'and #candidate.enrollment_save_sha256==64
++   and candidate.enrollment_save_sha256:match('^%x+$'),
++   'Only the registered saved paid service chest may receive persistence')
++  local model=b.chest(candidate,service_model)
++  local damage=model.DeteriorationDamage
++  require_(type(damage)=='number'and damage==damage and damage>=0 and damage<math.huge,
++   'Actual per-model deterioration field unavailable')
++  require_(type(model.bIgnoredSave)=='boolean'and type(model.bIgnoredSaveWhenNotDamaged)=='boolean',
++   'Actual per-model native save eligibility unavailable')
++  -- This one enrolled service model retains ordinary paid construction, HP,
++  -- combat damage, container and ownership. World multipliers and accumulated
++  -- deterioration damage are untouched; no Saved file or HP is rewritten.
++  if damage~=0 then model.DeteriorationDamage=0 end
++  if model.bIgnoredSave then model.bIgnoredSave=false end
++  if model.bIgnoredSaveWhenNotDamaged then model.bIgnoredSaveWhenNotDamaged=false end
++  require_(model.DeteriorationDamage==0 and model.bIgnoredSave==false and model.bIgnoredSaveWhenNotDamaged==false,
++   'Registered service chest persistence readback failed')
++  return {model_id=candidate.model_id,container_id=candidate.container_id,deterioration_damage=model.DeteriorationDamage,
++   ignored_save=model.bIgnoredSave,ignored_save_when_not_damaged=model.bIgnoredSaveWhenNotDamaged}
+  end
+  function b.move(request_id,to,froms)
+   actual_authority()
+@@ -301,8 +329,7 @@
+  require_(o and o.backend and o.readers and type(o.excluded)=='function','Daily guard dependencies required')
+  local evidence=o.evidence or {runtime_verified=false}
+  local api={}
+- function api.inspect(row)
+-  local c=row.candidate;local snap=o.backend.chest(c)
++ local function isolated(c)
+   require_(c.base_id==ZERO,'Daily escrow must be out of base')
+   local bases=o.readers.bases();require_(bases.ok==true,'Base-range census unavailable')
+   for _,b in ipairs(bases.bases or{})do
+@@ -311,6 +338,20 @@
+    require_(dx*dx+dy*dy>(b.range+(o.margin_cm or 1000))^2,'A base supply/transport range overlaps escrow')
+   end
+   require_(o.excluded(c.container_id,c.model_id)==true,'Escrow is still a normal bridge organizer/source target')
++ end
++ function api.maintain(candidate)
++  isolated(candidate)
++  if o.backend.current_owned_policy then
++   local current=o.backend.current_owned_policy()
++   require_(current.kind=='current_owned_standalone'and current.owner_uid==candidate.owner_uid,
++    'Current local service chest owner differs')
++  else require_(evidence.runtime_verified==true or o.lab_candidate==true,'Current paid service policy unavailable')end
++  require_(type(o.backend.maintain_service)=='function','Registered service chest maintenance unavailable')
++  return o.backend.maintain_service(candidate)
++ end
++ function api.inspect(row)
++  local c=row.candidate;local snap=o.backend.chest(c);isolated(c)
++  local persistence=o.backend.maintain_service and api.maintain(c)or nil
+   local installed=false
+   if o.rpc then
+    require_(o.rpc.install()==true,'Escrow ordinary RPC hooks could not be installed')
+@@ -328,6 +369,7 @@
+   end
+   local out={active=true,runtime_verified=evidence.runtime_verified==true,lab_candidate=o.lab_candidate==true,epoch=o.epoch,
+    owner_tx=row.owner_tx,generation=row.generation,container_id=c.container_id,
++   service_persistence=persistence,
+    scope=o.rpc and'ordinary_inventory_rpc_and_interaction_out_of_base'or'out_of_base_ai_exclusion_and_change_detection_only'}
+   for _,name in ipairs(FENCES)do out[name]=evidence[name]==true end
+   if current then

@@ -1,0 +1,25 @@
+--- a/server/exchange_escrow.lua
++++ b/server/exchange_escrow.lua
+@@ -14,6 +14,7 @@
+ local function integer(n,a,b)return type(n)=='number'and n==n and n%1==0 and n>=a and n<=b end
+ local function require_(v,s)assert(v,s);return v end
+ local function live(o)return o and o:IsValid()and not o:GetFullName():find('Default__',1,true)end
++local function lock_bool(v)require_(type(v)=='boolean','Escrow private lock getter must return an actual boolean');return v end
+ local function canon(v)
+  if type(v)~='table'then return type(v)..':'..tostring(v)end
+  local keys={};for k in pairs(v)do keys[#keys+1]=k end
+@@ -133,10 +134,11 @@
+   require_(type(pos)=='table'and pos.X==candidate.position.x and pos.Y==candidate.position.y and pos.Z==candidate.position.z,'Escrow moved since enrollment')
+   local slots={};for i=0,c:Num()-1 do slots[#slots+1]=snapshot({container_id=candidate.container_id,slot=i})end
+   local actor=concrete:GetActor();require_(live(actor),'Escrow Actor unavailable')
+-  local access={actor_name=actor:GetFullName(),private_locked=model:IsLockedPrivate()==true,players={}}
+-  if candidate.service_uid then access.private_locked_by_service=model:IsLockedPrivateBy(R.guid_from_string(candidate.service_uid))==true end
++  -- Private-lock UFunctions belong to the chest concrete model, not the registered model.
++  local access={actor_name=actor:GetFullName(),private_locked=lock_bool(concrete:IsLockedPrivate()),players={}}
++  if candidate.service_uid then access.private_locked_by_service=lock_bool(concrete:IsLockedPrivateBy(R.guid_from_string(candidate.service_uid)))end
+   for _,pc in ipairs(FindAllOf('PalPlayerController')or{})do if live(pc)and pc:HasAuthority()then
+-   local uid=guid(pc:GetPlayerUId());access.players[#access.players+1]={uid=uid,private_denied=model:IsLockedPrivateByNot(R.guid_from_string(uid))==true}
++   local uid=guid(pc:GetPlayerUId());access.players[#access.players+1]={uid=uid,private_denied=lock_bool(concrete:IsLockedPrivateByNot(R.guid_from_string(uid)))}
+   end end
+   return {candidate=copy(candidate),slots=slots,access=access}
+  end
