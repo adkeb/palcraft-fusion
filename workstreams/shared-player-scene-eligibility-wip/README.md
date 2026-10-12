@@ -1,0 +1,3 @@
+Paused work in progress, not approved for player packages. The current completed logical home view3 legitimately reuses physical fence1, but player_views rejects this mismatch before publishing player vitals and food eligibility. This draft separates the physical region validation from logical view validation while retaining current transaction, mapping and renderer ownership checks.
+
+The draft passed Lua syntax (82060). Its single source fixture group failed (82061) because combat_effects_native.lua had not been copied into the fixture dependencies. The work was stopped at the user request without further tests. Complete the source group on Windows before selecting this draft in the next package; no live life/food acceptance is claimed.
