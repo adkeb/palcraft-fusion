@@ -1,0 +1,29 @@
+{
+  "scope": "one necessary parse of two changed frozen Lua sources; no source execution",
+  "pid": 20933,
+  "argv": [
+    "/usr/bin/nice",
+    "-n",
+    "19",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/palworld-live/research/lua-5.4.8/src/luac",
+    "-p",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/frozen-source/client/palcraft-collisions.lua",
+    "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/frozen-source/client/companion_chunk_bridge.lua"
+  ],
+  "actual_wait_exit": 0,
+  "started_utc": "2026-10-12T00:54:56.531001+00:00",
+  "finished_utc": "2026-10-12T00:54:56.538570+00:00",
+  "compiler_sha256": "259e64ea2bb7bfbd36fc7f26f4d2360ccfe13c252fcb6be1d7a05e5b85d999dd",
+  "sources": [
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/frozen-source/client/palcraft-collisions.lua",
+      "sha256": "1b242e3610a6fc7e96094d4524b6a88e42255ad82bed75e98ad232edb18eaa3a"
+    },
+    {
+      "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/frozen-source/client/companion_chunk_bridge.lua",
+      "sha256": "bba3214d90bdeb699a262fb4ca1f04c3df5f0a30f05c8b0b872ba7b9086cf799"
+    }
+  ],
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

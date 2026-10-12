@@ -1,0 +1,47 @@
+--- baseline186/client/palcraft-collisions.lua
++++ frozen-source/client/palcraft-collisions.lua
+@@ -565,7 +565,6 @@
+     end
+    end
+   end
+-  local batch_started=timing_start()
+   local clock=M.chunk_consumer and M.chunk_consumer.clock or os.clock
+   local frame_budget=M.chunk_consumer and M.chunk_consumer.frame_budget_ms or 2
+   -- Loading throughput comes from current owned state or ACTUAL buffered bytes.
+@@ -577,6 +576,23 @@
+   local pipeline_started=clock()
+   local pipeline_deadline=pipeline_started+(reader_budget+frame_budget)/1000
+   local reader_deadline=pipeline_started+reader_budget/1000
++  local native_steps=M.chunk_consumer and M.chunk_consumer.frame_steps or 128
++  local function native_tick(budget)
++   if budget<=0 or native_steps<=0 then return end
++   local result
++   if M.chunk_consumer then
++    local started=timing_start();result=M.chunk_consumer.tick(budget,native_steps);timing_finish('chunk_tick',started)
++   else result=M.world:tick(budget,native_steps)end
++   native_steps=math.max(0,native_steps-(result and result.steps or 0))
++  end
++  if loading and(not reader_work or reader_work.phase=='row_decode')then
++   -- END/geometry work must get a real turn while the journal is busy. This is
++   -- the same 26ms pipeline, not another timer or allowance. Never interleave a
++   -- partially published World/views row. Pure JSON decode owns no native state.
++   native_tick(math.min(12,math.max(0,(pipeline_deadline-clock())*1000)))
++   reader_deadline=math.min(pipeline_deadline,clock()+14/1000)
++  end
++  local batch_started=timing_start()
+   local rows,reads=0,0
+   local max_reads=loading and 4 or 1 -- Same clock budget; at most1MiB local IO.
+   while clock()<reader_deadline and rows<128 do
+@@ -629,10 +645,8 @@
+   -- until ALL child preparations and the original row publication have finished.
+   -- Pure JSON preparation may overlap work already accepted on earlier rows.
+   if not reader_work or reader_work.phase=='row_decode'then
+-   local remaining=math.max(0,(pipeline_deadline-clock())*1000)
+-   if M.chunk_consumer then
+-    local chunk_started=timing_start();M.chunk_consumer.tick(remaining);timing_finish('chunk_tick',chunk_started)
+-   else M.world:tick(remaining,128)end
++   -- Spend only the unspent time AND steps after complete row publication.
++   native_tick(math.max(0,(pipeline_deadline-clock())*1000))
+   end
+   if visual_pipeline then
+    local visual_started=timing_start()

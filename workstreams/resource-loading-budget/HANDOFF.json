@@ -1,0 +1,96 @@
+{
+  "candidate": 188,
+  "scope": "source-only",
+  "status": "two Lua scheduling sources frozen; one necessary syntax actual0; no current186 changes/runtime execution",
+  "source_freeze": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/SOURCE-FREEZE.json",
+    "sha256": "ab04dc5c50b2c8b40991d3a8e33156e2697635d9d9bfc19722420d7acd84131b"
+  },
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/frozen-source/client/palcraft-collisions.lua",
+      "sha256": "1b242e3610a6fc7e96094d4524b6a88e42255ad82bed75e98ad232edb18eaa3a",
+      "bytes": 38650,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/baseline186/client/palcraft-collisions.lua",
+      "baseline_sha256": "091414fcdc85f8d2f0bf7bd334267f49361d77ac0a925cfd0c8b89408a4cd355",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/patches/client/palcraft-collisions.lua.patch",
+      "patch_sha256": "6a8180940d62dc9d5b1322e2549892373169f46f513385c0e3929eeeae4f8774",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/palcraft-collisions.lua"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/frozen-source/client/companion_chunk_bridge.lua",
+      "sha256": "bba3214d90bdeb699a262fb4ca1f04c3df5f0a30f05c8b0b872ba7b9086cf799",
+      "bytes": 42338,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/baseline186/client/companion_chunk_bridge.lua",
+      "baseline_sha256": "95bb3582ec9fba3f9c7298c9672e942a67d25d9dc4ffed0ec3fa489f9958285d",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/patches/client/companion_chunk_bridge.lua.patch",
+      "patch_sha256": "0ecb72873d10fab91241a0c1584ec7080e43888877591cdb178c99fbd9b3b983",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/companion_chunk_bridge.lua"
+    }
+  ],
+  "syntax": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/syntax-receipt.json",
+    "sha256": "3d7a1baaad45053deac36a5916836243b81e83cb11f46bc5ee59a0d356f20c48",
+    "pid": 20933,
+    "actual_wait_exit": 0
+  },
+  "original_same_epoch_entry": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current186-native-main-flow/actual186-resource-entry-client.raw.json",
+    "server_path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current186-native-main-flow/actual186-resource-entry-server.raw.json",
+    "stage_path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current186-native-main-flow/actual186-real-resource-current-stage.json",
+    "tx": "9a877107-e769-49e2-bc01-e7b592f06fea:518ce132-9de3-4f37-90b6-4af9b9fe37fa:2:154",
+    "proof_dim": "palcraft:survival_overworld",
+    "proof_view": 2,
+    "native_ticket": "2:1:4",
+    "coverage_complete": false,
+    "snapshots_pending": 149,
+    "visual_pending": 21,
+    "collision_pending": 21,
+    "server_world_snapshots": 69,
+    "resource_commits": 3,
+    "sections": 32,
+    "blocks": 1975,
+    "pending": 40,
+    "body_rows": 117,
+    "body_seq_first": 2872,
+    "body_seq_last": 3474,
+    "time_window_or_timeout_unique_cause_claimed": false,
+    "source_proven_bottleneck": "Sole reader consumes loading24ms before World/native prepare receives only remaining allowance of same26ms pipeline. Bridge further splits that remaining time between World END and native jobs."
+  },
+  "implementation": [
+    "On loading only, before reading at an empty row or pure row_decode boundary, run real existing World/native queues for up to12ms from the original26ms pipeline deadline.",
+    "Then decode/consume complete original rows for at most14ms and only until the unchanged shared pipeline deadline.",
+    "After complete World/views row publication, spend only remaining shared time and steps on normal preparation. Partial row_ingest/companion_views_ingest remains completely fenced.",
+    "Expose original frame_steps on the private binding and accept optional step_limit. Pre and post calls share the original max128 steps (or original configured cap), without doubling the cap. tick(budget_ms) callers retain original default API and behavior.",
+    "Existing reader_batch cost bucket starts after the pre-prepare turn; prepare stays in existing chunk_tick bucket. No timer, counter, diagnostic channel or replay added."
+  ],
+  "preserved": [
+    "normal2ms reader+2ms frame",
+    "loading total26ms pipeline",
+    "original256KiB/read,4reads/128rows caps",
+    "all81 and complete resource bounds",
+    "original180s deadline/extensions",
+    "159 unfinished END earlybuild barrier",
+    "163 private affected END columns/sections and atomic publication",
+    "183 currenttarget bootstrap gate/ticket lifecycle",
+    "181 real active END scene evidence",
+    "complete row validation/delta priority/null/signatures/ownership",
+    "World END/native collision+visual commits/original ready+ACK",
+    "original native C/API call preemption limitations"
+  ],
+  "limits": [
+    "No claim to remove synchronous native-call overshoots; actual callback remains subject to existing nonpreemptible engine calls.",
+    "No claimed90s cost window or postrollback resource proof. Entry alone proves unfinished actual queues, source proves allocation imbalance.",
+    "Real full resource prepare within original deadline remains for the sole native main flow to verify."
+  ],
+  "integration": {
+    "replaced": 2,
+    "added": 0,
+    "java_changes": 0,
+    "native_dll_changes": 0,
+    "requires_compile": false,
+    "root_final_source_approval_required": true
+  },
+  "runtime_verified": false,
+  "full_resource_ready_or_ack_verified": false
+}

@@ -1,0 +1,30 @@
+--- baseline186/client/companion_chunk_bridge.lua
++++ frozen-source/client/companion_chunk_bridge.lua
+@@ -96,8 +96,9 @@
+   if event.op=='snapshot_end'and event.committed==true and row then self:_late_snapshot_end(row,event)end
+  end
+  binding.frame_budget_ms=o.frame_budget_ms or 2;binding.clock=self.views.clock;binding.cooperative_rows=true
++ binding.frame_steps=o.frame_steps or 128
+  binding.loading=function()return self:loading()end
+- binding.tick=function(budget_ms)return self:tick(budget_ms)end
++ binding.tick=function(budget_ms,step_limit)return self:tick(budget_ms,step_limit)end
+  binding.stop=function(alive)return self:stop(alive)end
+  binding.block_render_entry=function(dim,at)return self:block_render_entry(dim,at)end
+  binding.status=function()return self:status()end
+@@ -529,7 +530,7 @@
+  for _,region in pairs(self.views.regions)do if next(region.scheduler.snapshots)then return true end end
+  return false
+ end
+-function Bridge:tick(budget_ms)
++function Bridge:tick(budget_ms,step_limit)
+  if not self.installed then return end
+  if self.reader_row then return{steps=0,elapsed_ms=0,pending=self.views:status().pending}end
+  local clock=self.views.clock;local start=clock();local default=self.options.frame_budget_ms or 2
+@@ -538,6 +539,7 @@
+  local limit=self:loading()and math.max(12,default)or default
+  local budget=math.max(0,math.min(limit,budget_ms or default))
+  local deadline=start+budget/1000;local max_steps=self.options.frame_steps or 128
++ if step_limit~=nil then max_steps=math.max(0,math.min(max_steps,step_limit))end
+  if self.error then
+   -- Rebind errors fence native work, while the same journal owner still finishes
+   -- the authoritative new session for a subsequent explicitly staged binding.

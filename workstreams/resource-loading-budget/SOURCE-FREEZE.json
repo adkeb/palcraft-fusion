@@ -1,0 +1,42 @@
+{
+  "candidate": 188,
+  "scope": "source-only",
+  "frozen": true,
+  "implementation_units": 2,
+  "replaced": 2,
+  "added": 0,
+  "java_changes": 0,
+  "native_dll_changes": 0,
+  "baseline": "exact186 canonical client Lua sources; equal182 original five stream/scheduler units",
+  "units": [
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/frozen-source/client/palcraft-collisions.lua",
+      "sha256": "1b242e3610a6fc7e96094d4524b6a88e42255ad82bed75e98ad232edb18eaa3a",
+      "bytes": 38650,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/baseline186/client/palcraft-collisions.lua",
+      "baseline_sha256": "091414fcdc85f8d2f0bf7bd334267f49361d77ac0a925cfd0c8b89408a4cd355",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/patches/client/palcraft-collisions.lua.patch",
+      "patch_sha256": "6a8180940d62dc9d5b1322e2549892373169f46f513385c0e3929eeeae4f8774",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/palcraft-collisions.lua"
+    },
+    {
+      "source": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/frozen-source/client/companion_chunk_bridge.lua",
+      "sha256": "bba3214d90bdeb699a262fb4ca1f04c3df5f0a30f05c8b0b872ba7b9086cf799",
+      "bytes": 42338,
+      "baseline": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/baseline186/client/companion_chunk_bridge.lua",
+      "baseline_sha256": "95bb3582ec9fba3f9c7298c9672e942a67d25d9dc4ffed0ec3fa489f9958285d",
+      "patch": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/patches/client/companion_chunk_bridge.lua.patch",
+      "patch_sha256": "0ecb72873d10fab91241a0c1584ec7080e43888877591cdb178c99fbd9b3b983",
+      "target": "payload/PalCraft-Client/Pal/Binaries/Win64/ue4ss/Mods/PalCraftClient/Scripts/companion_chunk_bridge.lua"
+    }
+  ],
+  "syntax": {
+    "path": "/Users/sakura/Documents/Codex/2026-10-04/hua/work/minecraft-fusion/coordination/current188-resource-throughput-main-play-source/syntax-receipt.json",
+    "sha256": "3d7a1baaad45053deac36a5916836243b81e83cb11f46bc5ee59a0d356f20c48",
+    "pid": 20933,
+    "actual_wait_exit": 0
+  },
+  "live_or_saved_written": false,
+  "runtime_verified": false,
+  "packaged_or_deployed": false
+}
