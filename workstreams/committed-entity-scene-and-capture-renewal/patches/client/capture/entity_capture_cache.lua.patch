@@ -1,0 +1,48 @@
+--- a/client/capture/entity_capture_cache.lua
++++ b/client/capture/entity_capture_cache.lua
+@@ -5,6 +5,11 @@
+ local M={}
+ local keys={'mc_uuid','world_session','dim','view','mapping','mc_epoch','pal_uid','session_id','generation'}
+ local function same(a,b)if not a or not b then return false end;for _,k in ipairs(keys)do if a[k]~=b[k]then return false end end;return true end
++local host_keys={'world_id','pal_uid','mc_uuid','mc_name','server_session_id','session_id','generation'}
++local function same_host(a,b)
++ if not a or not b then return a==b end
++ for _,k in ipairs(host_keys)do if a[k]~=b[k]then return false end end;return true
++end
+ function M.binding_request(fence,bounds)
+  return{t='entity_visual_view',op='bind',mc_uuid=fence.mc_uuid,world_session=fence.world_session,dim=fence.dim,
+   view=fence.view,mapping=fence.mapping,mc_epoch=fence.mc_epoch,pal_uid=fence.pal_uid,
+@@ -92,26 +97,29 @@
+   return nil,'capture_texture_unavailable'
+  end
+  function C.reset()
+-  C.rows={};C.errors={};C.chunks={};C.manifests={};C.bound=nil;C.bounds=nil;C.error=nil
++   C.rows={};C.errors={};C.chunks={};C.manifests={};C.bound=nil;C.bound_host=nil;C.bounds=nil;C.error=nil
+  end
+  function C.stop(context_alive)
+   local view=context_alive~=false and o.current_view();local fence=view and(view.fence or view)
+-  if same(C.bound,fence)and C.bounds then
++   if same(C.bound,fence)and same_host(C.bound_host,view.host_scope)and C.bounds then
+    local request=M.binding_request(fence,C.bounds);request.op='unbind';o.send_binding(request)
+   end
+   C.reset();C.assets={}
+  end
+  function C.tick_binding()
+   local view=o.current_view();if not view then C.reset();return nil,'capture_view_unavailable'end
+-  local fence=view.fence or view;local changed=not same(C.bound,fence)
++   local fence=view.fence or view;local host=view.host_scope
++   if host and o.verify_host_session(host,fence)~=true then C.reset();return nil,'capture_host_scope_unavailable'end
++   local changed=not same(C.bound,fence)or not same_host(C.bound_host,host)
+   if not changed and view.bounds then for i=1,6 do if not C.bounds or C.bounds[i]~=view.bounds[i]then changed=true;break end end end
+   if changed then
+-   C.rows={};C.errors={};C.chunks={};C.manifests={};C.bound=nil;C.bounds=nil
++    C.rows={};C.errors={};C.chunks={};C.manifests={};C.bound=nil;C.bound_host=nil;C.bounds=nil
+    if not view.bounds or #view.bounds~=6 then return nil,'capture_bounds_unavailable'end
+    local bounds={table.unpack(view.bounds)}
+    local ok,why=o.send_binding(M.binding_request(fence,bounds))
+    if ok~=true then C.last_binding_error=why or'capture_bind_not_queued';return nil,C.last_binding_error end
+    C.bound={};for _,k in ipairs(keys)do C.bound[k]=fence[k]end;C.bounds=bounds;C.last_binding_error=nil
++    if host then C.bound_host={};for _,k in ipairs(host_keys)do C.bound_host[k]=host[k]end end
+   end
+   return true
+  end

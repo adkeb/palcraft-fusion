@@ -1,0 +1,42 @@
+--- a/client/runtime/client_options.lua
++++ b/client/runtime/client_options.lua
+@@ -163,9 +163,18 @@
+   if w.chunks then
+    local t=w.chunks.views.active_view
+    if not t or t.released or t.world_session~=v.world_session or t.dim~=v.dim or t.view~=v.view then return end
+-   local proof=w.chunks.view.readiness(t);if proof.ready~=true then return end
+-   origin,bounds,mapping=t.mapping.origin,t.required_bounds,t.region_id
+-   if not same_origin(origin,o.origin)then return end
++    local native=t._companion_bootstrap
++    if t.player~=v.player or not native or native.session_id~=binding.session_id or t.session_generation~=binding.generation
++     or native.mc_epoch~=binding.mc_epoch then return end
++    -- Preparation readiness can fall during a new BODY/END. Visible entities
++    -- consume only the same ticket's currently active, actual END/native ledger.
++    -- This does not activate a prepared target or release a travel/ACK hold.
++    local committed=w.chunks.bridge:committed_scene(t)
++    if not committed or committed.world_session~=v.world_session or committed.dim~=v.dim or committed.view~=v.view
++     or committed.region_id~=t.region_id or committed.session_generation~=binding.generation
++     or not valid_bounds(committed.covered_bounds)then return end
++    origin,bounds,mapping=t.mapping.origin,committed.covered_bounds,t.region_id
++    if not same_origin(origin,m.origin)then return end
+   else
+    if v.dim~='minecraft:overworld'or not same_origin(c.origin,home)or not same_origin(o.origin,home)
+     or #c.queue-(c.queue_head or 1)+1>0 then return end
+@@ -187,9 +196,15 @@
+   end
+   options.capture={send_binding=commands.send,now_ms=o.now_ms or function()return now()*1000 end,
+    current_view=function()
+-    if not current_host()then return end
++     local h=current_host();if not h then return end
+     -- scene() retains the accepted camera/ACK gate and actual committed bounds.
+-    return scene()
++     local view=scene();if not view then return end
++     -- HOST transport and Native physical scopes remain independent. Renewing
++     -- the former must resend capture bind without relabeling the latter.
++     view.host_scope={world_id=h.world_id,pal_uid=h.pal_uid,mc_uuid=h.mc_uuid,mc_name=h.mc_name,
++      server_session_id=h.server_session_id,session_id=h.session_id,generation=h.generation,
++      v=2,legacy=false,expires_at=h.expires_at}
++     return view
+    end,
+    verify_host_session=function(envelope,row)
+     local h=current_host();if not h or type(envelope)~='table'or envelope.v~=2 or envelope.legacy~=false then return false end
