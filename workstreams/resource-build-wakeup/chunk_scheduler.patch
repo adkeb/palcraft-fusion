@@ -1,0 +1,76 @@
+--- baseline192/client/chunk_scheduler.lua
++++ source/client/chunk_scheduler.lua
+@@ -54,6 +54,13 @@
+  if ch.queued then return end
+  ch.queued=true;self.tail=self.tail+1;self.queue[self.tail]=ch
+ end
++function Scheduler:_wake_snapshot_builds(s)
++ local waiting=s.waiting_builds;s.waiting_builds=nil
++ for k in pairs(waiting or{})do
++  local ch=self.chunks[k]
++  if ch and not ch.removed then self:_enqueue(ch)end
++ end
++end
+ function Scheduler:_touch(dim,x,y,z,touched)
+  local ch=self:_chunk(dim,x,y,z);if not ch or ch.removed then return end
+  ch.dirty[G.tile_index(x,y,z,self.size,self.tile)]=true;touched[ch]=true
+@@ -109,7 +116,9 @@
+ function Scheduler:unload(dim,cx,cy,cz)
+  for id,s in pairs(self.snapshots)do local b=s.bounds
+   if s.dim==dim and b[1]<(cx+1)*self.size and b[4]>cx*self.size and b[3]<(cz+1)*self.size and b[6]>cz*self.size
+-   and(cy==nil or(b[2]<(cy+1)*self.size and b[5]>cy*self.size))then self.snapshots[id]=nil end
++   and(cy==nil or(b[2]<(cy+1)*self.size and b[5]>cy*self.size))then
++   self.snapshots[id]=nil;self:_wake_snapshot_builds(s)
++  end
+  end
+  for i=#self.coverage,1,-1 do local c=self.coverage[i];local b=c.bounds
+   if c.dim==dim and b[1]<(cx+1)*self.size and b[4]>cx*self.size and b[3]<(cz+1)*self.size and b[6]>cz*self.size and(cy==nil or(b[2]<(cy+1)*self.size and b[5]>cy*self.size))then table.remove(self.coverage,i)end
+@@ -320,6 +329,7 @@
+   -- publication cannot yield; old native active handles stay owned by each clone.
+   for k,ch in pairs(s.next_chunks)do self.chunks[k]=ch end
+   self.native_epoch=self.native_epoch+1;s.swapped=true;s.phase='native';s.native_index=1
++  self:_wake_snapshot_builds(s)
+   self.native_tail=self.native_tail+1;self.native_snapshots[self.native_tail]=s
+   -- Native barriers retain only identity/bounds; release full body/private maps.
+   s.next_chunks=nil;s.shadows=nil;s.owns_blocks=nil;s.copy_chunks=nil;s.old_chunks=nil;s.old_seen=nil;s.blocks={};s.clears={};s.block_keys={};s.block_seen={}
+@@ -337,6 +347,7 @@
+  if not s.invalidated then self.stats.cancelled_snapshots=self.stats.cancelled_snapshots+1 end
+  s.invalidated=reason
+  if self.snapshots[s.id]==s then self.snapshots[s.id]=nil end
++ self:_wake_snapshot_builds(s)
+  -- No native handle is touched here. Queue items are recycled one step at a time;
+  -- private clones have never run native work, while swapped sections own active.
+  s.next_chunks=nil;s.shadows=nil;s.owns_blocks=nil;s.copy_chunks=nil;s.old_chunks=nil;s.old_seen=nil
+@@ -457,13 +468,17 @@
+  for _,life in ipairs(row.lifecycle or{})do if selected(self,life)then
+   local kind=life.op or life.kind or life.t or life.event
+   if kind=='snapshot_begin'then
++   local previous=self.snapshots[life.snapshot]
++   if previous then self:_wake_snapshot_builds(previous)end
+    self.snapshots[life.snapshot]={id=life.snapshot,dim=life.dim or dim,bounds=G.clone(life.bounds),source_bounds=G.clone(life.source_bounds or life.bounds),
+     player=life.player,at=G.clone(life.at),begin_seq=row.seq,replace=life.replace~=false,blocks={},clears={},block_keys={},block_seen={},count=0,overrides={},override_keys={},override_seen={}}
+   elseif kind=='snapshot_cancel'then
+    local stage=self.snapshots[life.snapshot]
+    local accepted=stage and stage.ending and self.options.snapshot_cancel_accepted and self.options.snapshot_cancel_accepted(stage)==true
+    local committed=stage and stage.ending and self.options.snapshot_commit_ready and self:_snapshot_ready(stage)
+-   if not stage or(not stage.swapped and not accepted and not committed)then self.snapshots[life.snapshot]=nil end
++   if not stage or(not stage.swapped and not accepted and not committed)then
++    self.snapshots[life.snapshot]=nil;if stage then self:_wake_snapshot_builds(stage)end
++   end
+   elseif kind=='chunk_unload'then self:unload(life.dim or dim,life.at[1],nil,life.at[2])
+   elseif kind=='world_unload'then
+    local chs={};for _,ch in pairs(self.chunks)do if ch.dimension==(life.dim or dim)then chs[#chs+1]=ch end end
+@@ -608,7 +623,12 @@
+   -- scene and spend work on snapshot consumption before building a revision
+   -- that would be discarded at that END's logical publication.
+   for _,s in pairs(self.snapshots)do
+-   if not s.swapped and not s.invalidated and s.dim==ch.dimension and intersects_chunk(ch,s.bounds,self.size,1)then return true end
++   if not s.swapped and not s.invalidated and s.dim==ch.dimension and intersects_chunk(ch,s.bounds,self.size,1)then
++    -- BODY/END ingestion is the only work that can clear this barrier. Keep
++    -- the current job/scene and wake its real section when that stage swaps
++    -- or leaves, rather than cycling it through this frame's native budget.
++    s.waiting_builds=s.waiting_builds or{};s.waiting_builds[ch.key]=true;return false
++   end
+   end
+  end
+  if not job then job=self:_new_job(ch)end
