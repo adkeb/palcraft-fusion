@@ -1,0 +1,3 @@
+A completed return to the same native home region can use logical view3 while its actual committed physical packet fence remains view1. The old scene getter rejected this owned reuse. Validate the real physical fence against its current child region, retaining ticket, generation, session, mapping, coverage and native handle requirements; expose the logical view separately without rewriting the physical fence.
+
+Syntax and one case built from the actual completed home3 proof passed. Native/Actor/camera and MC acknowledgement endpoints remain isolated fixtures; this change does not claim the separate resource-entry timeout is solved.

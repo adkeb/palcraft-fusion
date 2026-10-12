@@ -1,0 +1,23 @@
+--- baseline/client/companion_chunk_bridge.lua
++++ source/client/companion_chunk_bridge.lua
+@@ -618,9 +618,18 @@
+   or ticket.world_session~=self.world.session or views.session~=self.world.session
+   or views.regions[ticket.region_id]~=region or(not end_committed_only and not ticket.child.active)then return end
+  local proof=views:readiness(ticket);local fence=proof.fence
++ local child=region.scheduler;local native_region=child.regions[ticket.region_id]
++ -- A reused native arena keeps its packet fence while a later logical ticket
++ -- selects the same owned scene. Validate that REAL physical fence against
++ -- its current child region; never stamp the new logical view onto handles.
++ if not native_region or native_region.refs<1 or native_region.dim~=ticket.dim
++  or child.views[ticket.child.id]~=ticket.child or ticket.child.released
++  or ticket.child.generation~=child.generation or child.generation~=views.generation
++  or ticket.child.world_session~=ticket.world_session or child.session~=ticket.world_session then return end
+  if not proof.coverage_complete or type(fence)~='table'or fence.world_session~=ticket.world_session
+-  or fence.dim~=ticket.dim or fence.view~=ticket.view or fence.mapping~=ticket.region_id then return end
+- local b=ticket.required_bounds;local child=region.scheduler;local collision=self.options.collision
++  or fence.dim~=ticket.dim or not math.tointeger(native_region.native_view)or native_region.native_view<1
++  or fence.view~=native_region.native_view or fence.mapping~=ticket.region_id then return end
++ local b=ticket.required_bounds;local collision=self.options.collision
+  if type(self.models.is_active)~='function'or not collision or type(collision.is_active)~='function'then return end
+  for _,ch in pairs(child.chunks)do
+   if ch.dimension==ticket.dim and intersects({ch.at[1],ch.at[2],ch.at[3],ch.at[1]+child.size,ch.at[2]+child.size,ch.at[3]+child.size},b)then
