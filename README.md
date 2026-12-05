@@ -1,4 +1,9 @@
 # PalCraft Fusion
+> **English Overview**  
+> **PalCraft Fusion** is an experimental *Palworld × Minecraft* cross-engine bridge and AI tooling suite featuring AI-driven base building/management, live storage sync, native Unreal/rendering hooks, and MCP tool adapters (`palcraft/mcp`, `palcraft/mc`, `palcraft/native`, `palworld-live`).  
+> *Note: Active experimental development; this repository publishes source code, build/asset generators, and portable tooling only (no proprietary game assets).*
+
+---
 
 《幻兽帕鲁》× Minecraft 联动，以及供 AI 使用的基地建造、管理、仓储和 MCP 工具。
 
